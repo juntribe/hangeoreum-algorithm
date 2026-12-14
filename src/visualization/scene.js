@@ -239,6 +239,12 @@ export function createScene(host, canvas){
         if (o) { world.remove(o.node); if (o.lab) sc.remove(o.lab); }
         o = {kind:'node'}; o.node = mesh(nodeGeo, mat(pastel(it.id))); o.node.position.set(it.x, 4, it.z);
         o.lab = sprite(String(it.val), 'tag'); o.lab.position.set(it.x, 5, it.z); sc.add(o.lab); world.add(o.node); objs.set(it.id, o);
+        o.val = it.val;
+      } else if (o.val !== it.val) {
+        const next = label(String(it.val), 'tag');
+        o.lab.material.map = next.t;
+        o.lab.userData.base.set(.62 * next.a, .62, 1);
+        o.val = it.val;
       }
       const to = new T.Vector3(it.x, 0, it.z);
       if (!o.to || o.to.distanceTo(to) > .001) { o.from = o.node.position.clone(); o.to = to; o.t = 0; o.arc = o.from.distanceTo(to) > 1.5 ? 1.6 : 0; }
@@ -248,6 +254,8 @@ export function createScene(host, canvas){
     } else if (it.arrow) {
       if (!o) { o = {kind:'arrow', mat:mat(it.color, {roughness:.4})}; o.node = new T.Group(); world.add(o.node); objs.set(it.id, o); o.cur = {from:[...it.from], to:[...it.to]}; o.built = null; }
       o.goal = {from:it.from, to:it.to}; o.mat.color.set(it.color);
+      if (o.directed !== it.directed) o.built = false;
+      o.directed = it.directed;
     } else {
       if (!o || o.text !== it.tag) { if (o) world.remove(o.node); o = {kind:'flagz', text:it.tag}; o.node = flag(it.tag); o.node.position.set(it.x, 0, it.z); world.add(o.node); objs.set(it.id, o); }
       const to = new T.Vector3(it.x, 0, it.z);
@@ -263,9 +271,11 @@ export function createScene(host, canvas){
     const mid = new T.Vector3((a.x + b.x) / 2, .34 + Math.min(1.3, L * .2), (a.z + b.z) / 2);
     const curve = new T.QuadraticBezierCurve3(a, mid, b);
     const tube = mesh(new T.TubeGeometry(curve, 18, .045, 6, false), o.mat);
+    o.node.add(tube);
+    if (o.directed === false) return;
     const tan = curve.getTangent(1), head = mesh(coneGeo, o.mat);
     head.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), tan); head.position.copy(b).addScaledVector(tan, .1);
-    o.node.add(tube, head);
+    o.node.add(head);
   }
   function flag(text){
     const g = new T.Group();

@@ -139,9 +139,9 @@ export default function App() {
       <ProblemNavigation problem={problem} />
       <main>
         <section className="left" aria-label="문제와 실행 화면">
-          <ProblemStatement key={problem.id} problem={problem} />
+          <ProblemStatement key={'statement-' + problem.id} problem={problem} />
           <Playback step={step} locked={locked} playing={playing} scene={scene} session={session} />
-          <ProblemExamples key={problem.id} problem={problem} />
+          <ProblemExamples key={'examples-' + problem.id} problem={problem} />
         </section>
         <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)} />
       </main>

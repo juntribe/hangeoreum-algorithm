@@ -1,3 +1,5 @@
+import { remainingLessons } from './curriculum/index.js';
+
 const C = {a:'#2f6fed', b:'#f08a24', base:'#9aa5ae', cmp:'#2f6fed', swap:'#f08a24', done:'#00a862'};
 
 /* ---------- 문제 데이터 ---------- */
@@ -3413,5 +3415,14 @@ var THINK_D = {
   keys:['숫자 크기가 아니라 이어 붙인 결과(a + b와 b + a)를 비교','a + b < b + a이면 b가 앞','이 비교로 정렬하면 전체가 최적','문자열 비교는 길이가 같을 때 숫자 비교와 같다']}
 };
 for (const p of P) if (THINK_D[p.id] && !p.think) p.think = THINK_D[p.id];
+
+for (const { python, java, ...problem } of remainingLessons) {
+  P.push(problem);
+  PSOL[problem.id] = python.trim() + '\n';
+  JSOL[problem.id] = java.trim() + '\n';
+}
+const curriculumOrder = new Map(HG_ORDER.map((id, index) => [id, index]));
+P.sort((a, b) => a.stage.localeCompare(b.stage) ||
+  (curriculumOrder.get(a.id) ?? Infinity) - (curriculumOrder.get(b.id) ?? Infinity));
 
 export { P as problems, C as colors, PSOL as pythonSolutions, JSOL as javaSolutions };
