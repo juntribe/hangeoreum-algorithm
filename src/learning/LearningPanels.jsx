@@ -37,11 +37,22 @@ export default function LearningPanels({mode, onMode}) {
         <p className="edtip" id="edtip">Tab은 들여쓰기, Enter는 들여쓰기를 이어 줍니다. 편집기에서 나가려면 Esc를 누른 뒤 Tab을 누르세요. Ctrl+Enter로 바로 실행할 수 있어요.</p>
         <div className="runbar">
           <select id="lang" aria-label="언어"><option value="py">Python</option><option value="java">Java</option></select>
-          <button className="go" id="run" disabled>Python 준비 중…</button>
+          <button className="go" id="run">▶ 실행</button>
+          <button id="stopRun" hidden>실행 중지</button>
           <select id="which" aria-label="실행할 입력"></select>
           <button id="reset">처음 코드로</button>
           <button id="answer">정답 코드 보기</button>
         </div>
+        <p className="run-status" id="runStatus" role="status" hidden></p>
+        <dialog className="lesson-dialog solution-dialog" id="solutionDialog" aria-labelledby="solutionTitle">
+          <div className="dialog-heading">
+            <h2 id="solutionTitle">모범 답안</h2>
+            <form method="dialog"><button aria-label="모범 답안 닫기">닫기</button></form>
+          </div>
+          <textarea id="solutionCode" className="mine solution-code" aria-label="모범 답안 코드" readOnly spellCheck={false} />
+          <p>편집기에 적용하면 현재 코드가 모범 답안으로 바뀌어요.</p>
+          <button className="go" id="applySolution">편집기에 적용</button>
+        </dialog>
         <label className="stdlab" htmlFor="mine">입력 (stdin) · input()이나 Scanner가 여기서 읽어요. 직접 고쳐도 돼요.</label>
         <textarea className="mine" id="mine" rows="3" spellCheck={false}></textarea>
         <div className="judge" id="judge"></div>

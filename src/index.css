@@ -134,3 +134,24 @@ textarea.pseudo{min-height:140px;font:15px/1.6 "Noto Sans KR",ui-monospace,sans-
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 footer div{max-width:1320px;margin:auto;padding:18px 20px}
 @media(prefers-reduced-motion:reduce){.code div,.vars td{transition:none}}
+
+/* 문제 목록과 모범 답안 */
+.directory-actions{display:flex;flex-wrap:wrap;gap:6px}
+.lesson-dialog{width:min(680px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,4vw,24px)}
+.lesson-dialog::backdrop{background:rgba(9,16,23,.76)}
+.dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.dialog-heading h2{margin:0;padding:0;border:0;font-size:20px}
+.dialog-heading p,.directory-count,.solution-dialog p,.run-status{color:var(--mute);font-size:14px}
+.directory-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.directory-filters label{display:grid;gap:4px;flex:1;min-width:min(150px,100%);font-size:14px;color:var(--ink)}
+.directory-filters .directory-search{flex-basis:100%}
+.directory-filters input{min-height:44px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;background:var(--bg);color:var(--ink);width:100%}
+.directory-filters select{width:100%;padding:0 8px}
+.directory-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.directory-list button{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:8px 12px}
+.directory-list small{display:block;color:var(--ink)}
+.progress-label{font-size:12px;flex:none;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--ink)}
+.progress-label.working{border-color:var(--acc2);color:#cfe5ff}
+.progress-label.solved{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+textarea.solution-code{min-height:180px;height:min(48dvh,380px);white-space:pre;overflow:auto;tab-size:4;margin-bottom:8px}
+.run-status{margin-top:8px}

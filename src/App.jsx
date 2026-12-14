@@ -3,6 +3,8 @@ import { problems } from './problems.js';
 import { mountLearningSession } from './learning/session.js';
 import LearningPanels from './learning/LearningPanels.jsx';
 import Playback from './visualization/Playback.jsx';
+import ProblemDirectory from './learning/ProblemDirectory.jsx';
+import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
 const initialStep = {
@@ -19,7 +21,7 @@ function readProblemId() {
   return window.location.hash.slice(1);
 }
 
-function ProblemNavigation({ problem }) {
+function ProblemNavigation({ problem, progress, onSelect, onResume }) {
   const index = problems.indexOf(problem);
   return (
     <header>
@@ -27,9 +29,9 @@ function ProblemNavigation({ problem }) {
         <a className="brand" href="#add-two">한걸음 알고리즘</a>
         <nav aria-label="문제 탐색">
           <button className="pn" aria-label="이전 문제" disabled={index === 0}
-            onClick={() => { window.location.hash = problems[index - 1].id; }}>◀</button>
+            onClick={() => onSelect(problems[index - 1].id)}>◀</button>
           <select aria-label="문제 고르기" value={problem.id}
-            onChange={event => { window.location.hash = event.target.value; }}>
+            onChange={event => onSelect(event.target.value)}>
             {stages.map(stage => (
               <optgroup key={stage} label={stage}>
                 {problems.filter(item => item.stage === stage).map(item => (
@@ -39,8 +41,9 @@ function ProblemNavigation({ problem }) {
             ))}
           </select>
           <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
-            onClick={() => { window.location.hash = problems[index + 1].id; }}>▶</button>
+            onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         </nav>
+        <ProblemDirectory problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
       </div>
     </header>
   );
@@ -108,15 +111,24 @@ export default function App() {
   const problem = problems.find(candidate => candidate.id === id) ?? problems[0];
   const root = useRef(null);
   const session = useRef(null);
+  const resume = useRef(null);
+  const [progress, setProgress] = useState(() => {
+    const previous = readProgress(problems);
+    const linkedId = readProblemId();
+    return problems.some(item => item.id === linkedId) ? recordProgress(previous, linkedId) : previous;
+  });
   const [mode, setMode] = useState('think');
   const [step, setStep] = useState(initialStep);
   const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [scene, setScene] = useState(null);
 
+  useEffect(() => { writeProgress(progress); }, [progress]);
+
   useLayoutEffect(() => {
     const learning = mountLearningSession(root.current, {
       onMode: setMode, onStep: setStep, onLock: setLocked, onPlaying: setPlaying, onScene: setScene,
+      onActivity: (id, mode, event) => setProgress(previous => recordProgress(previous, id, mode, event)),
     });
     session.current = learning;
     return () => {
@@ -128,15 +140,42 @@ export default function App() {
   useLayoutEffect(() => {
     document.title = problem.title + ' · 한걸음 알고리즘';
     session.current?.setProblem(problem);
+    if (resume.current?.id === problem.id) {
+      session.current?.selectMode(resume.current.mode);
+      resume.current = null;
+    }
   }, [problem]);
+
+  useEffect(() => {
+    function rememberHash() {
+      const nextId = readProblemId();
+      if (problems.some(item => item.id === nextId)) setProgress(previous => recordProgress(previous, nextId));
+    }
+    window.addEventListener('hashchange', rememberHash);
+    return () => window.removeEventListener('hashchange', rememberHash);
+  }, []);
 
   useLayoutEffect(() => {
     if (mode === 'code') session.current?.syncEditor();
   }, [mode]);
 
+  function selectProblem(nextId) {
+    setProgress(previous => recordProgress(previous, nextId));
+    window.location.hash = nextId;
+  }
+
+  function resumeProblem() {
+    const nextId = progress.lastId;
+    if (!nextId) return;
+    const nextMode = progress.records[nextId]?.mode ?? "think";
+    if (nextId === problem.id) session.current?.selectMode(nextMode);
+    else resume.current = { id: nextId, mode: nextMode };
+    selectProblem(nextId);
+  }
+
   return (
     <div ref={root}>
-      <ProblemNavigation problem={problem} />
+      <ProblemNavigation problem={problem} progress={progress} onSelect={selectProblem} onResume={resumeProblem} />
       <main>
         <section className="left" aria-label="문제와 실행 화면">
           <ProblemStatement key={'statement-' + problem.id} problem={problem} />

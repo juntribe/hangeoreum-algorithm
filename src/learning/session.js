@@ -1,8 +1,9 @@
 import { colors as C, javaSolutions as JSOL, pythonSolutions as PSOL } from '../problems.js';
-import { runJava } from '../runtimes/java.js';
-import { loadPython } from '../runtimes/python.js';
+import { normalizeOutput } from '../runtimes/judge.js';
+import { createRunner } from '../runtimes/runner.js';
+import { problemCases } from './cases.js';
 
-export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene }) {
+export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity }) {
   /* ---------- 화면 ---------- */
   const $ = id => root.querySelector("#" + id);
   const controller = new AbortController();
@@ -130,7 +131,13 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     const top = PAD + (line-1)*LH;
     if (top < ed.scrollTop || top + LH > ed.scrollTop + ed.clientHeight) ed.scrollTop = top - ed.clientHeight/2;
   }
-  listen(ed, 'input', () => { syncEditor(); store.set(codeKey(), ed.value); });
+  listen(ed, 'input', () => {
+    if (activeRun) {
+      cancelRun('코드가 바뀌어 이전 실행을 중지했어요.');
+      load([], '새 코드로 다시 실행해 보세요.');
+    }
+    syncEditor(); store.set(codeKey(), ed.value); onActivity(prob.id, mode, 'working');
+  });
   listen(ed, 'scroll', syncEditor);
   new ResizeObserver(syncEditor).observe(ed);
   let escaped = false;
@@ -159,24 +166,62 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     escaped = false;
   });
 
-  /* ---------- Python (Pyodide) ---------- */
-  let py = null, pyFailed = false, stdinShown = '';
-  function runLabel(){
-    const r = $('run');
-    if (lang === 'java') { r.disabled = false; r.textContent = '▶ 실행'; return; }
-    r.disabled = !py; r.textContent = py ? '▶ 실행' : pyFailed ? 'Python을 불러오지 못했어요' : 'Python 준비 중…';
-  }
-  const pyReady = loadPython().then(engine => {
-    if (controller.signal.aborted) return;
-    py = engine;
-    runLabel();
-  }, () => {
-    if (controller.signal.aborted) return;
-    pyFailed = true;
-    runLabel();
-  });
+  /* ---------- 브라우저 코드 실행 ---------- */
+  const runner = createRunner();
+  let pythonStatus = 'idle', pythonTask = null, activeRun = null, stdinShown = '';
 
-  const norm = t => String(t).trim().split('\n').map(l => l.trim().replace(/\s+/g, ' ')).join('\n');
+  function showRunStatus(message){
+    const status = $('runStatus');
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function runLabel(){
+    const run = $('run');
+    run.disabled = Boolean(activeRun) || (lang === 'py' && pythonStatus === 'loading');
+    run.textContent = activeRun ? '실행 중…'
+      : lang === 'py' && pythonStatus === 'loading' ? 'Python 준비 중…'
+      : lang === 'py' && pythonStatus === 'failed' ? 'Python 다시 불러오기' : '▶ 실행';
+    $('stopRun').hidden = !activeRun;
+  }
+
+  function preparePython(){
+    if (lang !== 'py' || pythonTask || pythonStatus === 'ready') return;
+    const retry = pythonStatus === 'failed';
+    pythonStatus = 'loading';
+    runLabel();
+    const request = runner.preparePython();
+    pythonTask = request;
+    request.then(() => {
+      if (pythonTask !== request || controller.signal.aborted) return;
+      pythonTask = null;
+      pythonStatus = 'ready';
+      if (retry && lang === 'py' && !activeRun) showRunStatus('');
+      runLabel();
+    }, () => {
+      if (pythonTask !== request || controller.signal.aborted) return;
+      pythonTask = null;
+      pythonStatus = 'failed';
+      if (lang === 'py') showRunStatus('Python을 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 보세요.');
+      runLabel();
+    });
+  }
+
+  function resetRunner(){
+    pythonTask = null;
+    pythonStatus = 'idle';
+    runner.cancel();
+  }
+
+  function cancelRun(message = ''){
+    if (!activeRun) return;
+    activeRun = null;
+    resetRunner();
+    showRunStatus(message);
+    runLabel();
+    if (message && mode === 'code') preparePython();
+  }
+
   const HINTS = {SyntaxError:'문법이 맞지 않아요. 괄호, 콜론(:), 따옴표를 확인해 보세요.', IndentationError:'들여쓰기가 맞지 않아요.',
     NameError:'아직 만들지 않은 이름(변수나 함수)을 사용했어요.', TypeError:'자료형이 맞지 않아요. 문자열과 숫자를 섞어 쓰지 않았는지 확인해 보세요.',
     IndexError:'리스트의 범위를 벗어난 위치에 접근했어요.', ValueError:'값을 바꿀 수 없어요. 예를 들어 int()에 숫자가 아닌 문자열을 넣었을 수 있어요.',
@@ -195,36 +240,80 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   }
 
   async function runCode(){
-    if (lang === 'py' && !py) { await pyReady; if (!py || controller.signal.aborted || mode !== 'code' || lang !== 'py') return; }
-    const exec = lang === 'java' ? (c, i) => runJava(c, i) : (c, i) => JSON.parse(py(c, i));
-    const src = ed.value;
-    store.set(codeKey(), src);
+    if (mode !== 'code' || activeRun) return;
+    if (lang === 'py' && pythonStatus !== 'ready') {
+      preparePython();
+      return;
+    }
+    const request = { lang, source: ed.value, input: $('mine').value, cases: problemCases(prob) };
+    activeRun = request;
+    store.set(codeKey(), request.source);
+    onActivity(prob.id, mode, 'working');
     showImports();
-    const results = prob.ex.map(([inp, exp]) => {
-      const r = exec(src, inp + '\n');
-      return {ok: !r.err && norm(r.out) === norm(exp), out: r.out, err: r.err, exp};
+    load([], '코드를 실행하고 있어요.');
+    $('judge').innerHTML = ''; $('banner').innerHTML = '';
+    showRunStatus('예제와 경계 사례를 검사하고 있어요.');
+    runLabel();
+
+    let evaluation;
+    try {
+      evaluation = await runner.run(request);
+    } catch (error) {
+      if (activeRun !== request) return;
+      activeRun = null;
+      resetRunner();
+      const message = error.name === 'TimeoutError'
+        ? '실행 시간이 초과됐어요. 반복문의 종료 조건을 확인해 보세요.'
+        : '코드 실행기를 다시 시작해야 해요. 다시 실행해 보세요.';
+      showRunStatus(message);
+      load([], message);
+      runLabel();
+      return;
+    }
+    if (activeRun !== request || controller.signal.aborted) return;
+    activeRun = null;
+    showRunStatus('');
+    runLabel();
+
+    const { results, replay } = evaluation;
+    const cards = results.map(result => {
+      const label = esc(result.label);
+      if (result.ok) return '<div class="ok">' + label + ' 통과</div>';
+      const details = result.err ? esc(result.err.msg === 'STEP_LIMIT' ? '실행 단계 초과' : result.err.msg)
+        : '내 출력 ' + esc(JSON.stringify(normalizeOutput(result.out, result.aligned)))
+          + ' · 기대 ' + esc(JSON.stringify(normalizeOutput(result.expected, result.aligned)));
+      const description = result.description ? esc(result.description) + '<br>' : '';
+      return '<div class="no"><b>' + label + ' ' + (result.err ? '오류' : '틀림')
+        + '</b><br>' + description + details
+        + '<details><summary>테스트 입력 보기</summary><pre>' + esc(result.input)
+        + '</pre><button class="small" data-stdin="' + esc(result.input) + '">이 입력 불러오기</button></details></div>';
     });
-    $('judge').innerHTML = results.map((r,i) => r.ok
-      ? `<div class="ok">예제 ${i+1} 통과</div>`
-      : `<div class="no"><b>예제 ${i+1} ${r.err ? '오류' : '틀림'}</b><br>${r.err ? esc(r.err.msg === 'STEP_LIMIT' ? '실행 단계 초과' : r.err.msg) : `내 출력 ${esc(JSON.stringify(norm(r.out)))} · 기대 ${esc(JSON.stringify(norm(r.exp)))}`}</div>`).join('');
-    const allOk = results.every(r => r.ok);
-    $('banner').innerHTML = allOk ? '<div class="banner">모든 예제를 통과했어요! 이제 "풀이 따라가기"에서 예측 퀴즈로 복습해 보세요.</div>' : '';
-    const inp = $('mine').value;
-    stdinShown = inp;
-    const r = exec(src, inp + '\n');
-    setMode('code');
-    steps = snapsToSteps(r.snaps, src);
+    $('judge').innerHTML = cards.join('');
+    const allOk = results.every(result => result.ok);
+    if (allOk) {
+      onActivity(prob.id, mode, 'solved');
+      $('banner').innerHTML = '<div class="banner">예제와 경계 사례를 모두 통과했어요! 풀이 따라가기에서 예측 퀴즈로 복습해 보세요.</div>';
+    }
+    stdinShown = request.input;
+    steps = snapsToSteps(replay.snaps, request.source);
     errLine = null;
-    if (r.err) {
-      errLine = r.err.line;
-      const last = steps[steps.length-1];
-      steps.push({...(last || {items:[], vars:{}}), line:r.err.line, msg:explain(r.err), err:true, out:r.out});
+    if (replay.err) {
+      errLine = replay.err.line;
+      const last = steps[steps.length - 1];
+      steps.push({ ...(last || {items:[], vars:{}}), line:replay.err.line, msg:explain(replay.err), err:true, out:replay.out });
     }
     if (!steps.length) steps.push({line:null, msg:'실행할 코드가 없어요.', items:[], vars:{}});
-    if (allOk && !r.err) steps[steps.length-1].celebrate = true;
+    if (allOk && !replay.err) steps[steps.length - 1].celebrate = true;
     load(steps);
     play();
   }
+
+  listen($('judge'), 'click', e => {
+    const button = e.target.closest('button[data-stdin]');
+    if (!button) return;
+    $('mine').value = button.dataset.stdin;
+    $('mine').focus({preventScroll:true});
+  });
 
   /* 내 코드의 실행 기록(snapshot)을 장면 단계로 바꾼다 */
   const PAL = ['#2f6fed','#f08a24','#8a5cf6','#e0457b','#14a3b8','#7a8b99'];
@@ -413,13 +502,17 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   function changeSpeed(){ if (timer) { stop(); play(); } }
   $('predict').onchange = () => { if (!$('predict').checked && pending != null) { const t = pending; closeQuiz(); go(t); } };
   listen(document, 'keydown', e => {
-    if (e.defaultPrevented || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || pending != null || pickAt != null) return;
+    if (e.defaultPrevented || e.target.closest?.('dialog[open]') || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || pending != null || pickAt != null) return;
     if (e.key === 'ArrowRight') { stop(); forward(); }
     if (e.key === 'ArrowLeft') jump(cur-1);
   });
 
   /* ---------- 모드와 버튼 ---------- */
   function setMode(nextMode){
+    if (mode === "code" && nextMode !== "code") {
+      cancelRun();
+      $("solutionDialog").close();
+    }
     mode = nextMode;
     closePick();
     onMode(nextMode);
@@ -478,7 +571,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     $('pseudoCmp').hidden = true; $('pseudoMsg').textContent = '';
     $('tkP').classList.remove('done');
   }
-  listen($('pseudo'), 'input', () => { store.set(pseudoKey(), $('pseudo').value); gatePseudo(); });
+  listen($('pseudo'), 'input', () => { store.set(pseudoKey(), $('pseudo').value); gatePseudo(); onActivity(prob.id, mode, 'working'); });
   $('pseudoCheck').onclick = () => {
     const mine = $('pseudo').value.trim();
     if (pseudoLines() < PSEUDO_MIN) { gatePseudo(); $('pseudo').focus(); return; }
@@ -581,24 +674,45 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
 
   function startGuide(){
     setMode('guide'); errLine = null;
+    onActivity(prob.id, mode);
     load(prob.steps(prob.parse(prob.ex[+$('gwhich').value][0])));
   }
   function startCode(){
     setMode("code"); errLine = null;
+    onActivity(prob.id, mode);
+    preparePython();
+    runLabel();
     load([], "코드를 고치고 ▶ 실행을 누르면, 코드가 한 줄씩 실행되는 모습이 여기에 나타나요.");
   }
   function selectMode(nextMode){
     if (mode === nextMode) return;
-    if (nextMode === "think") startThink();
+    if (nextMode === "think") { startThink(); onActivity(prob.id, mode); }
     else if (nextMode === "guide") startGuide();
     else startCode();
   }
   $('gwhich').onchange = startGuide;
   $('run').onclick = runCode;
+  listen($('stopRun'), 'click', () => {
+    cancelRun('실행을 중지했어요.');
+    load([], '실행을 중지했어요.');
+  });
   $('which').onchange = () => { $('mine').value = prob.ex[+$('which').value][0]; };
   $('reset').onclick = () => { ed.value = starter(); ed.dispatchEvent(new Event('input')); $('impNote').innerHTML = ''; };
-  $('answer').onclick = () => { ed.value = lang === 'java' ? JSOL[prob.id] : PSOL[prob.id] || prob.code.join('\n') + '\n'; ed.dispatchEvent(new Event('input')); };
+  listen($('answer'), 'click', () => {
+    $('solutionTitle').textContent = (lang === 'java' ? 'Java' : 'Python') + ' 모범 답안';
+    $('solutionCode').value = lang === 'java' ? JSOL[prob.id] : PSOL[prob.id] || prob.code.join('\n') + '\n';
+    $('solutionDialog').showModal();
+  });
+  listen($('applySolution'), 'click', () => {
+    ed.value = $('solutionCode').value;
+    ed.dispatchEvent(new Event('input'));
+    $('solutionDialog').close();
+    ed.focus({preventScroll:true});
+  });
   $('lang').onchange = () => {
+    cancelRun();
+    showRunStatus('');
+    $('solutionDialog').close();
     lang = $('lang').value; store.set('hg-lang', lang);
     ed.value = store.get(codeKey()) ?? starter(); syncEditor(); runLabel(); startCode();
     $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
@@ -616,6 +730,8 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   });
 
   function setProblem(problem){
+    cancelRun();
+    showRunStatus('');
     prob = problem;
     stdinShown = problem.ex[0][0];
     loadProblemEditor(problem);
@@ -625,9 +741,11 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
 
   function dispose(){
     controller.abort();
+    activeRun = null;
+    resetRunner();
     clearInterval(timer);
     scene?.dispose();
-    for (const [id, event] of [["qnext","onclick"],["predict","onchange"],["hintMore","onclick"],["pseudoCheck","onclick"],["toCode","onclick"],["handGo","onclick"],["pknext","onclick"],["gwhich","onchange"],["run","onclick"],["which","onchange"],["reset","onclick"],["answer","onclick"],["lang","onchange"]]) $(id)[event] = null;
+    for (const [id, event] of [["qnext","onclick"],["predict","onchange"],["hintMore","onclick"],["pseudoCheck","onclick"],["toCode","onclick"],["handGo","onclick"],["pknext","onclick"],["gwhich","onchange"],["run","onclick"],["which","onchange"],["reset","onclick"],["lang","onchange"]]) $(id)[event] = null;
   }
 
   return {setProblem, selectMode, jump, next, play, changeSpeed, syncEditor, dispose};
