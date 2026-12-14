@@ -1,0 +1,58 @@
+const tabs = [
+  {mode: "think", id: "tabThink", label: "① 풀이 생각하기"},
+  {mode: "code", id: "tabCode", label: "② 내 코드로 실행"},
+  {mode: "guide", id: "tabGuide", label: "풀이 따라가기 (Python)"},
+];
+
+export default function LearningPanels({mode, onMode}) {
+  return (
+    <section className="right" aria-label="코드 작성">
+      <div className="tabs" role="tablist" aria-label="풀이 모드">
+        {tabs.map(tab => (
+          <button key={tab.id} id={tab.id} role="tab" aria-selected={mode === tab.mode}
+            aria-controls={tab.mode + "Pane"} onClick={() => onMode(tab.mode)}>{tab.label}</button>
+        ))}
+      </div>
+      <div id="thinkPane" role="tabpanel" aria-labelledby="tabThink" hidden={mode !== "think"}>
+        <ol className="think">
+          <li className="tk" id="tk1"><h3><span className="n">1</span>무엇을 묻는 문제일까?</h3><p className="goal" id="tkGoal"></p><div id="tkAsk"></div></li>
+          <li className="tk" id="tk2"><h3><span className="n">2</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>
+            <div className="runbar"><button className="go" id="handGo">손으로 풀기 시작 ▶</button><span id="handScore"></span></div></li>
+          <li className="tk" id="tkP"><h3><span className="n">3</span>수도코드로 적어 보기</h3>
+            <p>손으로 푼 순서를 말로 적어 보세요. 문법은 신경 쓰지 말고, 한 줄에 한 동작씩 적으면 돼요.</p>
+            <textarea className="mine pseudo" id="pseudo" spellCheck={false} aria-label="내 수도코드" placeholder="예)&#10;입력에서 N을 읽는다&#10;N번 반복하면서&#10;    ...&#10;답을 출력한다"></textarea>
+            <p className="pgate" id="pseudoGate"></p>
+            <div className="runbar"><button className="go" id="pseudoCheck">모범 수도코드와 비교하기</button><span className="score" id="pseudoMsg" aria-live="polite"></span></div>
+            <div id="pseudoCmp" hidden>
+              <div className="pcmp"><div><h4>내 수도코드</h4><pre id="pMine"></pre></div><div><h4>모범 수도코드 (하나의 예)</h4><pre id="pModel"></pre></div></div>
+              <p style={{marginTop:10}}>핵심 생각이 내 수도코드에 들어 있나요? 들어 있으면 체크하세요. 빠진 것은 고쳐 쓴 뒤 다시 비교해 봐요.</p>
+              <ul className="keys" id="pKeys"></ul>
+            </div></li>
+          <li className="tk" id="tk3"><h3><span className="n">4</span>막히면 힌트를 하나씩</h3><ol className="hints" id="tkHints"></ol><button id="hintMore"></button></li>
+          <li className="tk" id="tk4"><h3><span className="n">5</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">코드 쓰러 가기 →</button></li>
+        </ol>
+      </div>
+      <div id="codePane" role="tabpanel" aria-labelledby="tabCode" hidden={mode !== "code"}>
+        <div className="ed"><div className="gut" id="gut" aria-hidden="true"></div><div className="edw"><div className="hl" id="hl"></div><pre className="sx" id="sx" aria-hidden="true"></pre><textarea id="src" spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off" aria-label="Python 코드 편집기"></textarea></div></div>
+        <p className="edtip" id="edtip">Tab은 들여쓰기, Enter는 들여쓰기를 이어 줍니다. 편집기에서 나가려면 Esc를 누른 뒤 Tab을 누르세요. Ctrl+Enter로 바로 실행할 수 있어요.</p>
+        <div className="runbar">
+          <select id="lang" aria-label="언어"><option value="py">Python</option><option value="java">Java</option></select>
+          <button className="go" id="run" disabled>Python 준비 중…</button>
+          <select id="which" aria-label="실행할 입력"></select>
+          <button id="reset">처음 코드로</button>
+          <button id="answer">정답 코드 보기</button>
+        </div>
+        <label className="stdlab" htmlFor="mine">입력 (stdin) · input()이나 Scanner가 여기서 읽어요. 직접 고쳐도 돼요.</label>
+        <textarea className="mine" id="mine" rows="3" spellCheck={false}></textarea>
+        <div className="judge" id="judge"></div>
+        <div id="impNote"></div>
+        <div id="banner"></div>
+      </div>
+      <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
+        <pre className="code" id="code"></pre>
+        <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span></div>
+      </div>
+      <p className="note">문제와 예제는 이 사이트를 위해 새로 작성한 학습용 샘플입니다. 코드는 내 브라우저 안에서만 실행됩니다.</p>
+    </section>
+  );
+}
