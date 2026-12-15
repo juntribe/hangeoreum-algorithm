@@ -3,9 +3,9 @@ import { CHAPTERS, STEP0 } from './problems.js';
 import { emptyAnswer, grade } from './grade.js';
 import { buildFrames } from './scenes.js';
 import { isOpen, nextProblemIndex, step0Done } from './progress.js';
-import { ClassifyEditor, MatchEditor, OrderEditor, PickEditor } from './Step0Editors.jsx';
+import { ClassifyEditor, MatchEditor, OrderEditor, PickEditor, PicksEditor, RuleEditor, TableEditor } from './Step0Editors.jsx';
 
-const EDITORS = { order: OrderEditor, classify: ClassifyEditor, pick: PickEditor, match: MatchEditor };
+const EDITORS = { order: OrderEditor, classify: ClassifyEditor, pick: PickEditor, match: MatchEditor, rule: RuleEditor, table: TableEditor, picks: PicksEditor };
 
 const FRAME_MS = 1100;
 
@@ -27,7 +27,7 @@ function useScene(host, canvas, active) {
   return [scene, state];
 }
 
-function Step0Problem({ problem, solved, onSolved, onNext, nextLabel, sceneReady, showFrame }) {
+function Step0Problem({ problem, solved, onSolved, onNext, nextLabel, sceneReady, showFrame, onBridge }) {
   const [answer, setAnswer] = useState(() => emptyAnswer(problem));
   const [result, setResult] = useState(null);
   const [frames, setFrames] = useState([]);
@@ -93,11 +93,16 @@ function Step0Problem({ problem, solved, onSolved, onNext, nextLabel, sceneReady
           </div>
         </div>
       )}
-      {result && done && !result.ok && <p className="fb no" role="status">아직이에요. {result.why} 카드를 고쳐서 다시 확인해 보세요.</p>}
+      {result && done && !result.ok && <p className="fb no" role="status">아직이에요. {result.why} 답을 고쳐서 다시 확인해 보세요.</p>}
       {(solved || (result?.ok && done)) && (
         <div className="s0-learned" role="status">
           <p className="fb ok">맞았어요!</p>
           <p><b>오늘의 생각</b> {problem.learned}</p>
+          {problem.bridge && (
+            <p className="s0-bridge"><b>이어지는 도구</b> {problem.bridge.text}{' '}
+              <button type="button" className="small" onClick={() => onBridge(problem.bridge.problemId)}>3D로 미리 보기</button>
+            </p>
+          )}
           {onNext && <button type="button" className="go" onClick={onNext}>{nextLabel}</button>}
         </div>
       )}
@@ -105,7 +110,7 @@ function Step0Problem({ problem, solved, onSolved, onNext, nextLabel, sceneReady
   );
 }
 
-export default function ThinkingBasics({ level, solved, onSolved, openSignal, onFinish }) {
+export default function ThinkingBasics({ level, solved, onSolved, openSignal, onFinish, onTry }) {
   const dialog = useRef(null);
   const host = useRef(null);
   const canvas = useRef(null);
@@ -132,13 +137,18 @@ export default function ThinkingBasics({ level, solved, onSolved, openSignal, on
   }, [scene]);
   useEffect(() => { if (sceneState && latest.current) scene.current?.set(latest.current.items, latest.current.meta); }, [sceneState, scene]);
 
+  function bridge(problemId) {
+    dialog.current.close();
+    onTry(problemId);
+  }
+
   function finish() {
     dialog.current.close();
     onFinish();
   }
 
   const next = index < STEP0.length - 1
-    ? { onNext: () => setIndex(index + 1), nextLabel: lastOfChapter ? `${chapter.id}장 끝! 다음 장으로 ▶` : '다음 문제 ▶' }
+    ? { onNext: () => setIndex(index + 1), nextLabel: lastOfChapter ? `${chapter.title} 끝! 다음으로 ▶` : '다음 문제 ▶' }
     : { onNext: finish, nextLabel: '도구를 3D로 체험하러 가기 ▶' };
 
   return (
@@ -156,7 +166,7 @@ export default function ThinkingBasics({ level, solved, onSolved, openSignal, on
           <nav className="s0-list" aria-label="생각 기초 문제 목록">
             {CHAPTERS.map(item => (
               <div key={item.id}>
-                <h4>{item.id}장. {item.title}</h4>
+                <h4>{item.id < CHAPTERS.length ? `${item.id}장. ${item.title}` : item.title}</h4>
                 <ol>
                   {STEP0.map((entry, i) => entry.chapter === item.id && (
                     <li key={entry.id}>
@@ -169,7 +179,7 @@ export default function ThinkingBasics({ level, solved, onSolved, openSignal, on
                 </ol>
               </div>
             ))}
-            <p className="mute">{solved.length} / {STEP0.length} 풀었어요. 3장(흐름)과 4장(누산·탐색·정렬)은 곧 열려요.</p>
+            <p className="mute">{solved.length} / {STEP0.length} 풀었어요.</p>
           </nav>
           <div className="s0-main">
             <div className="stage s0-stage" ref={host}>
@@ -177,8 +187,8 @@ export default function ThinkingBasics({ level, solved, onSolved, openSignal, on
               {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 설명 글로 따라갈 수 있어요.</p>}
             </div>
             <Step0Problem key={problem.id} problem={problem} solved={solved.includes(problem.id)} sceneReady={sceneState}
-              onSolved={onSolved} showFrame={showFrame} {...next} />
-            {lastOfChapter && solved.includes(problem.id) && <p className="s0-chapter"><b>{chapter.id}장에서 배운 생각</b> {chapter.learned}</p>}
+              onSolved={onSolved} showFrame={showFrame} onBridge={bridge} {...next} />
+            {lastOfChapter && solved.includes(problem.id) && <p className="s0-chapter"><b>{chapter.title}에서 배운 생각</b> {chapter.learned}</p>}
             {step0Done(solved) && index === STEP0.length - 1 && (
               <p className="mute">이제 도구 이름을 하나씩 만나 볼 차례예요. 입문 경로 1단계에서 도구가 움직이는 모습을 3D로 봐요.</p>
             )}

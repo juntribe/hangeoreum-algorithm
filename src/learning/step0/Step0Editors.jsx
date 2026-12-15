@@ -80,14 +80,77 @@ export function MatchEditor({ problem, answer, onChange, wrong }) {
       {pairs.map(pair => (
         <li key={pair.id} className={wrong.includes(pair.id) && answer[pair.id] ? 'wrong' : undefined}>
           <label className="s0-match">
-            <span className="s0-text"><b>{withJosa(pair.text, '을', '를')}</b> 구하려면</span>
+            <span className="s0-text">{problem.data.words
+              ? <><b>{pair.text}</b> {problem.data.words.ask}</>
+              : <><b>{withJosa(pair.text, '을', '를')}</b> 구하려면</>}</span>
             <select value={answer[pair.id] ?? ''} onChange={event => onChange({ ...answer, [pair.id]: event.target.value || undefined })}>
-              <option value="">알아야 하는 값 고르기</option>
+              <option value="">{problem.data.words?.choose ?? '알아야 하는 값 고르기'}</option>
               {options.map(option => <option key={option.id} value={option.id}>{option.text}</option>)}
             </select>
           </label>
         </li>
       ))}
     </ul>
+  );
+}
+
+// 문장 빈칸: 문장 사이사이 빈칸에 알맞은 말을 고른다.
+export function RuleEditor({ problem, answer, onChange, wrong }) {
+  const { sentence, slots } = problem.data;
+  return (
+    <p className="s0-rule">
+      {sentence.map((part, index) => typeof part === 'string'
+        ? <span key={index}>{part}</span>
+        : (
+          <select key={index} aria-label={slots[part.slot].label} value={answer[part.slot] ?? ''}
+            className={wrong.includes(part.slot) && answer[part.slot] ? 'wrong' : undefined}
+            onChange={event => onChange({ ...answer, [part.slot]: event.target.value || undefined })}>
+            <option value="">{slots[part.slot].label} 고르기</option>
+            {slots[part.slot].options.map(option => <option key={option.id} value={option.id}>{option.text}</option>)}
+          </select>
+        ))}
+    </p>
+  );
+}
+
+// 표 채우기: 줄마다 값을 직접 적는다.
+export function TableEditor({ problem, answer, onChange, wrong }) {
+  const { rows, column, start } = problem.data;
+  return (
+    <table className="s0-table">
+      <thead><tr><th scope="col">담은 물건</th><th scope="col">{column}</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">처음</th><td>{start}</td></tr>
+        {rows.map(row => (
+          <tr key={row.id} className={wrong.includes(row.id) ? 'wrong' : undefined}>
+            <th scope="row">{row.text}</th>
+            <td><input inputMode="numeric" aria-label={row.text + ' 담은 뒤 합계'} value={answer[row.id] ?? ''}
+              onChange={event => onChange({ ...answer, [row.id]: event.target.value })} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// 하나씩 고르기: 남은 것 중에서 차례로 고르고, 되돌릴 수 있다.
+export function PicksEditor({ problem, answer, onChange, wrong }) {
+  const { items } = problem.data;
+  const text = id => items.find(item => item.id === id).text;
+  const rest = items.filter(item => !answer.includes(item.id));
+  return (
+    <div className="s0-picks">
+      <ol className="s0-line" aria-label="정한 줄">
+        {answer.map(id => <li key={id} className={wrong.includes(id) ? 'wrong' : undefined}>{text(id)}</li>)}
+        {!answer.length && <li className="mute">아직 아무도 없어요</li>}
+      </ol>
+      <div className="s0-pick" role="group" aria-label={`${answer.length + 1}번 자리로 보낼 친구 고르기`}>
+        {rest.map(item => <button type="button" key={item.id} onClick={() => onChange([...answer, item.id])}>{item.text}</button>)}
+      </div>
+      <div className="s0-ctrl">
+        <button type="button" className="small" disabled={!answer.length} onClick={() => onChange(answer.slice(0, -1))}>한 명 되돌리기</button>
+        <button type="button" className="small" disabled={!answer.length} onClick={() => onChange([])}>처음부터</button>
+      </div>
+    </div>
   );
 }
