@@ -3052,7 +3052,7 @@ P.push(
       S.push({line, msg, items, quiz:extra.quiz, pick:extra.pick, out, done:extra.done, meta:{focus:0, act:extra.act || 'read'},
         vars:{d: f ? f.d : '–', total: f ? f.total : '–', '호출 깊이':st.length, 'dolls':dolls}, stats:{'열린 인형':dolls}});
     };
-    let askedBase = false, askedAdd = false, askedFirst = false;
+    let askedBase = false, askedAdd = false, askedFirst = false, askedOpen = false;
     const rec = dd => {
       const fr = {d:dd, total:0, idx:0}; st.push(fr);
       if (dd === 0) {
@@ -3061,8 +3061,22 @@ P.push(
           quiz: !askedFirst ? (askedFirst = true, {q:'종료 조건(d == 0)이 없으면 어떻게 될까요?', opts:['0이 출력된다','계속 호출하다 오류(RecursionError)가 난다'], ans:1, why:'count(0)이 count(-1)을 부르고 계속 이어져 호출 스택이 끝없이 쌓입니다.'}) : null});
         st.pop(); return 0;
       }
+      let openPick;
+      if (st.length > 1 && !askedOpen) {
+        askedOpen = true;
+        const child = st.length - 1, parent = child - 1;
+        const ids = [parent, child].map(i => "m" + i);
+        snap(5, "큰 인형이 열렸어요. 이제 안쪽 인형을 하나 살펴봅니다.");
+        openPick = {
+          ask:'이미 열린 큰 인형 안에서, 지금 열 차례인 인형을 골라 보세요.',
+          ids, ans:ids[1], focusScene:true,
+          extra:[parent, child].map(i => 'mt' + i), map:id => id.replace(/^mt/, 'm'),
+          names:{[ids[0]]:"이미 열린 큰 인형", [ids[1]]:"아직 닫힌 안쪽 인형"},
+          why:"작은 인형을 열면 count(d - 1) 호출에서 먼저 그 인형 하나를 셉니다.",
+        };
+      }
       dolls++; fr.total = 1;
-      snap(4, `count(${dd}): 인형 하나를 열었습니다. 자기 자신 1개로 total = 1. (안쪽 인형 ${k}개를 차례로 엽니다)`, {act:'swap'});
+      snap(4, `count(${dd}): 인형 하나를 열었습니다. 자기 자신 1개로 total = 1. (안쪽 인형 ${k}개를 차례로 엽니다)`, {act:'swap', pick:openPick});
       for (let i = 0; i < k; i++) {
         const r = rec(dd - 1);
         fr.total += r; fr.idx = i + 1;
@@ -3351,7 +3365,7 @@ var THINK_D = {
     {t:'d가 0이면 0을 돌려준다', ok:true, why:'가장 작은 인형 안은 비어 있어서 더 셀 것이 없어요.'},
     {t:'total이 1이면 멈춘다', ok:false, why:'total은 계속 변하는 값이라 멈추는 기준이 될 수 없어요.'},
     {t:'종료 조건이 필요 없다', ok:false, why:'없으면 count(-1), count(-2)…로 끝없이 호출해 오류가 나요.'}]}],
-  hand:'호출 스택이 쌓였다 풀리는 모습을 보면서 종료 조건과 total이 늘어나는 순간을 맞혀 보세요.',
+  hand:'닫힌 안쪽 인형을 골라 열고, 재귀 호출이 끝나면 total이 어떻게 바뀌는지 확인해요.',
   hints:['count(d)를 "d단계 인형 하나가 가진 인형 수"로 정의해요.','d가 0이면 0, 아니면 자기 자신 1개에 안쪽 K개의 count(d - 1)을 더해요.','K번 반복하며 total += count(d - 1)을 하고 마지막에 total을 돌려줘요.'],
   pseudo:'K, D를 읽는다\n함수 count(d):\n    d가 0이면 0을 돌려준다\n    total = 1   # 자기 자신\n    K번 반복:\n        total에 count(d - 1)을 더한다\n    total을 돌려준다\ncount(D)를 출력한다',
   keys:['종료 조건: d == 0이면 0','자기 자신 1개 + 안쪽 K개가 각각 가진 수','같은 모양의 작은 문제(d - 1)로 줄어든다','돌려받은 값을 total에 더한다']},

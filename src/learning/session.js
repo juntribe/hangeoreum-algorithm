@@ -8,7 +8,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   const $ = id => root.querySelector("#" + id);
   const controller = new AbortController();
   const listen = (target, name, listener) => target.addEventListener(name, listener, {signal: controller.signal});
-  let scene = null;
+  let scene = null, scenePick = null;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
   let prob, steps = [], cur = 0, timer = null, mode = 'code', errLine = null, lang = store.get('hg-lang') === 'java' ? 'java' : 'py';
@@ -533,7 +533,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     }
     hand = {ok:0, all:0};
     stdinShown = prob.ex[0][0];
-    load(out, hasPick(out) ? '예제 1로 직접 풀어 봐요. "손으로 풀기 시작"을 누르면 진행하다가, 결정할 순간마다 멈춰서 물어봐요. 3D 화면의 물체를 눌러 답하세요.' : out[0]?.msg);
+    load(out, hasPick(out) ? '예제 1로 직접 풀어 봐요. "손으로 풀기 시작"을 누르면 진행하다가, 결정할 순간마다 멈춰서 물어봐요. 3D 물체나 아래 선택 단추를 눌러 답하세요.' : out[0]?.msg);
     renderThink();
   }
   function renderThink(){
@@ -619,6 +619,16 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     const it = items.find(i => i.id === id);
     return it ? String(it.val ?? it.tag ?? id) : id;
   };
+  function setScenePick(p = null, ids = []){
+    if (!p || p.acts) scenePick = null;
+    else {
+      const map = p.map || (id => id);
+      const candidates = [...ids, ...(p.extra || [])].filter(id => !pickSel.has(map(id)));
+      scenePick = { candidates, choose:id => choosePick(map(id)) };
+    }
+    if (scenePick) scene?.setPick(scenePick.candidates, scenePick.choose);
+    else scene?.setPick(null);
+  }
   function openPick(t){
     pickAt = t; pickSel = new Set(); pickMiss = 0;
     const p = steps[t].pick, items = steps[cur].items || [];
@@ -635,10 +645,11 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
       $('pktip').textContent = p.all ? `맞는 것을 모두 골라요 (${[].concat(p.ans).length}개). 3D 화면에서 눌러도 되고, 아래 단추를 눌러도 돼요.` : '3D 화면에서 물체를 직접 눌러도 되고, 아래 단추를 눌러도 돼요.';
     }
     onLock(true);
-    scene?.setPick(p.acts ? null : [...ids, ...(p.extra || [])], id => choosePick(p.map ? p.map(id) : id));
-    $('pickBox').scrollIntoView({block:'nearest', behavior:'smooth'});
+    setScenePick(p, ids);
+    const showStage = p.focusScene && scene;
+    $(showStage ? 'stage' : 'pickBox').scrollIntoView({block:showStage ? 'start' : 'nearest', behavior:'smooth'});
   }
-  function closePick(){ pickAt = null; $('pickBox').hidden = true; onLock(pending != null); scene?.setPick(null); }
+  function closePick(){ pickAt = null; $('pickBox').hidden = true; onLock(pending != null); setScenePick(); }
   function choosePick(k){
     if (pickAt == null || answered.has(pickAt)) return;
     const p = steps[pickAt].pick, ans = [].concat(p.ans), btn = [...$('pko').children].find(b => b.dataset.k === k);
@@ -647,7 +658,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
       if (p.all) {
         if (pickSel.has(k)) return;
         pickSel.add(k); if (btn) btn.className = 'sel';
-        scene?.setPick([...$('pko').children].map(b => b.dataset.k).filter(x => !pickSel.has(x)), id => choosePick(p.map ? p.map(id) : id));
+        setScenePick(p, [...$('pko').children].map(button => button.dataset.k));
         if (pickSel.size < ans.length) { $('pkf').textContent = `맞아요. ${ans.length - pickSel.size}개 더 있어요.`; return; }
       }
       answered.set(pickAt, true); hand.all++; if (!pickMiss) hand.ok++;
@@ -655,7 +666,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
       $('pkf').textContent = '맞아요! ' + (p.why || '');
       $('handScore').textContent = `결정 ${hand.all}번 중 ${hand.ok}번을 한 번에 맞혔어요.`;
       $('pknext').hidden = false; $('pknext').focus({preventScroll:true});
-      scene?.setPick(null);
+      setScenePick();
       return;
     }
     pickMiss++;
@@ -724,6 +735,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     if (prob) scene.view(prob.view);
     const step = steps[cur];
     if (step) scene.set(step.items, metaOf(step));
+    if (scenePick) scene.setPick(scenePick.candidates, scenePick.choose);
     onScene(true);
   }).catch(() => {
     if (!controller.signal.aborted) onScene(false);

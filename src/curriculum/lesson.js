@@ -79,7 +79,7 @@ export function groups(n) {
 export function defineLesson(config) {
   const {
     id, title, stage, tags, level = '보통', time, space, statement, input, output, ex,
-    approach, decision, hints, pseudo, keys, python, java, trace,
+    approach, decision, hand = decision[0], hints, pseudo, keys, python, java, trace,
   } = config;
   const code = python.trim().split('\n');
   const opts = approach[1].map((text, index) => ({t:text, ok:index === approach[2], why:approach[3]}));
@@ -90,21 +90,23 @@ export function defineLesson(config) {
     think:{
       goal:statement,
       ask:[{q:approach[0], opts}],
-      hand:decision[0],
+      hand,
       hints, pseudo, keys,
     },
     parse: raw => raw.trim().split(/\s+/),
     steps(tokens) {
       const steps = [];
-      function record(message, variables, items, marker) {
+      function record(message, variables, items, marker, pick) {
         const line = marker ? code.findIndex(text => text.includes(marker)) : 0;
-        steps.push({line:Math.max(0, line), msg:message, vars:structuredClone(variables), items});
+        steps.push({line:Math.max(0, line), msg:message, vars:structuredClone(variables), items, pick});
       }
       const answer = String(trace(tokens, record));
       const [question, options, correct, explanation] = decision;
       if (steps.length < 2) throw new Error('Missing walkthrough steps for ' + id);
       steps[1].quiz = {q:question, opts:options, ans:correct, why:explanation};
-      steps[1].pick = {ask:question, acts:options, ans:options[correct], why:explanation};
+      if (!steps.some(step => step.pick)) {
+        steps[1].pick = {ask:question, acts:options, ans:options[correct], why:explanation};
+      }
       const last = steps.at(-1);
       steps.push({
         ...last, line: code.findLastIndex(line => /^\s*print\(/.test(line)), vars:{...last.vars, '결과':answer},

@@ -62,3 +62,19 @@ test('The pyramid grader checks indentation', () => {
   const result = gradeSubmission(() => ({ out, err: null, snaps: [] }), '', cases[0].input, cases);
   assert.equal(result.results[0].ok, false);
 });
+
+test('3D choices point to objects already visible before the next algorithm step', () => {
+  const targets = new Map([['queens', 'cell-1-2'], ['subway-dijkstra', 'vertex-1'], ['matryoshka', 'm1']]);
+  for (const [problemId, correct] of targets) {
+    const problem = problems.find(candidate => candidate.id === problemId);
+    const steps = problem.steps(problem.parse(problem.ex[0][0]));
+    const index = steps.findIndex(step => step.pick?.focusScene);
+    assert.ok(index > 0, problemId);
+    const pick = steps[index].pick;
+    assert.equal(pick.ans, correct, problemId);
+    assert.ok(pick.ids.length >= 2, problemId);
+    const visible = steps[index - 1].items.map(item => item.id);
+    for (const id of [...pick.ids, ...(pick.extra ?? [])]) assert.ok(visible.includes(id), problemId + ': ' + id);
+    for (const id of pick.extra ?? []) assert.ok(pick.ids.includes(pick.map(id)), problemId + ': ' + id);
+  }
+});

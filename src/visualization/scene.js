@@ -19,8 +19,7 @@ export function createScene(host, canvas){
   sc.add(sun);
 
   /* 도우미: 둥근 상자, 재질 */
-  const geometries = new Set();
-  const materials = new Set();
+  const sharedGeometries = new Set();
   const mat = (c, o = {}) => new T.MeshStandardMaterial({color:c, roughness:.62, metalness:.02, ...o});
   const geoCache = new Map();
   function rbox(w, h, d, r = .14){
@@ -32,9 +31,26 @@ export function createScene(host, canvas){
     s.quadraticCurveTo(x + W, y + H, x + W, y + H - q); s.lineTo(x + W, y + q); s.quadraticCurveTo(x + W, y, x + W - q, y); s.lineTo(x + q, y); s.quadraticCurveTo(x, y, x, y + q);
     const g = new T.ExtrudeGeometry(s, {depth:Math.max(.001, d - 2*r), bevelEnabled:true, bevelThickness:r, bevelSize:r, bevelSegments:4, curveSegments:4});
     g.translate(0, 0, -(d - 2*r)/2); g.computeVertexNormals();
-    geoCache.set(k, g); return g;
+    geoCache.set(k, g); sharedGeometries.add(g); return g;
   }
   const mesh = (g, m, shadow = true) => { const o = new T.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; return o; };
+
+  function removeNode(node){
+    node.parent?.remove(node);
+    const geometries = new Set(), materials = new Set();
+    node.traverse(({geometry, material}) => {
+      if (geometry && !sharedGeometries.has(geometry)) geometries.add(geometry);
+      if (material) materials.add(material);
+    });
+    geometries.forEach(geometry => geometry.dispose());
+    materials.forEach(material => material.dispose());
+  }
+
+  function removeEntry(entry){
+    if (entry.kind === "arrow" && !entry.node.children.length) entry.mat.dispose();
+    removeNode(entry.node);
+    if (entry.lab) removeNode(entry.lab);
+  }
 
   /* 섬 */
   const world = new T.Group(); sc.add(world);
@@ -42,7 +58,7 @@ export function createScene(host, canvas){
   let islandD = 7.2;
   function buildIsland(w, d = 7.2){
     if (island && Math.abs(w - islandW) < .5 && Math.abs(d - islandD) < .5) return;
-    if (island) world.remove(island);
+    if (island) removeNode(island);
     islandW = w; islandD = d; island = new T.Group();
     const top = mesh(rbox(w, .5, d, .24), mat(0x9fdc8c)); top.position.y = -.25; island.add(top);
     const soil = mesh(rbox(w - .3, .9, d - .3, .3), mat(0xc79a6a)); soil.position.y = -.85; island.add(soil);
@@ -158,7 +174,7 @@ export function createScene(host, canvas){
         o.text = it.tag; world.add(o.node); objs.set(it.id, o);
         o.pk = !!(pickIds && pickIds.has(it.id));
       } else if (it.tag && o.text !== it.tag) {
-        if (kind === 'flag') { world.remove(o.node); o.node = flag(it.tag); world.add(o.node); }
+        if (kind === 'flag') { removeNode(o.node); o.node = flag(it.tag); world.add(o.node); }
         else { const L = label(it.tag, kind); o.node.material.map = L.t; const hh = kind === 'big' ? 1.05 : .62; o.node.scale.set(hh*L.a, hh, 1); o.node.userData.base = o.node.scale.clone(); o.pop = 0; }
         o.text = it.tag;
       }
@@ -181,7 +197,7 @@ export function createScene(host, canvas){
       if (kind === 'cube' && it.free) { o.tc = new T.Color(it.color); if (!it.notile && !it.z) slots.set(it.x.toFixed(2), {x:it.x, c:BASE}); topY = Math.max(topY, it.y + (it.sy || 1) * .88); }
       else if (kind === 'cube') { o.tc = new T.Color(it.color); slots.set(it.x.toFixed(2), {x:it.x, c:BASE}); topY = Math.max(topY, TILE + (idxOf(it) + 1) * CUBE); }
     }
-    for (const [id, o] of objs) if (!keep.has(id)) { world.remove(o.node); if (o.lab) sc.remove(o.lab); objs.delete(id); }
+    for (const [id, o] of objs) if (!keep.has(id)) { removeEntry(o); objs.delete(id); }
     /* 발판 */
     const want = new Set(slots.keys());
     for (const [k, t] of tiles) if (!want.has(k)) { world.remove(t); tiles.delete(k); }
@@ -207,9 +223,12 @@ export function createScene(host, canvas){
     bulbM.color.set(act === 'err' ? 0xe5484d : act === 'swap' ? 0xf08a24 : act === 'read' ? 0x2f6fed : 0x19b38a); bulbM.emissive.copy(bulbM.color);
     eyeM.color.set(act === 'err' ? 0xff8a8a : 0x6ff5c6);
     if (meta.celebrate) celebrate();
+    if (tex.size > 128 || geoCache.size > 48) pruneCaches();
   }
   /* 원형 연결 리스트용: 노드(원판), 화살표(next), 자리 깃발 */
   const nodeGeo = new T.CylinderGeometry(.48, .52, .36, 28), coneGeo = new T.ConeGeometry(.13, .28, 12);
+  sharedGeometries.add(nodeGeo);
+  sharedGeometries.add(coneGeo);
   /* 마트료시카 인형: 위쪽 반이 열리는 러시아 인형 */
   function buildDoll(){
     const g = new T.Group(), body = mat('#ffb37f', {roughness:.45, side:T.DoubleSide}), skin = mat(0xffe3c4), dark = mat(0x2a2a2a), red = mat(0xe5484d);
@@ -228,7 +247,7 @@ export function createScene(host, canvas){
     let o = objs.get(it.id);
     if (it.doll) {
       if (!o || o.kind !== 'doll') {
-        if (o) { world.remove(o.node); if (o.lab) sc.remove(o.lab); }
+        if (o) { removeEntry(o); }
         o = {kind:'doll', lift:0}; o.node = buildDoll(); o.node.position.set(it.x, 4, it.z); o.node.scale.setScalar(.2); world.add(o.node); objs.set(it.id, o);
       }
       const to = new T.Vector3(it.x, .16, it.z);
@@ -236,7 +255,7 @@ export function createScene(host, canvas){
       o.ts = it.s || 1; o.open = !!it.open; o.node.userData.body.color.set(it.color || '#ffb37f');
     } else if (it.node) {
       if (!o || o.kind !== 'node') {
-        if (o) { world.remove(o.node); if (o.lab) sc.remove(o.lab); }
+        if (o) { removeEntry(o); }
         o = {kind:'node'}; o.node = mesh(nodeGeo, mat(pastel(it.id))); o.node.position.set(it.x, 4, it.z);
         o.lab = sprite(String(it.val), 'tag'); o.lab.position.set(it.x, 5, it.z); sc.add(o.lab); world.add(o.node); objs.set(it.id, o);
         o.val = it.val;
@@ -257,7 +276,7 @@ export function createScene(host, canvas){
       if (o.directed !== it.directed) o.built = false;
       o.directed = it.directed;
     } else {
-      if (!o || o.text !== it.tag) { if (o) world.remove(o.node); o = {kind:'flagz', text:it.tag}; o.node = flag(it.tag); o.node.position.set(it.x, 0, it.z); world.add(o.node); objs.set(it.id, o); }
+      if (!o || o.text !== it.tag) { if (o) removeEntry(o); o = {kind:'flagz', text:it.tag}; o.node = flag(it.tag); o.node.position.set(it.x, 0, it.z); world.add(o.node); objs.set(it.id, o); }
       const to = new T.Vector3(it.x, 0, it.z);
       if (!o.to || o.to.distanceTo(to) > .001) { o.from = o.node.position.clone(); o.to = to; o.t = 0; o.arc = 0; }
     }
@@ -296,16 +315,51 @@ export function createScene(host, canvas){
       sc.add(m); confetti.push(m);
     }
   }
-  function clear(){ for (const [, o] of objs) { world.remove(o.node); if (o.lab) sc.remove(o.lab); } objs.clear(); for (const [, t] of tiles) world.remove(t); tiles.clear(); }
+  function pruneCaches(){
+    const inUse = new Set([tileGeo]);
+    sc.traverse(({geometry, material}) => {
+      if (geometry) inUse.add(geometry);
+      if (material?.map) inUse.add(material.map);
+    });
+    for (const [key, {t}] of tex) {
+      if (!inUse.has(t)) { t.dispose(); tex.delete(key); }
+    }
+    for (const [key, geometry] of geoCache) {
+      if (!inUse.has(geometry)) { geometry.dispose(); geoCache.delete(key); sharedGeometries.delete(geometry); }
+    }
+  }
+  function clear(){
+    objs.forEach(removeEntry);
+    objs.clear();
+    for (const tile of tiles.values()) world.remove(tile);
+    tiles.clear();
+    confetti.forEach(removeNode);
+    confetti.length = 0;
+    pruneCaches();
+  }
   const view = {th:-.42, ph:.36, fit:10, cy:2, r:14};
   function setView(v){ view.fit = v.r * .7; }
 
   /* 매 프레임 */
   const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2) ** 3 / 2;
-  let last = performance.now(), time = 0, drag = null;
-  let animationFrame;
+  let last = null, time = 0, drag = null, animationFrame = null;
+  let inViewport = typeof IntersectionObserver !== "function";
+  const canRender = () => inViewport && !document.hidden && !controller.signal.aborted;
+  function syncVisibility(){
+    if (canRender()) {
+      if (animationFrame === null) animationFrame = requestAnimationFrame(frame);
+    } else {
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+      animationFrame = null;
+      last = null;
+    }
+  }
   function frame(now){
-    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; time += dt;
+    animationFrame = null;
+    if (!canRender()) { last = null; return; }
+    const dt = last === null ? 1 / 60 : Math.max(0, Math.min(.05, (now - last) / 1000));
+    last = now;
+    time += dt;
     for (const o of objs.values()) {
       if (o.to) {
         o.t = reduce ? 1 : Math.min(1, o.t + dt / .42);
@@ -372,7 +426,7 @@ export function createScene(host, canvas){
     for (let i = confetti.length - 1; i >= 0; i--) {
       const m = confetti[i], u = m.userData; u.life -= dt;
       u.v.y -= 9 * dt; u.v.multiplyScalar(.985); m.position.addScaledVector(u.v, dt); m.rotation.x += u.r.x * dt; m.rotation.y += u.r.y * dt;
-      if (u.life < 0 || m.position.y < -3) { sc.remove(m); m.geometry.dispose(); confetti.splice(i, 1); }
+      if (u.life < 0 || m.position.y < -3) { removeNode(m); confetti.splice(i, 1); }
     }
     /* 구름, 섬 흔들림 */
     if (!reduce) {
@@ -386,23 +440,29 @@ export function createScene(host, canvas){
     cam.position.set(view.r * Math.sin(th) * Math.cos(view.ph), view.cy + view.r * Math.sin(view.ph), view.r * Math.cos(th) * Math.cos(view.ph));
     cam.lookAt(0, view.cy, 0);
     R.render(sc, cam);
-    animationFrame = requestAnimationFrame(frame);
+    syncVisibility();
   }
   const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1 ? 50 : 38; cam.updateProjectionMatrix(); };
   const ro = new ResizeObserver(fit); ro.observe(host); fit();
   const cv = R.domElement;
   const listen = (target, name, fn) => target.addEventListener(name, fn, {signal:controller.signal});
-  listen(cv, 'pointerdown', e => { drag = {x:e.clientX, y:e.clientY, th:view.th, ph:view.ph, m:e.pointerType === 'mouse'}; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  listen(cv, 'pointerdown', e => {
+    if (drag || !e.isPrimary || e.button !== 0) return;
+    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, th:view.th, ph:view.ph, m:e.pointerType === 'mouse'};
+    cv.setPointerCapture(e.pointerId);
+    cv.style.cursor = 'grabbing';
+  });
   listen(cv, 'pointermove', e => {
-    if (!drag) return;
+    if (drag?.id !== e.pointerId) return;
     view.th = drag.th - (e.clientX - drag.x) * .008;
     if (drag.m) view.ph = Math.max(.08, Math.min(1.2, drag.ph + (e.clientY - drag.y) * .005));
   });
-  const end = () => { drag = null; cv.style.cursor = 'grab'; };
+  const end = e => { if (drag?.id === e.pointerId) { drag = null; cv.style.cursor = 'grab'; } };
   const ray = new T.Raycaster(), ndc = new T.Vector2();
   function hitId(e){
     if (!pickIds) return null;
     const r = cv.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, cam);
     const cands = [];
@@ -414,28 +474,38 @@ export function createScene(host, canvas){
     return h ? h.object.userData.pid : null;
   }
   listen(cv, 'pointerup', e => {
-    const click = drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6;
-    end();
+    const click = drag?.id === e.pointerId && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6;
+    end(e);
     if (click && onPick) { const id = hitId(e); if (id != null) onPick(id); }
   });
   listen(cv, 'pointermove', e => { if (!drag && pickIds) cv.style.cursor = hitId(e) != null ? 'pointer' : 'grab'; });
   listen(cv, 'pointercancel', end);
+  listen(cv, 'lostpointercapture', end);
+  listen(document, 'visibilitychange', syncVisibility);
+  const intersection = inViewport ? null : new IntersectionObserver(([entry]) => {
+    inViewport = Boolean(entry?.isIntersecting && entry.intersectionRatio > 0);
+    syncVisibility();
+  });
+  intersection?.observe(host);
   buildIsland(9);
-  animationFrame = requestAnimationFrame(frame);
+  syncVisibility();
   function dispose(){
     controller.abort();
-    cancelAnimationFrame(animationFrame);
+    syncVisibility();
     ro.disconnect();
+    intersection?.disconnect();
     setPick(null);
+    clear();
+    const geometries = new Set(sharedGeometries), materials = new Set();
     sc.traverse(({geometry, material}) => {
       if (geometry) geometries.add(geometry);
       for (const entry of [].concat(material || [])) materials.add(entry);
     });
-    geoCache.forEach(geometry => geometries.add(geometry));
     tileMats.forEach(material => materials.add(material));
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     tex.forEach(({t: texture}) => texture.dispose());
+    sun.shadow.dispose?.();
     R.dispose();
   }
   return {set, clear, view:setView, setPick, nope, dispose};

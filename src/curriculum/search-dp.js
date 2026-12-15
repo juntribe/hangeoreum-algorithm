@@ -14,6 +14,7 @@ export default [
     output: "가능한 배치 수를 한 줄에 출력합니다.",
     ex: [["4","2"],["3","0"],["1","1"]],
     approach: ["한 행에 퀸을 하나 놓았다면 다음에 옮길 곳은?",["같은 행","다음 행","다음 대각선"],1,"한 행에는 하나만 놓을 수 있으므로 다음 행으로 넘어갑니다."],
+    hand: "두 번째 행에서 퀸을 놓을 수 있는 첫 칸을 골라 보세요.",
     decision: ["열은 다르지만 행 차이와 열 차이가 같다면 놓을 수 있나요?",["놓을 수 있다","대각선이 겹쳐 놓을 수 없다"],1,"두 위치 사이의 행 차이와 열 차이가 같으면 같은 대각선입니다."],
     hints: ["한 행씩 진행하세요.","이미 놓은 퀸과 열·대각선이 겹치는지 확인하세요.","재귀에서 돌아오면 방금 놓은 퀸을 제거하세요."],
     pseudo: `
@@ -65,24 +66,45 @@ public class Main {
     }
 }
 `,
-    trace: function(tokens,record){
- const n=Number(tokens[0]), queens=[]; let answers=0;
- function show(msg, marker) {
-   const cells=matrix(n,n,'·'), colors=matrix(n,n,undefined);
-   queens.forEach((c,r)=>{cells[r][c]='Q';colors[r][c]=accent;});
-   record(msg,{'놓은 열':queens.map(c=>c+1),'완성한 배치':answers},board(cells,colors),marker);
- }
- function dfs(row){
-   if(row===n){answers++;show('N개를 모두 놓았습니다. 배치 한 가지를 셉니다.','return 1');return;}
-   for(let col=0;col<n;col++){
-     if(queens.some((c,r)=>c===col||Math.abs(c-col)===row-r))continue;
-     queens.push(col);show((row+1)+'행 '+(col+1)+'열에 퀸을 놓습니다.','cols[row] = col');
-     dfs(row+1);
-     queens.pop();show((row+1)+'행의 퀸을 지우고 다른 열을 시험합니다.','cols[row] = -1');
-   }
- }
- show('빈 체스판의 첫 행부터 시작합니다.','cols =');dfs(0);return answers;
-}
+    trace(tokens, record) {
+      const n = Number(tokens[0]), queens = [];
+      let answers = 0, askedPlacement = false;
+      const canPlace = (row, col) => queens.every((placed, r) => placed !== col && Math.abs(placed - col) !== row - r);
+      function show(message, marker, pick) {
+        const cells = matrix(n, n, '·');
+        const colors = cells.map((row, r) => row.map((_, c) => (r + c) % 2 ? '#72889e' : '#e2ecf7'));
+        queens.forEach((c, r) => { cells[r][c] = 'Q'; colors[r][c] = accent; });
+        record(message, {'놓은 열':queens.map(c => c + 1), '완성한 배치':answers}, board(cells, colors), marker, pick);
+      }
+      function dfs(row) {
+        if (row === n) { answers++; show('N개를 모두 놓았습니다. 배치 한 가지를 셉니다.', 'return 1'); return; }
+        for (let col = 0; col < n; col++) {
+          if (!canPlace(row, col)) continue;
+          let pick;
+          if (row === 1 && !askedPlacement) {
+            askedPlacement = true;
+            const ids = Array.from({length:n}, (_, c) => 'cell-1-' + c);
+            const allowed = new Set(ids.filter((_, c) => canPlace(row, c)));
+            pick = {
+              ask:'두 번째 행을 왼쪽부터 살펴보세요. 퀸을 놓을 수 있는 첫 칸은 어디인가요?',
+              ids, ans:ids[col], focusScene:true,
+              extra:ids.map(id => id + ':label'), map:id => id.replace(/:label$/, ''),
+              names:Object.fromEntries(ids.map((id, i) => [id, '2행 ' + (i + 1) + '열'])),
+              why:'같은 열과 대각선을 건너뛰면 ' + (col + 1) + '열이 첫 번째로 가능한 칸이에요.',
+              miss:id => allowed.has(id) ? '그 칸도 가능하지만 더 왼쪽에 가능한 칸이 있어요.' : '먼저 놓인 퀸과 같은 열 또는 대각선이에요.',
+            };
+          }
+          queens.push(col);
+          show((row + 1) + '행 ' + (col + 1) + '열에 퀸을 놓습니다.', 'cols[row] = col', pick);
+          dfs(row + 1);
+          queens.pop();
+          show((row + 1) + '행의 퀸을 지우고 다른 열을 시험합니다.', 'cols[row] = -1');
+        }
+      }
+      show('빈 체스판의 첫 행부터 시작합니다.', 'cols =');
+      dfs(0);
+      return answers;
+    }
   }),
   defineLesson({
     id: "folder-size",

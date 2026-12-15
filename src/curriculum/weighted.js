@@ -42,16 +42,33 @@ function shortest(tokens, record, delivery) {
     const [a,b,w] = values.slice(k,k+3);
     graph[a].push([b,w]);graph[b].push([a,w]);edges.push([a-1,b-1,w]);
   }
-  function show(u,msg,mark) {
+  function show(u,msg,mark,pick) {
     const labels=dist.slice(1).map((d,i)=>(i+1)+': '+(d===Infinity?'∞':d));
-    record(msg,{'현재 위치':u,'최단 시간 후보':labels},graphItems(labels,edges,u-1),mark);
+    record(msg,{'현재 위치':u,'최단 시간 후보':labels},graphItems(labels,edges,u-1),mark,pick);
   }
   const heap=minHeap((a,b)=>a[0]-b[0]||a[1]-b[1]);
   dist[start]=0;heap.push([0,start]);show(start,'출발 지점의 거리는 0입니다.','dist[start]');
+  const settled = new Set();
+  let askedStation = false;
   while(heap.values.length) {
     const [d,u]=heap.pop();
     if(d!==dist[u])continue;
-    show(u,u+'번의 현재 최단 시간 '+d+'를 확정합니다.','heappop');
+    const candidates = !delivery && !askedStation
+      ? dist.flatMap((distance, station) => station > 0 && Number.isFinite(distance) && !settled.has(station) ? [station] : [])
+      : [];
+    let pick;
+    if (candidates.length > 1) {
+      askedStation = true;
+      const stationId = station => 'vertex-' + (station - 1);
+      pick = {
+        ask:'아직 확정하지 않은 역 중 다음에 꺼낼 역을 골라 보세요. 거리가 같으면 번호가 작은 역부터 골라요.',
+        ids:candidates.map(stationId), ans:stationId(u), focusScene:true,
+        names:Object.fromEntries(candidates.map(station => [stationId(station), station + '번 역 (' + dist[station] + '분)'])),
+        why:u + '번 역이 현재 가장 먼저 확정할 후보예요. 출발역에서 ' + d + '분 걸려요.',
+      };
+    }
+    settled.add(u);
+    show(u,u+'번의 현재 최단 시간 '+d+'를 확정합니다.','heappop',pick);
     for(const [v,w] of graph[u])if(d+w<dist[v]){
       dist[v]=d+w;heap.push([d+w,v]);show(v,v+'번까지의 후보를 '+(d+w)+'로 줄입니다.','dist[v] =');
     }
@@ -202,6 +219,7 @@ public class Main {
     output: "최소 이동 시간을 출력합니다. 갈 수 없으면 -1입니다.",
     ex: [["5 6 1 5\n1 2 2\n2 5 9\n1 3 4\n3 4 1\n4 5 2\n2 3 1","6"],["3 1 1 3\n1 2 4","-1"],["1 0 1 1","0"]],
     approach: ["구간 수가 적은 길이 항상 더 빠른가요?",["그렇다","아니다"],1,"구간별 시간이 달라 총 시간을 비교해야 합니다."],
+    hand: "아직 확정하지 않은 역에 적힌 거리를 보고 다음 역을 골라 보세요.",
     decision: ["힙에서 꺼낸 거리가 이미 저장된 거리보다 크다면?",["건너뛴다","저장된 거리를 더 큰 값으로 바꾼다"],0,"같은 정점이 더 짧은 거리로 다시 들어왔을 수 있습니다."],
     hints: ["출발 역을 거리 0으로 넣으세요.","가장 짧은 후보부터 꺼내세요.","기존 거리보다 짧을 때만 갱신하세요."],
     pseudo: `
