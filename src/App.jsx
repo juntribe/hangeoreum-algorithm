@@ -6,6 +6,8 @@ import Playback from './visualization/Playback.jsx';
 import ProblemDirectory from './learning/ProblemDirectory.jsx';
 import { courseReferences, originalProblemURL } from './curriculum/inflearn-course.js';
 import { readThinkingNote } from './learning/thinking.js';
+import { displayStatement, displayTitle } from './learning/judgments.js';
+import JudgmentDrill from './learning/JudgmentDrill.jsx';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
@@ -23,7 +25,7 @@ function readProblemId() {
   return window.location.hash.slice(1);
 }
 
-function ProblemNavigation({ problem, progress, onSelect, onResume }) {
+function ProblemNavigation({ problem, progress, masked, onSelect, onResume }) {
   const index = problems.indexOf(problem);
   return (
     <header>
@@ -35,9 +37,9 @@ function ProblemNavigation({ problem, progress, onSelect, onResume }) {
           <select aria-label="문제 고르기" value={problem.id}
             onChange={event => onSelect(event.target.value)}>
             {stages.map(stage => (
-              <optgroup key={stage} label={stage}>
+              <optgroup key={stage} label={masked ? stage.split('.')[0] + '단계' : stage}>
                 {problems.filter(item => item.stage === stage).map(item => (
-                  <option key={item.id} value={item.id}>{item.title} · {item.level}</option>
+                  <option key={item.id} value={item.id}>{displayTitle(item, masked)} · {item.level}</option>
                 ))}
               </optgroup>
             ))}
@@ -45,7 +47,10 @@ function ProblemNavigation({ problem, progress, onSelect, onResume }) {
           <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
             onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         </nav>
-        <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
+        <div className="directory-actions">
+          <JudgmentDrill onSelect={onSelect} />
+          <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
+        </div>
       </div>
     </header>
   );
@@ -55,7 +60,7 @@ function ProblemStatement({ problem, revealSolution }) {
   const sources = courseReferences.get(problem.id) ?? [];
   return (
     <div id="doc">
-      <h1>{problem.title}</h1>
+      <h1>{displayTitle(problem, !revealSolution)}</h1>
       <div className="tags">
         {revealSolution && problem.tags.map(tag => <span key={tag}>{tag}</span>)}
         <small>{revealSolution && problem.stage + ' · '}난이도 {problem.level} · 시간 제한 {problem.time} · 메모리 {problem.mem}</small>
@@ -68,7 +73,7 @@ function ProblemStatement({ problem, revealSolution }) {
       )}
       <details className="prob" open>
         <summary>문제 · 입력 · 출력 (눌러서 접기)</summary>
-        <h2><b>문제</b></h2><p>{problem.statement}</p>
+        <h2><b>문제</b></h2><p>{displayStatement(problem, !revealSolution)}</p>
         <h2><b>입력</b></h2><p>{problem.input}</p>
         <h2><b>출력</b></h2><p>{problem.output}</p>
         {sources.length > 0 && (
@@ -170,7 +175,6 @@ export default function App() {
   }, []);
 
   useLayoutEffect(() => {
-    document.title = problem.title + ' · 한걸음 알고리즘';
     session.current?.setProblem(problem);
     if (resume.current?.id === problem.id) {
       session.current?.selectMode(resume.current.mode);
@@ -186,6 +190,10 @@ export default function App() {
     window.addEventListener('hashchange', rememberHash);
     return () => window.removeEventListener('hashchange', rememberHash);
   }, []);
+
+  useEffect(() => {
+    document.title = displayTitle(problem, !revealSolution) + ' · 한걸음 알고리즘';
+  }, [problem, revealSolution]);
 
   useLayoutEffect(() => {
     if (mode === 'code') session.current?.syncEditor();
@@ -216,7 +224,7 @@ export default function App() {
 
   return (
     <div ref={root}>
-      <ProblemNavigation problem={problem} progress={progress} onSelect={selectProblem} onResume={resumeProblem} />
+      <ProblemNavigation problem={problem} progress={progress} masked={!revealSolution} onSelect={selectProblem} onResume={resumeProblem} />
       <main>
         <section className="left" aria-label="문제와 실행 화면">
           <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
@@ -224,7 +232,7 @@ export default function App() {
           <ProblemExamples key={'examples-' + problem.id} problem={problem} revealSolution={revealSolution} />
         </section>
         <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
-          problemId={problem.id} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking} />
+          problem={problem} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking} />
       </main>
       <footer><div>한걸음 알고리즘 · 학습용 프로토타입</div></footer>
     </div>
