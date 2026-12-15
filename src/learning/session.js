@@ -502,7 +502,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   function changeSpeed(){ if (timer) { stop(); play(); } }
   $('predict').onchange = () => { if (!$('predict').checked && pending != null) { const t = pending; closeQuiz(); go(t); } };
   listen(document, 'keydown', e => {
-    if (e.defaultPrevented || e.target.closest?.('dialog[open]') || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || pending != null || pickAt != null) return;
+    if ($('stage').closest('[hidden]') || e.defaultPrevented || e.target.closest?.('dialog[open]') || /TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || pending != null || pickAt != null) return;
     if (e.key === 'ArrowRight') { stop(); forward(); }
     if (e.key === 'ArrowLeft') jump(cur-1);
   });

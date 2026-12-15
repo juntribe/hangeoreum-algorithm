@@ -1,6 +1,6 @@
-export default function Playback({step, locked, playing, scene, session}) {
+export default function Playback({step, locked, playing, scene, session, hidden}) {
   return (
-    <div className="viz">
+    <div className="viz" hidden={hidden}>
       <div className="stage" id="stage">
         <canvas id="sceneCanvas" aria-label="알고리즘 실행을 보여주는 3D 장면" hidden={scene === false} />
         {!!step.count && <span className="count">{step.current + 1} / {step.count}</span>}

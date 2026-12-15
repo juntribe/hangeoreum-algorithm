@@ -50,16 +50,16 @@ function ProblemNavigation({ problem, progress, onSelect, onResume }) {
   );
 }
 
-function ProblemStatement({ problem }) {
+function ProblemStatement({ problem, revealSolution }) {
   const sources = courseReferences.get(problem.id) ?? [];
   return (
     <div id="doc">
       <h1>{problem.title}</h1>
       <div className="tags">
-        {problem.tags.map(tag => <span key={tag}>{tag}</span>)}
+        {revealSolution && problem.tags.map(tag => <span key={tag}>{tag}</span>)}
         <small>{problem.stage} · 난이도 {problem.level} · 시간 제한 {problem.time} · 메모리 {problem.mem}</small>
       </div>
-      {problem.complexity && (
+      {revealSolution && problem.complexity && (
         <div className="cx">
           <span>시간 복잡도<b>{problem.complexity.time}</b></span>
           <span>공간 복잡도<b>{problem.complexity.space}</b></span>
@@ -107,17 +107,17 @@ function CopyInput({ input }) {
   return <button className="small" onClick={copy}>{copied ? '복사됨' : '복사'}</button>;
 }
 
-function ProblemExamples({ problem }) {
+function ProblemExamples({ problem, revealSolution }) {
   return (
     <div id="docEx">
       <h2><b>예제</b></h2>
-      {problem.ex.map(([input, output], index) => (
+      {(revealSolution ? problem.ex : problem.ex.slice(0, 1)).map(([input, output], index) => (
         <div className="ex" key={index}>
           <div><h3>예제 입력 {index + 1} <CopyInput input={input} /></h3><pre>{input}</pre></div>
           <div><h3>예제 출력 {index + 1}</h3><pre>{output}</pre></div>
         </div>
       ))}
-      <details className="hint"><summary>힌트 보기</summary><p>{problem.hint}</p></details>
+      {revealSolution && <details className="hint"><summary>힌트 보기</summary><p>{problem.hint}</p></details>}
     </div>
   );
 }
@@ -133,11 +133,14 @@ export default function App() {
     const linkedId = readProblemId();
     return problems.some(item => item.id === linkedId) ? recordProgress(previous, linkedId) : previous;
   });
+  const strategy = problem.id === 'fast-queries';
+  const [prediction, setPrediction] = useState(null);
   const [mode, setMode] = useState('think');
   const [step, setStep] = useState(initialStep);
   const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [scene, setScene] = useState(null);
+  const revealSolution = !strategy || mode !== 'think' || prediction !== null;
 
   useEffect(() => { writeProgress(progress); }, [progress]);
 
@@ -194,11 +197,12 @@ export default function App() {
       <ProblemNavigation problem={problem} progress={progress} onSelect={selectProblem} onResume={resumeProblem} />
       <main>
         <section className="left" aria-label="문제와 실행 화면">
-          <ProblemStatement key={'statement-' + problem.id} problem={problem} />
-          <Playback step={step} locked={locked} playing={playing} scene={scene} session={session} />
-          <ProblemExamples key={'examples-' + problem.id} problem={problem} />
+          <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
+          <Playback step={step} locked={locked} playing={playing} scene={scene} session={session} hidden={!revealSolution} />
+          <ProblemExamples key={'examples-' + problem.id} problem={problem} revealSolution={revealSolution} />
         </section>
-        <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)} />
+        <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
+          strategy={strategy} prediction={prediction} onPredict={setPrediction} />
       </main>
       <footer><div>한걸음 알고리즘 · 학습용 프로토타입</div></footer>
     </div>
