@@ -219,3 +219,39 @@ textarea.solution-code{min-height:180px;height:min(48dvh,380px);white-space:pre;
 .tool-check{margin-top:8px;display:grid;gap:6px}
 .tool-try{margin-top:12px}
 .dialog-heading>form button{white-space:nowrap}
+/* 0단계 생각 기초 */
+.s0-dialog{width:min(1100px,calc(100% - 24px))}
+.s0-layout{display:grid;grid-template-columns:200px 1fr;gap:16px}
+.s0-list{display:block;align-self:start}
+.s0-list h4{margin:8px 0 4px;font-size:14px;color:var(--mute)}
+.s0-list ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.s0-list button{width:100%;text-align:start}
+.s0-list button.on{border-color:var(--acc);background:var(--hl)}
+.s0-list p{font-size:13px}
+.s0-main{min-width:0;display:grid;gap:10px;align-content:start}
+.s0-stage{height:min(38vh,320px);min-height:220px}
+.s0-problem h3{margin:4px 0;font-size:18px}
+.s0-problem>p{margin:0 0 10px;font-size:15px;line-height:1.6}
+.s0-order,.s0-rows{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.s0-order li,.s0-rows li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#22313f}
+.s0-order li{cursor:grab}
+.s0-order li.dragging{opacity:.5}
+.s0-order li.wrong,.s0-rows li.wrong{border-color:var(--bad);background:var(--badbg)}
+.s0-num{font-weight:700;color:var(--acc2);min-width:1.5em}
+.s0-text{flex:1;font-size:15px}
+.s0-choices{display:flex;flex-wrap:wrap;gap:6px}
+.s0-pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button[aria-pressed=true]{background:var(--hl);border-color:var(--acc2)}
+.s0-pick button.wrong{border-color:var(--bad);background:var(--badbg)}
+.s0-match{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.s0-hints{margin:0 0 8px;font-size:14px;color:var(--acc2)}
+.s0-replay{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.s0-say{margin:0;font-size:15px;flex:1}
+.s0-say b{color:var(--acc2);margin-inline-end:6px}
+.s0-ctrl{display:flex;gap:6px}
+.s0-learned{border:1px solid var(--ok);background:var(--okbg);border-radius:10px;padding:10px 12px;margin-top:8px}
+.s0-learned p{margin:0 0 8px;font-size:15px}
+.s0-chapter{border-inline-start:4px solid var(--ok);padding:4px 10px;margin:0;font-size:14px}
+.s0-chapter b,.s0-learned b{margin-inline-end:6px}
+.s0-start{margin-inline-start:8px}
+@media (max-width:760px){.s0-layout{grid-template-columns:1fr}.s0-list ol{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toolLabel } from './judgments.js';
+import { STEP0 } from './step0/problems.js';
+import { step0Done } from './step0/progress.js';
 import { LEVELS, STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, isUnlocked, toolCheck, withJosa } from './onboarding.js';
 
 // 도구를 체험한 뒤 "언제 꺼내나요?"를 맞히면 그 도구를 익힌 것으로 기록한다.
@@ -50,7 +52,7 @@ function ToolCard({ item, learned, onLearn, onTry }) {
   );
 }
 
-export default function BeginnerPath({ level, onLevel, learned, onLearn, onTry, openSignal }) {
+export default function BeginnerPath({ level, onLevel, learned, onLearn, onTry, openSignal, step0Solved, onStep0 }) {
   const dialog = useRef(null);
   const unlocked = isUnlocked(level, learned);
 
@@ -58,6 +60,11 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onTry, 
   useEffect(() => {
     if ((level === null || openSignal > 0) && !dialog.current.open) dialog.current.showModal();
   }, [level, openSignal]);
+
+  function openStep0() {
+    dialog.current.close();
+    onStep0();
+  }
 
   function tryTool(problemId) {
     dialog.current.close();
@@ -71,7 +78,7 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onTry, 
         <div className="dialog-heading">
           <div>
             <h2 id="pathTitle">입문 경로</h2>
-            <p>도구를 3D로 먼저 만나고, 선택지를 고르며 단순 풀이를 세운 뒤, 도구 {UNLOCK_COUNT}개를 익히면 도구 고르기와 빠른 판단 연습이 열려요.</p>
+            <p>코드 없이 생각하는 0단계부터 시작해 도구를 3D로 만나고, 선택지를 고르며 단순 풀이를 세운 뒤, 도구 {UNLOCK_COUNT}개를 익히면 도구 고르기와 빠른 판단 연습이 열려요.</p>
           </div>
           <form method="dialog"><button aria-label="입문 경로 닫기">닫기</button></form>
         </div>
@@ -89,6 +96,10 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onTry, 
         ) : level === 'beginner' && (
           <>
             <ol className="path-stages">
+              <li className={step0Done(step0Solved) ? 'done' : 'now'}>
+                <b>0. 생각 기초 (추천)</b> 코드 없이 순서와 값을 생각해 봐요. 맞히면 비트가 내 답대로 움직여요. ({step0Solved.length}/{STEP0.length})
+                <button type="button" className="small s0-start" onClick={openStep0}>{step0Done(step0Solved) ? '다시 보기' : step0Solved.length ? '이어서 하기' : '시작하기'}</button>
+              </li>
               <li className={learned.length >= UNLOCK_COUNT ? 'done' : 'now'}><b>1. 도구를 3D로 체험</b> 풀이 따라가기로 움직임을 보고 확인 문제를 맞혀요. ({Math.min(learned.length, UNLOCK_COUNT)}/{UNLOCK_COUNT})</li>
               <li className="now"><b>2. 단순 풀이 직접 세우기</b> 문제의 ① 풀이 생각하기에서 힌트와 선택지로 조건, 단순 풀이, 반복 비용을 골라요. 지금 바로 할 수 있어요.</li>
               <li className={unlocked ? 'now' : 'locked'}><b>3. 도구 고르기와 빠른 판단 연습</b> {unlocked ? '열렸어요. 선택지 4개 중에서 도구를 고르고 근거를 적어요.' : `도구 ${UNLOCK_COUNT}개를 익히면 열려요.`}</li>

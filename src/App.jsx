@@ -11,6 +11,8 @@ import JudgmentDrill from './learning/JudgmentDrill.jsx';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
 import BeginnerPath from './learning/BeginnerPath.jsx';
 import { readLearnedTools, readLevel, writeLearnedTools, writeLevel } from './learning/onboarding.js';
+import ThinkingBasics from './learning/step0/ThinkingBasics.jsx';
+import { readSolved, writeSolved } from './learning/step0/progress.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
 const initialStep = {
@@ -27,7 +29,7 @@ function readProblemId() {
   return window.location.hash.slice(1);
 }
 
-function ProblemNavigation({ problem, progress, masked, onSelect, onResume, path }) {
+function ProblemNavigation({ problem, progress, masked, onSelect, onResume, path, thinking }) {
   const index = problems.indexOf(problem);
   return (
     <header>
@@ -50,6 +52,7 @@ function ProblemNavigation({ problem, progress, masked, onSelect, onResume, path
             onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         </nav>
         <div className="directory-actions">
+          <ThinkingBasics {...thinking} />
           <BeginnerPath {...path} />
           <JudgmentDrill onSelect={onSelect} level={path.level} learned={path.learned} onLocked={path.onOpen} />
           <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
@@ -165,6 +168,8 @@ export default function App() {
   const [level, setLevel] = useState(readLevel);
   const [learned, setLearned] = useState(readLearnedTools);
   const [pathSignal, setPathSignal] = useState(0);
+  const [step0Solved, setStep0Solved] = useState(readSolved);
+  const [step0Signal, setStep0Signal] = useState(0);
 
   useEffect(() => { writeProgress(progress); }, [progress]);
 
@@ -239,8 +244,19 @@ export default function App() {
     selectProblem(problemId);
   }
 
+  function solveStep0(id) {
+    setStep0Solved(previous => {
+      if (previous.includes(id)) return previous;
+      const next = [...previous, id];
+      writeSolved(next);
+      return next;
+    });
+  }
+
   const openPath = () => setPathSignal(count => count + 1);
-  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onTry: tryTool, openSignal: pathSignal, onOpen: openPath };
+  const openStep0 = () => setStep0Signal(count => count + 1);
+  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onTry: tryTool, openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
+  const thinking = { level, solved: step0Solved, onSolved: solveStep0, openSignal: step0Signal, onFinish: openPath };
 
   function resumeProblem() {
     const nextId = progress.lastId;
@@ -253,7 +269,7 @@ export default function App() {
 
   return (
     <div ref={root}>
-      <ProblemNavigation problem={problem} progress={progress} masked={!revealSolution} onSelect={selectProblem} onResume={resumeProblem} path={path} />
+      <ProblemNavigation problem={problem} progress={progress} masked={!revealSolution} onSelect={selectProblem} onResume={resumeProblem} path={path} thinking={thinking} />
       <main>
         <section className="left" aria-label="문제와 실행 화면">
           <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
