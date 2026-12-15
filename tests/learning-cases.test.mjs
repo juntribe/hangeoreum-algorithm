@@ -87,7 +87,7 @@ test('The public course collection keeps original links and valid in-app practic
   const learningIds = new Set(problems.map(problem => problem.id));
   for (const entry of entries) {
     assert.equal(new URL(originalProblemURL(entry)).pathname.split('/').at(-1), String(entry.number));
-    if (entry.practice) assert.ok(learningIds.has(entry.practice), entry.title);
+    assert.ok(learningIds.has(entry.practice), entry.title);
   }
-  assert.equal(entries.filter(entry => entry.practice?.startsWith('course-')).length, 14);
+  assert.equal(entries.filter(entry => entry.practice?.startsWith('course-')).length, 36);
 });

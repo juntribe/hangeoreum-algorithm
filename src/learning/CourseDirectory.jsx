@@ -30,7 +30,7 @@ export default function CourseDirectory({ problems, onSelect }) {
           </div>
           <form method="dialog"><button aria-label="강의 문제 닫기">닫기</button></form>
         </div>
-        <p className="directory-count">원문에서 문제 조건을 확인할 수 있어요. 사이트 연습은 자체 예제와 입력 범위를 사용해요.</p>
+        <p className="directory-count">모든 항목을 사이트에서 연습할 수 있어요. 사이트 연습은 학습용 예제와 입력 범위를 사용해요.</p>
         <div className="directory-filters">
           <label className="directory-search">문제 검색
             <input type="search" value={query} placeholder="제목, 문제 번호, 알고리즘" onChange={event => setQuery(event.target.value)} />
@@ -51,14 +51,19 @@ export default function CourseDirectory({ problems, onSelect }) {
                 const practice = byId.get(entry.practice);
                 return (
                   <li key={entry.platform + entry.number}>
-                    <span><b>{entry.title}</b><small>{entry.platform} {entry.number} · {entry.topic}</small></span>
+                    <span>
+                      <b>{entry.title}</b>
+                      <small>{entry.platform} {entry.number} · {entry.topic}</small>
+                      {practice && !practice.id.startsWith("course-") && <small>관련 연습 · {practice.title}</small>}
+                    </span>
                     <div className="course-links">
-                      <a href={originalProblemURL(entry)} target="_blank" rel="noreferrer">원문 보기</a>
                       {practice && (
-                        <button onClick={() => { dialog.current.close(); onSelect(practice.id); }}>
-                          {practice.title} 연습
+                        <button className="go" aria-label={entry.title + " 사이트에서 풀기"}
+                          onClick={() => { dialog.current.close(); onSelect(practice.id); }}>
+                          사이트에서 풀기
                         </button>
                       )}
+                      <a href={originalProblemURL(entry)} target="_blank" rel="noreferrer">원문 보기</a>
                     </div>
                   </li>
                 );

@@ -404,6 +404,112 @@ const boundaryCases = {
     "2\n123 3 0\n321 3 0",
     "0",
     "서로 모순되는 단서"
+  ],
+  "course-lucky": [
+    "aaa",
+    "0",
+    "같은 글자만 있음"
+  ],
+  "course-library": [
+    "4 3\n2 4 5 8",
+    "12",
+    "한 방향에만 놓인 책"
+  ],
+  "course-chess-paint": [
+    "3 3 3\nWWW\nWWW\nWWW",
+    "4",
+    "홀수 한 변과 동일한 색"
+  ],
+  "course-candy": [
+    "2\nAA\nAA",
+    "2",
+    "교환하지 않아도 최댓값"
+  ],
+  "course-alphabet-path": [
+    "2 2\nAA\nAA",
+    "1",
+    "출발 뒤 모두 같은 글자"
+  ],
+  "course-sudoku-four": [
+    "1 2 3 4\n3 4 1 2\n2 1 4 3\n4 3 2 1",
+    "1 2 3 4\n3 4 1 2\n2 1 4 3\n4 3 2 1",
+    "이미 완성된 보드"
+  ],
+  "course-bitonic": [
+    "4\n2 2 2 2",
+    "1",
+    "중복값은 양쪽에서 모두 제외"
+  ],
+  "course-tile-three": [
+    "10",
+    "571",
+    "여러 폭의 추가 배치 누적"
+  ],
+  "course-cave": [
+    "2 5\n1\n1",
+    "0 3",
+    "중앙의 세 높이가 모두 안전"
+  ],
+  "course-router": [
+    "4 4\n1\n2\n7\n12",
+    "1",
+    "모든 집에 설치해야 함"
+  ],
+  "course-graph-orders": [
+    "5 3 3\n3 2\n3 1\n1 2",
+    "3 1 2\n3 1 2",
+    "번호 순서와 연결되지 않은 점"
+  ],
+  "course-free-jump": [
+    "10 8 3",
+    "5",
+    "목표가 뒤쪽이면 걷기만 필요"
+  ],
+  "course-party": [
+    "3 4 1\n1 2 1\n2 1 10\n2 3 1\n3 1 1",
+    "3",
+    "돌아오는 길이 직접 경로보다 짧음"
+  ],
+  "course-lotto-rank": [
+    "0 0 0 0 0 0\n11 12 13 14 15 16",
+    "1 6",
+    "모든 번호가 가려짐"
+  ],
+  "course-base-primes": [
+    "1 2",
+    "0",
+    "1은 소수가 아님"
+  ],
+  "course-parking": [
+    "10 5 4 2 40\n1 1\n29 1 IN",
+    "7",
+    "미출차 차량 기본시간 1분 초과"
+  ],
+  "course-personality": [
+    "1\nHG 4",
+    "ACEG",
+    "중립 선택과 동점"
+  ],
+  "course-gifts": [
+    "3 1\n1 2",
+    "2",
+    "직접 기록이 없는 쌍도 지수로 비교"
+  ],
+  "course-archery": [
+    "3\n1 1 1 0 0",
+    "-1"
+  ],
+  "course-sheep-wolf": [
+    "1\nS",
+    "1"
+  ],
+  "course-vanishing-tiles": [
+    "1 1\n1\n0 0 0 0",
+    "0"
+  ],
+  "course-card-rounds": [
+    "6 0\n1 2 3 4 5 6",
+    "1"
   ]
 };
 

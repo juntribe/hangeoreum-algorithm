@@ -6,5 +6,10 @@ import practice from './practice.js';
 import inflearnBasics from './inflearn-basics.js';
 import inflearnDp from './inflearn-dp.js';
 import inflearnSearch from './inflearn-search.js';
+import inflearnBoards from './inflearn-boards.js';
+import inflearnPaths from './inflearn-paths.js';
+import inflearnSimulation from './inflearn-simulation.js';
+import inflearnGames from './inflearn-games.js';
+import inflearnMoves from './inflearn-moves.js';
 
-export const remainingLessons = [...searchAndDp, ...traversal, ...weighted, ...groups, ...practice, ...inflearnBasics, ...inflearnDp, ...inflearnSearch];
+export const remainingLessons = [...searchAndDp, ...traversal, ...weighted, ...groups, ...practice, ...inflearnBasics, ...inflearnDp, ...inflearnSearch, ...inflearnBoards, ...inflearnPaths, ...inflearnSimulation, ...inflearnGames, ...inflearnMoves];
