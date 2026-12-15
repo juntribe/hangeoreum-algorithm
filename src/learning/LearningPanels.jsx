@@ -1,4 +1,7 @@
 import StrategyExercise, { StrategyReview } from './StrategyExercise.jsx';
+import { ToolCheck } from './BeginnerPath.jsx';
+import { TOOL_GUIDE, starterFor } from './onboarding.js';
+import { toolLabel } from './judgments.js';
 
 const tabs = [
   {mode: "think", id: "tabThink", label: "① 풀이 생각하기"},
@@ -6,8 +9,9 @@ const tabs = [
   {mode: "guide", id: "tabGuide", label: "풀이 따라가기 (Python)"},
 ];
 
-export default function LearningPanels({mode, onMode, problem, approach, onReview, onReasonSaved}) {
+export default function LearningPanels({mode, onMode, problem, approach, onReview, onReasonSaved, level, learned, onLearn, onOpenPath}) {
   const problemId = problem.id;
+  const starter = level === 'beginner' ? starterFor(problemId) : null;
   const beforeReview = approach === undefined;
   return (
     <section className="right" aria-label="코드 작성">
@@ -19,7 +23,8 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
       </div>
       <div id="thinkPane" role="tabpanel" aria-labelledby="tabThink" hidden={mode !== "think"}>
         <ol className="think">
-          <StrategyExercise key={problemId} problem={problem} approach={approach} onReview={onReview} />
+          <StrategyExercise key={problemId + '-' + level} problem={problem} approach={approach} onReview={onReview}
+            level={level} learned={learned} onOpenPath={onOpenPath} />
           <li className="tk" id="tk1" hidden={beforeReview}><h3><span className="n">2</span>접근 점검하기</h3><p className="goal" id="tkGoal"></p><div id="tkAsk"></div></li>
           <li className="tk" id="tk3" hidden={beforeReview}><h3><span className="n">3</span>막히면 힌트를 하나씩</h3><ol className="hints" id="tkHints"></ol><button id="hintMore"></button></li>
           <li className="tk" id="tk2" hidden={beforeReview}><h3><span className="n">4</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>
@@ -67,6 +72,14 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
       <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
         <pre className="code" id="code"></pre>
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span></div>
+        {starter && (
+          <section className="tk tool-try" aria-labelledby="toolTryTitle">
+            <h3 id="toolTryTitle">입문 경로 · {toolLabel(starter.tool)} 체험</h3>
+            <p>{TOOL_GUIDE[starter.tool].plain} {starter.watch} 예측 퀴즈에 답하며 끝까지 본 뒤 확인 문제를 풀어 보세요.</p>
+            <ToolCheck key={starter.tool} tool={starter.tool} learned={learned} onLearn={onLearn} />
+            <div className="runbar"><button type="button" onClick={onOpenPath}>입문 경로로 돌아가기</button></div>
+          </section>
+        )}
       </div>
       {(mode === 'code' || (mode === 'think' && !beforeReview)) && (
         <StrategyReview key={problemId} problemId={problemId} approach={approach} onActivity={onReasonSaved} />

@@ -185,3 +185,37 @@ textarea.solution-code{min-height:180px;height:min(48dvh,380px);white-space:pre;
 .drill-problem h3{margin:0 0 6px}.drill-problem p{margin:0 0 6px}
 .drill-timer{font-weight:700;color:var(--acc2)}.drill-timer.over{color:var(--bad)}
 .judgment-form textarea.mine{font-family:inherit}
+
+/* 입문 경로와 안내형 판단 */
+.fb{font-size:14px;margin:6px 0 0}.fb.ok{color:var(--ok)}.fb.no{color:#ffb4b4}
+.guided-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.guided-step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.guided-step.solved{border-color:var(--ok)}
+.guided-step.locked{color:var(--mute);border-style:dashed}
+.guided-step.locked b{color:var(--ink);margin-inline-end:6px}
+.guided-q{margin:0}.guided-q b{color:var(--acc2);margin-inline-end:6px}
+.guided-step details.hint summary{min-height:32px;font-size:14px}
+.guided-step details.hint p{margin:0;font-size:14px;color:var(--mute)}
+.guided-options{flex-direction:column;margin:0}
+.guided-options button{text-align:start;min-height:40px;padding:6px 12px;display:grid;gap:2px}
+.guided-options button small{color:inherit;opacity:.8;font-size:13px}
+.path-dialog{width:min(760px,calc(100% - 24px))}
+.level-choice{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:0 0 12px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.level-choice legend{font-weight:600;font-size:14px;padding:0 4px}
+.level-choice label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
+.level-choice label.on{border-color:var(--acc);background:var(--hl)}
+.level-choice input{width:18px;height:18px;margin-top:3px;accent-color:var(--acc)}
+.level-choice span{display:grid;gap:2px}.level-choice small{color:var(--mute);font-size:13px}
+.path-stages{margin:0 0 12px;padding-inline-start:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.path-stages li{border-inline-start:4px solid var(--line);padding:4px 10px}
+.path-stages li b{display:block}
+.path-stages li.now{border-color:var(--acc)}.path-stages li.done{border-color:var(--ok)}.path-stages li.locked{color:var(--mute)}
+.tool-cards{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.tool-card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.tool-card.done{border-color:var(--ok)}
+.tool-card p{margin:0 0 6px}.tool-card p b{margin-inline-end:6px}
+.tool-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tool-card h4{margin:0 0 4px;font-size:16px}
+.tool-check{margin-top:8px;display:grid;gap:6px}
+.tool-try{margin-top:12px}
+.dialog-heading>form button{white-space:nowrap}
