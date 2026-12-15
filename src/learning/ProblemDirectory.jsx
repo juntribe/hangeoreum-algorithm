@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { courseGroups, courseReferences } from '../curriculum/inflearn-course.js';
 import { progressLabels } from './progress.js';
 
 const keyFor = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
@@ -7,6 +8,7 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
   const dialog = useRef(null);
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState('');
+  const [section, setSection] = useState('');
   const [level, setLevel] = useState('');
   const [status, setStatus] = useState('');
   const levels = [...new Set(problems.map(problem => problem.level))];
@@ -14,11 +16,23 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
   const solvedCount = problems.filter(problem => statusOf(problem.id) === 'solved').length;
   const recent = problems.find(problem => problem.id === progress.lastId);
   const queryKey = keyFor(query);
-  const matches = problems.filter(problem =>
-    (!stage || problem.stage === stage) && (!level || problem.level === level) &&
-    (!status || statusOf(problem.id) === status) &&
-    (!queryKey || [problem.title, problem.stage, ...problem.tags].some(text => keyFor(text).includes(queryKey)))
-  );
+  const matches = problems.flatMap(problem => {
+    if ((stage && problem.stage !== stage) || (level && problem.level !== level) ||
+        (status && statusOf(problem.id) !== status)) return [];
+    const sources = courseReferences.get(problem.id) ?? [];
+    const scopedSources = section ? sources.filter(source => source.section === section) : sources;
+    if (section && scopedSources.length === 0) return [];
+    const searchTerms = [
+      problem.title, problem.stage, ...problem.tags,
+      ...scopedSources.flatMap(source => [
+        source.title, source.section, source.topic, String(source.number),
+        source.platform + ' ' + source.number,
+        ...(source.platform === 'BOJ' ? ['백준', '백준 ' + source.number] : []),
+      ]),
+    ];
+    if (queryKey && !searchTerms.some(text => keyFor(text).includes(queryKey))) return [];
+    return [{ problem, sources: scopedSources }];
+  });
   return (
     <div className="directory-actions">
       <button onClick={() => dialog.current.showModal()}>문제 목록</button>
@@ -35,7 +49,7 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
         </div>
         <div className="directory-filters">
           <label className="directory-search">검색
-            <input type="search" value={query} placeholder="제목이나 알고리즘" onChange={event => setQuery(event.target.value)} />
+            <input type="search" value={query} placeholder="제목, 알고리즘, 원문 번호" onChange={event => setQuery(event.target.value)} />
           </label>
           <label>주제
             <select value={stage} onChange={event => setStage(event.target.value)}>
@@ -49,6 +63,12 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
               {levels.map(value => <option key={value}>{value}</option>)}
             </select>
           </label>
+          <label>강의 섹션
+            <select value={section} onChange={event => setSection(event.target.value)}>
+              <option value="">전체 강의 섹션</option>
+              {courseGroups.map(group => <option key={group.label}>{group.label}</option>)}
+            </select>
+          </label>
           <label>풀이 상태
             <select value={status} onChange={event => setStatus(event.target.value)}>
               <option value="">전체 상태</option>
@@ -59,10 +79,16 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
         <p className="directory-count" role="status">{matches.length}문제</p>
         {matches.length ? (
           <ul className="directory-list">
-            {matches.map(problem => (
+            {matches.map(({ problem, sources }) => (
               <li key={problem.id}>
                 <button onClick={() => { dialog.current.close(); onSelect(problem.id); }}>
-                  <span><b>{problem.title}</b><small>{problem.stage} · {problem.level}</small></span>
+                  <span>
+                    <b>{problem.title}</b>
+                    <small>{problem.stage} · {problem.level}</small>
+                    {(queryKey || section) && sources.length > 0 && (
+                      <small>{sources.map(source => source.title + ' (' + source.number + ')').join(' · ')}</small>
+                    )}
+                  </span>
                   <span className={'progress-label ' + statusOf(problem.id)}>{progressLabels[statusOf(problem.id)]}</span>
                 </button>
               </li>

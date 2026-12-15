@@ -80,6 +80,16 @@ export const courseGroups = [
   ] },
 ];
 
+export const courseReferences = new Map();
+for (const { label, entries } of courseGroups) {
+  for (const { practice, ...entry } of entries) {
+    const reference = { ...entry, section: label, related: !practice.startsWith('course-') };
+    const references = courseReferences.get(practice);
+    if (references) references.push(reference);
+    else courseReferences.set(practice, [reference]);
+  }
+}
+
 export function originalProblemURL({ platform, number }) {
   return platform === 'BOJ'
     ? 'https://acmicpc.net/problem/' + number

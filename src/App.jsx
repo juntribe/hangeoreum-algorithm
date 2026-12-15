@@ -4,11 +4,9 @@ import { mountLearningSession } from './learning/session.js';
 import LearningPanels from './learning/LearningPanels.jsx';
 import Playback from './visualization/Playback.jsx';
 import ProblemDirectory from './learning/ProblemDirectory.jsx';
-import CourseDirectory from './learning/CourseDirectory.jsx';
-import { courseGroups, originalProblemURL } from './curriculum/inflearn-course.js';
+import { courseReferences, originalProblemURL } from './curriculum/inflearn-course.js';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
 
-const courseSources = new Map(courseGroups.flatMap(group => group.entries).filter(entry => entry.practice?.startsWith("course-")).map(entry => [entry.practice, entry]));
 const stages = [...new Set(problems.map(problem => problem.stage))];
 const initialStep = {
   count: 0, current: 0, message: '불러오는 중…',
@@ -47,14 +45,13 @@ function ProblemNavigation({ problem, progress, onSelect, onResume }) {
             onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         </nav>
         <ProblemDirectory problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
-        <CourseDirectory problems={problems} onSelect={onSelect} />
       </div>
     </header>
   );
 }
 
 function ProblemStatement({ problem }) {
-  const source = courseSources.get(problem.id);
+  const sources = courseReferences.get(problem.id) ?? [];
   return (
     <div id="doc">
       <h1>{problem.title}</h1>
@@ -73,7 +70,20 @@ function ProblemStatement({ problem }) {
         <h2><b>문제</b></h2><p>{problem.statement}</p>
         <h2><b>입력</b></h2><p>{problem.input}</p>
         <h2><b>출력</b></h2><p>{problem.output}</p>
-        {source && <p className="source-problem">학습용 입력 범위 · <a href={originalProblemURL(source)} target="_blank" rel="noreferrer">{source.platform} {source.number} 원문 보기</a></p>}
+        {sources.length > 0 && (
+          <div className="source-problem">
+            <h2><b>{sources[0].related ? '관련 강의 문제' : '원문'}</b></h2>
+            <ul>
+              {sources.map(source => (
+                <li key={source.platform + source.number}>
+                  <a href={originalProblemURL(source)} target="_blank" rel="noreferrer">
+                    {source.title} ({source.platform} {source.number})
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </details>
     </div>
   );

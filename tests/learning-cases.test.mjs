@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { loadPyodide } from 'pyodide';
 import { problems, javaSolutions, pythonSolutions } from '../src/problems.js';
-import { courseGroups, originalProblemURL } from '../src/curriculum/inflearn-course.js';
+import { courseGroups, courseReferences, originalProblemURL } from '../src/curriculum/inflearn-course.js';
 import { extraCases, problemCases } from '../src/learning/cases.js';
 import { runJava } from '../src/runtimes/java.js';
 import { gradeSubmission, normalizeOutput } from '../src/runtimes/judge.js';
@@ -83,11 +83,16 @@ test('3D choices point to objects already visible before the next algorithm step
 test('The public course collection keeps original links and valid in-app practice routes', () => {
   const entries = courseGroups.flatMap(group => group.entries);
   assert.equal(entries.length, 63);
+  assert.equal(new Set(problems.map(problem => problem.id)).size, problems.length);
+  assert.equal(courseReferences.size, new Set(entries.map(entry => entry.practice)).size);
+  assert.equal([...courseReferences.values()].flat().length, entries.length);
   assert.equal(new Set(entries.map(entry => entry.platform + entry.number)).size, entries.length);
   const learningIds = new Set(problems.map(problem => problem.id));
   for (const entry of entries) {
     assert.equal(new URL(originalProblemURL(entry)).pathname.split('/').at(-1), String(entry.number));
     assert.ok(learningIds.has(entry.practice), entry.title);
+    assert.ok(courseReferences.get(entry.practice)?.some(source =>
+      source.platform === entry.platform && source.number === entry.number), entry.title);
   }
   assert.equal(entries.filter(entry => entry.practice?.startsWith('course-')).length, 36);
 });
