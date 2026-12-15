@@ -6,7 +6,8 @@ const tabs = [
   {mode: "guide", id: "tabGuide", label: "풀이 따라가기 (Python)"},
 ];
 
-export default function LearningPanels({mode, onMode, problemId, approach, onReview, onReasonSaved}) {
+export default function LearningPanels({mode, onMode, problem, approach, onReview, onReasonSaved}) {
+  const problemId = problem.id;
   const beforeReview = approach === undefined;
   return (
     <section className="right" aria-label="코드 작성">
@@ -18,7 +19,7 @@ export default function LearningPanels({mode, onMode, problemId, approach, onRev
       </div>
       <div id="thinkPane" role="tabpanel" aria-labelledby="tabThink" hidden={mode !== "think"}>
         <ol className="think">
-          <StrategyExercise key={problemId} problemId={problemId} approach={approach} onReview={onReview} />
+          <StrategyExercise key={problemId} problem={problem} approach={approach} onReview={onReview} />
           <li className="tk" id="tk1" hidden={beforeReview}><h3><span className="n">2</span>접근 점검하기</h3><p className="goal" id="tkGoal"></p><div id="tkAsk"></div></li>
           <li className="tk" id="tk3" hidden={beforeReview}><h3><span className="n">3</span>막히면 힌트를 하나씩</h3><ol className="hints" id="tkHints"></ol><button id="hintMore"></button></li>
           <li className="tk" id="tk2" hidden={beforeReview}><h3><span className="n">4</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>

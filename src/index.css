@@ -162,3 +162,26 @@ textarea.solution-code{min-height:180px;height:min(48dvh,380px);white-space:pre;
 .viz[hidden]{display:none}
 .strategy label{display:block;font-size:14px}
 .strategy-review{margin-top:12px}
+.judgment-form{display:grid;gap:10px}
+.judgment-form .judgment-field{display:grid;gap:2px;font-size:14px}
+.judgment-field>span{font-weight:600}
+.judgment-field textarea.mine{margin-top:2px;min-height:52px}
+.judgment-field select{max-width:100%}
+.judgment-tool{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:0;display:grid;gap:8px}
+.judgment-tool legend{font-weight:600;font-size:14px;padding:0 4px}
+.judgment-verdict{border-radius:8px;padding:8px 12px;background:var(--box);border:1px solid var(--line);margin:0 0 10px}
+.judgment-verdict p{margin:0}.judgment-verdict p+p{margin-top:6px}
+.judgment-verdict.model,.judgment-verdict.alternative{background:var(--okbg);border-color:var(--ok)}
+.judgment-verdict.rejected{background:var(--badbg);border-color:var(--bad)}
+.judgment-compare table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.judgment-compare th,.judgment-compare td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.judgment-compare thead th{color:var(--mute);font-weight:600}
+.judgment-compare tbody th{width:7.5em;color:var(--mute);font-weight:600}
+.judgment-alt{font-size:14px;margin:8px 0 0}
+.mute{color:var(--mute)}
+.drill-dialog{width:min(860px,calc(100% - 24px))}
+.drill-body{display:grid;gap:12px}
+.drill-problem{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.drill-problem h3{margin:0 0 6px}.drill-problem p{margin:0 0 6px}
+.drill-timer{font-weight:700;color:var(--acc2)}.drill-timer.over{color:var(--bad)}
+.judgment-form textarea.mine{font-family:inherit}
