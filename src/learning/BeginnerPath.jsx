@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react';
+import { toolLabel } from './judgments.js';
+import { LEVELS, STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, isUnlocked, toolCheck, withJosa } from './onboarding.js';
+
+// 도구를 체험한 뒤 "언제 꺼내나요?"를 맞히면 그 도구를 익힌 것으로 기록한다.
+export function ToolCheck({ tool, learned, onLearn }) {
+  const check = toolCheck(tool);
+  const [picked, setPicked] = useState([]);
+  if (learned.includes(tool)) return <p className="fb ok">{withJosa(toolLabel(tool), '을', '를')} 익혔어요.</p>;
+  const last = check.opts[picked[picked.length - 1]];
+  return (
+    <div className="tool-check">
+      <p className="guided-q"><b>확인 문제</b> {check.q}</p>
+      <div className="qo guided-options" role="group" aria-label={toolLabel(tool) + ' 확인 문제 선택지'}>
+        {check.opts.map((option, index) => (
+          <button type="button" key={index} disabled={picked.includes(index)}
+            className={picked.includes(index) ? (option.ok ? 'right' : 'wrong') : undefined}
+            onClick={() => { setPicked([...picked, index]); if (option.ok) onLearn(tool); }}>
+            <span>{option.t}</span>
+          </button>
+        ))}
+      </div>
+      {last && !last.ok && <p className="fb no" role="status">{last.why}</p>}
+    </div>
+  );
+}
+
+function ToolCard({ item, learned, onLearn, onTry }) {
+  const done = learned.includes(item.tool);
+  const [checking, setChecking] = useState(false);
+  return (
+    <li className={'tool-card' + (done ? ' done' : '')}>
+      <div className="tool-card-head">
+        <h4>{toolLabel(item.tool)}</h4>
+        <span className={'progress-label' + (done ? ' solved' : '')}>{done ? '익힘' : '아직'}</span>
+      </div>
+      <p>{TOOL_GUIDE[item.tool].plain}</p>
+      <p className="mute"><b>이럴 때 꺼내요</b> {TOOL_GUIDE[item.tool].signal}</p>
+      {!done && (
+        <>
+          <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
+          <div className="runbar">
+            <button type="button" className="go" onClick={() => onTry(item.problemId)}>3D로 체험하기</button>
+            {!checking && <button type="button" onClick={() => setChecking(true)}>확인 문제 풀기</button>}
+          </div>
+          {checking && <ToolCheck tool={item.tool} learned={learned} onLearn={onLearn} />}
+        </>
+      )}
+    </li>
+  );
+}
+
+export default function BeginnerPath({ level, onLevel, learned, onLearn, onTry, openSignal }) {
+  const dialog = useRef(null);
+  const unlocked = isUnlocked(level, learned);
+
+  // 처음 방문해서 수준을 고르지 않았으면 입문 경로를 먼저 연다. 다른 곳에서 열어 달라고 할 때도 연다.
+  useEffect(() => {
+    if ((level === null || openSignal > 0) && !dialog.current.open) dialog.current.showModal();
+  }, [level, openSignal]);
+
+  function tryTool(problemId) {
+    dialog.current.close();
+    onTry(problemId);
+  }
+
+  return (
+    <>
+      <button onClick={() => dialog.current.showModal()}>입문 경로</button>
+      <dialog className="lesson-dialog path-dialog" ref={dialog} aria-labelledby="pathTitle">
+        <div className="dialog-heading">
+          <div>
+            <h2 id="pathTitle">입문 경로</h2>
+            <p>도구를 3D로 먼저 만나고, 선택지를 고르며 단순 풀이를 세운 뒤, 도구 {UNLOCK_COUNT}개를 익히면 도구 고르기와 빠른 판단 연습이 열려요.</p>
+          </div>
+          <form method="dialog"><button aria-label="입문 경로 닫기">닫기</button></form>
+        </div>
+        <fieldset className="level-choice">
+          <legend>내 수준</legend>
+          {LEVELS.map(item => (
+            <label key={item.id} className={level === item.id ? 'on' : undefined}>
+              <input type="radio" name="hg-level" value={item.id} checked={level === item.id} onChange={() => onLevel(item.id)} />
+              <span><b>{item.label}</b><small>{item.about}</small></span>
+            </label>
+          ))}
+        </fieldset>
+        {level === 'familiar' ? (
+          <p className="fb ok">판단 양식과 빠른 판단 연습이 모두 열려 있어요. 도구 설명이 필요하면 언제든 "처음이에요"로 바꿀 수 있어요.</p>
+        ) : level === 'beginner' && (
+          <>
+            <ol className="path-stages">
+              <li className={learned.length >= UNLOCK_COUNT ? 'done' : 'now'}><b>1. 도구를 3D로 체험</b> 풀이 따라가기로 움직임을 보고 확인 문제를 맞혀요. ({Math.min(learned.length, UNLOCK_COUNT)}/{UNLOCK_COUNT})</li>
+              <li className="now"><b>2. 단순 풀이 직접 세우기</b> 문제의 ① 풀이 생각하기에서 힌트와 선택지로 조건, 단순 풀이, 반복 비용을 골라요. 지금 바로 할 수 있어요.</li>
+              <li className={unlocked ? 'now' : 'locked'}><b>3. 도구 고르기와 빠른 판단 연습</b> {unlocked ? '열렸어요. 선택지 4개 중에서 도구를 고르고 근거를 적어요.' : `도구 ${UNLOCK_COUNT}개를 익히면 열려요.`}</li>
+            </ol>
+            <ul className="tool-cards">
+              {STARTER_TOOLS.map(item => <ToolCard key={item.tool} item={item} learned={learned} onLearn={onLearn} onTry={tryTool} />)}
+            </ul>
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}

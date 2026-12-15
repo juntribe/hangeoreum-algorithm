@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { problems } from '../src/problems.js';
+import { JUDGMENTS, TOOLS } from '../src/learning/judgments.js';
+import { STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, guidedSteps, isUnlocked, reasonExample, toolCheck } from '../src/learning/onboarding.js';
+
+const byId = new Map(problems.map(problem => [problem.id, problem]));
+
+test('Every tool has a plain description and a signal for beginners', () => {
+  for (const { id } of TOOLS) {
+    assert.ok(TOOL_GUIDE[id]?.plain?.trim(), id + ' needs a plain description');
+    assert.ok(TOOL_GUIDE[id]?.signal?.trim(), id + ' needs a signal');
+  }
+  assert.deepEqual(Object.keys(TOOL_GUIDE).sort(), TOOLS.map(tool => tool.id).sort());
+});
+
+test('Starter tools open a verified problem that shows that tool in 3D', () => {
+  assert.ok(STARTER_TOOLS.length > UNLOCK_COUNT);
+  assert.equal(new Set(STARTER_TOOLS.map(item => item.tool)).size, STARTER_TOOLS.length);
+  for (const item of STARTER_TOOLS) {
+    const problem = byId.get(item.problemId);
+    assert.ok(problem, item.problemId + ' is not a problem');
+    assert.equal(JUDGMENTS[item.problemId]?.tool, item.tool, item.problemId + ' should model ' + item.tool);
+    assert.ok(problem.steps(problem.parse(problem.ex[0][0])).length > 1, item.problemId + ' needs guide steps');
+    const check = toolCheck(item.tool);
+    assert.equal(check.opts.length, 3);
+    assert.equal(check.opts.filter(option => option.ok).length, 1);
+    assert.equal(new Set(check.opts.map(option => option.t)).size, 3);
+  }
+});
+
+test('Beginners unlock tool choice after enough tools; familiar learners start unlocked', () => {
+  const tools = STARTER_TOOLS.map(item => item.tool);
+  assert.equal(isUnlocked('beginner', tools.slice(0, UNLOCK_COUNT - 1)), false);
+  assert.equal(isUnlocked('beginner', tools.slice(0, UNLOCK_COUNT)), true);
+  assert.equal(isUnlocked('familiar', []), true);
+});
+
+test('Guided steps give 3 to 4 distinct choices with the model answer exactly once', () => {
+  assert.equal(guidedSteps(byId.get('add-two')), null);
+  for (const id of Object.keys(JUDGMENTS)) {
+    const problem = byId.get(id);
+    const steps = guidedSteps(problem);
+    assert.deepEqual(steps.map(step => step.field), ['conditions', 'naive', 'cost', 'tool']);
+    assert.equal(guidedSteps(problem, { withTool: false }).length, 3);
+    for (const step of steps) {
+      assert.ok(step.opts.length >= 3 && step.opts.length <= 4, id + ' ' + step.field + ' has ' + step.opts.length + ' choices');
+      assert.equal(new Set(step.opts.map(option => option.t)).size, step.opts.length, id + ' ' + step.field + ' repeats a choice');
+      assert.ok(step.hint.trim());
+      for (const option of step.opts.filter(option => !option.ok)) assert.ok(option.why?.trim(), id + ' ' + step.field + ' wrong choice needs why');
+    }
+    const [conditions, naive, cost, tool] = steps;
+    assert.equal(conditions.opts.filter(option => option.ok).map(option => option.t)[0], JUDGMENTS[id].conditions[0]);
+    assert.equal(naive.opts.filter(option => option.ok).length, 1);
+    assert.equal(cost.opts.filter(option => option.ok).length, 1);
+    assert.ok(tool.opts.some(option => option.ok && option.tool === JUDGMENTS[id].tool), id + ' tool step misses the model tool');
+    for (const option of tool.opts) assert.ok(option.plain, id + ' tool choice needs a plain description');
+    assert.ok(reasonExample(problem).trim());
+  }
+});
+
+test('Tool names get the particle that matches their last syllable', async () => {
+  const { withJosa } = await import('../src/learning/onboarding.js');
+  assert.equal(withJosa('스택', '을', '를'), '스택을');
+  assert.equal(withJosa('해시(집합·딕셔너리)', '을', '를'), '해시(집합·딕셔너리)를');
+  assert.equal(withJosa('투 포인터', '은', '는'), '투 포인터는');
+});

@@ -3,6 +3,8 @@ import { problems } from '../problems.js';
 import { displayStatement, displayTitle, judgeTool, verifiedProblemIds } from './judgments.js';
 import { JudgmentComparison, JudgmentForm } from './StrategyExercise.jsx';
 import { emptyJudgment } from './thinking.js';
+import GuidedJudgment from './GuidedJudgment.jsx';
+import { UNLOCK_COUNT, isUnlocked } from './onboarding.js';
 
 const LIMIT = 60;
 const pool = problems.filter(problem => verifiedProblemIds.includes(problem.id));
@@ -12,7 +14,7 @@ function pickNext(previousId) {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-export default function JudgmentDrill({ onSelect }) {
+export default function JudgmentDrill({ onSelect, level, learned = [], onLocked }) {
   const dialog = useRef(null);
   const [problem, setProblem] = useState(null);
   const [judgment, setJudgment] = useState(emptyJudgment);
@@ -42,8 +44,9 @@ export default function JudgmentDrill({ onSelect }) {
     dialog.current.showModal();
   }
 
-  function submit() {
-    const verdict = judgeTool(problem, judgment.tool);
+  function submit(next = judgment) {
+    setJudgment(next);
+    const verdict = judgeTool(problem, next.tool);
     const right = verdict.kind === 'model' || verdict.kind === 'alternative';
     setScore(previous => ({ right: previous.right + (right ? 1 : 0), total: previous.total + 1 }));
     setNow(Date.now());
@@ -52,6 +55,14 @@ export default function JudgmentDrill({ onSelect }) {
 
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const left = LIMIT - elapsed;
+
+  if (level === 'beginner' && !isUnlocked(level, learned)) {
+    return (
+      <button onClick={onLocked} title={`입문 경로에서 도구 ${UNLOCK_COUNT}개를 익히면 열려요.`}>
+        빠른 판단 연습 🔒 {Math.min(learned.length, UNLOCK_COUNT)}/{UNLOCK_COUNT}
+      </button>
+    );
+  }
 
   return (
     <>
@@ -88,8 +99,11 @@ export default function JudgmentDrill({ onSelect }) {
                   <button onClick={() => { dialog.current.close(); onSelect(problem.id); }}>이 문제 풀러 가기</button>
                 </div>
               </>
+            ) : level === 'beginner' ? (
+              <GuidedJudgment key={problem.id} problem={problem} idPrefix="drill-guided-" onSubmit={submit}
+                submitLabel="판단 제출" extra={<button type="button" onClick={() => start(problem.id)}>다른 문제</button>} />
             ) : (
-              <JudgmentForm idPrefix="drill-" value={judgment} onChange={setJudgment} onSubmit={submit}
+              <JudgmentForm idPrefix="drill-" value={judgment} onChange={setJudgment} onSubmit={() => submit()}
                 submitLabel="판단 제출" extra={<button type="button" onClick={() => start(problem.id)}>다른 문제</button>} />
             )}
           </div>

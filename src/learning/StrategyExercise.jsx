@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { emptyJudgment, readJudgment, readThinkingNote, summarizeJudgment, writeThinkingNote } from './thinking.js';
 import { TOOLS, judgeTool, modelJudgment, toolLabel, verdictText } from './judgments.js';
+import GuidedJudgment from './GuidedJudgment.jsx';
+import { UNLOCK_COUNT, guidedSteps, isUnlocked } from './onboarding.js';
 
 function ToolSelect({ id, value, onChange, label, optional }) {
   return (
@@ -94,14 +96,15 @@ export function JudgmentComparison({ problem, judgment, compact }) {
   );
 }
 
-export default function StrategyExercise({ problem, approach, onReview }) {
+export default function StrategyExercise({ problem, approach, onReview, level, learned = [], onOpenPath }) {
   const [judgment, setJudgment] = useState(() => readJudgment(problem.id) ?? emptyJudgment);
   const [editing, setEditing] = useState(approach === undefined);
   const [status, setStatus] = useState('');
 
-  function submit() {
-    const saved = writeThinkingNote(problem.id, 'judgment', JSON.stringify(judgment));
-    const summary = summarizeJudgment(judgment);
+  function submit(next = judgment) {
+    setJudgment(next);
+    const saved = writeThinkingNote(problem.id, 'judgment', JSON.stringify(next));
+    const summary = summarizeJudgment(next);
     writeThinkingNote(problem.id, 'plan', summary);
     onReview(summary);
     setEditing(false);
@@ -112,12 +115,17 @@ export default function StrategyExercise({ problem, approach, onReview }) {
     <li className="tk strategy">
       <h3><span className="n">1</span>풀이 판단 먼저 세우기</h3>
       {editing ? (
+        level === 'beginner' ? (
+          <BeginnerJudgment problem={problem} learned={learned} onSubmit={submit} onOpenPath={onOpenPath}
+            clue={approach === undefined && <button type="button" onClick={() => onReview('')}>먼저 풀이 단서 보기</button>} />
+        ) : (
         <>
           <p>코드를 쓰기 전에 어떤 도구를 꺼낼지 정해요. 가장 단순한 풀이에서 무엇이 반복되는지 보고, 그 반복을 줄일 도구를 고르세요. 단순 풀이로 충분하면 그 이유를 근거에 적으면 돼요.</p>
           <JudgmentForm idPrefix="judge-" value={judgment} onChange={next => { setJudgment(next); setStatus(''); }}
-            onSubmit={submit} submitLabel="판단 제출하고 비교하기"
+            onSubmit={() => submit()} submitLabel="판단 제출하고 비교하기"
             extra={approach === undefined && <button type="button" onClick={() => onReview('')}>먼저 풀이 단서 보기</button>} />
         </>
+        )
       ) : (
         <>
           <JudgmentComparison problem={problem} judgment={Object.values(judgment).some(Boolean) ? judgment : null} />
@@ -128,6 +136,29 @@ export default function StrategyExercise({ problem, approach, onReview }) {
         </>
       )}
     </li>
+  );
+}
+
+// 초보 수준: 도구를 충분히 익히기 전에는 단순 풀이까지만, 익힌 뒤에는 도구 고르기까지 안내형으로 판단한다.
+function BeginnerJudgment({ problem, learned, onSubmit, onOpenPath, clue }) {
+  const unlocked = isUnlocked('beginner', learned);
+  if (!guidedSteps(problem)) {
+    return (
+      <>
+        <p>이 문제는 아직 안내형 판단이 준비되지 않았어요. 객관식 접근 점검과 힌트로 시작해 보세요.</p>
+        <div className="runbar">{clue || null}<button type="button" onClick={onOpenPath}>입문 경로 열기</button></div>
+      </>
+    );
+  }
+  return (
+    <>
+      <p>{unlocked
+        ? '한 단계씩 골라 가며 판단해요. 맞혀야 다음 단계가 열리고, 막히면 힌트를 열어 보세요.'
+        : '먼저 단순 풀이를 세워요. 도구 이름은 몰라도 괜찮아요. 고른 문장은 예시라서 내 말로 고쳐 써도 돼요.'}</p>
+      <GuidedJudgment key={unlocked ? 'full' : 'naive'} problem={problem} idPrefix="guided-" withTool={unlocked}
+        lockedTool={<>도구 고르기는 도구 {UNLOCK_COUNT}개를 익히면 열려요. (지금 {learned.length}/{UNLOCK_COUNT}) <button type="button" className="small" onClick={onOpenPath}>입문 경로 열기</button></>}
+        onSubmit={onSubmit} submitLabel={unlocked ? '판단 제출하고 비교하기' : '단순 풀이 제출하고 비교하기'} extra={clue} />
+    </>
   );
 }
 

@@ -9,6 +9,8 @@ import { readThinkingNote } from './learning/thinking.js';
 import { displayStatement, displayTitle } from './learning/judgments.js';
 import JudgmentDrill from './learning/JudgmentDrill.jsx';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
+import BeginnerPath from './learning/BeginnerPath.jsx';
+import { readLearnedTools, readLevel, writeLearnedTools, writeLevel } from './learning/onboarding.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
 const initialStep = {
@@ -25,7 +27,7 @@ function readProblemId() {
   return window.location.hash.slice(1);
 }
 
-function ProblemNavigation({ problem, progress, masked, onSelect, onResume }) {
+function ProblemNavigation({ problem, progress, masked, onSelect, onResume, path }) {
   const index = problems.indexOf(problem);
   return (
     <header>
@@ -48,7 +50,8 @@ function ProblemNavigation({ problem, progress, masked, onSelect, onResume }) {
             onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         </nav>
         <div className="directory-actions">
-          <JudgmentDrill onSelect={onSelect} />
+          <BeginnerPath {...path} />
+          <JudgmentDrill onSelect={onSelect} level={path.level} learned={path.learned} onLocked={path.onOpen} />
           <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
         </div>
       </div>
@@ -159,6 +162,9 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [scene, setScene] = useState(null);
   const revealSolution = mode !== 'think' || approach !== undefined;
+  const [level, setLevel] = useState(readLevel);
+  const [learned, setLearned] = useState(readLearnedTools);
+  const [pathSignal, setPathSignal] = useState(0);
 
   useEffect(() => { writeProgress(progress); }, [progress]);
 
@@ -213,6 +219,29 @@ export default function App() {
     if (plan) recordThinking();
   }
 
+  function chooseLevel(nextLevel) {
+    setLevel(nextLevel);
+    writeLevel(nextLevel);
+  }
+
+  function learnTool(tool) {
+    setLearned(previous => {
+      if (previous.includes(tool)) return previous;
+      const next = [...previous, tool];
+      writeLearnedTools(next);
+      return next;
+    });
+  }
+
+  function tryTool(problemId) {
+    if (problemId === problem.id) session.current?.selectMode('guide');
+    else resume.current = { id: problemId, mode: 'guide' };
+    selectProblem(problemId);
+  }
+
+  const openPath = () => setPathSignal(count => count + 1);
+  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onTry: tryTool, openSignal: pathSignal, onOpen: openPath };
+
   function resumeProblem() {
     const nextId = progress.lastId;
     if (!nextId) return;
@@ -224,7 +253,7 @@ export default function App() {
 
   return (
     <div ref={root}>
-      <ProblemNavigation problem={problem} progress={progress} masked={!revealSolution} onSelect={selectProblem} onResume={resumeProblem} />
+      <ProblemNavigation problem={problem} progress={progress} masked={!revealSolution} onSelect={selectProblem} onResume={resumeProblem} path={path} />
       <main>
         <section className="left" aria-label="문제와 실행 화면">
           <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
@@ -232,7 +261,8 @@ export default function App() {
           <ProblemExamples key={'examples-' + problem.id} problem={problem} revealSolution={revealSolution} />
         </section>
         <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
-          problem={problem} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking} />
+          problem={problem} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking}
+          level={level} learned={learned} onLearn={learnTool} onOpenPath={openPath} />
       </main>
       <footer><div>한걸음 알고리즘 · 학습용 프로토타입</div></footer>
     </div>
