@@ -5,6 +5,7 @@ import LearningPanels from './learning/LearningPanels.jsx';
 import Playback from './visualization/Playback.jsx';
 import ProblemDirectory from './learning/ProblemDirectory.jsx';
 import { courseReferences, originalProblemURL } from './curriculum/inflearn-course.js';
+import { readThinkingNote } from './learning/thinking.js';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
@@ -44,7 +45,7 @@ function ProblemNavigation({ problem, progress, onSelect, onResume }) {
           <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
             onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         </nav>
-        <ProblemDirectory problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
+        <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
       </div>
     </header>
   );
@@ -57,7 +58,7 @@ function ProblemStatement({ problem, revealSolution }) {
       <h1>{problem.title}</h1>
       <div className="tags">
         {revealSolution && problem.tags.map(tag => <span key={tag}>{tag}</span>)}
-        <small>{problem.stage} · 난이도 {problem.level} · 시간 제한 {problem.time} · 메모리 {problem.mem}</small>
+        <small>{revealSolution && problem.stage + ' · '}난이도 {problem.level} · 시간 제한 {problem.time} · 메모리 {problem.mem}</small>
       </div>
       {revealSolution && problem.complexity && (
         <div className="cx">
@@ -111,12 +112,17 @@ function ProblemExamples({ problem, revealSolution }) {
   return (
     <div id="docEx">
       <h2><b>예제</b></h2>
-      {(revealSolution ? problem.ex : problem.ex.slice(0, 1)).map(([input, output], index) => (
-        <div className="ex" key={index}>
-          <div><h3>예제 입력 {index + 1} <CopyInput input={input} /></h3><pre>{input}</pre></div>
-          <div><h3>예제 출력 {index + 1}</h3><pre>{output}</pre></div>
-        </div>
-      ))}
+      {problem.ex.map(([input, output], index) => {
+        const example = (
+          <div className="ex" key={index}>
+            <div><h3>예제 입력 {index + 1} <CopyInput input={input} /></h3><pre>{input}</pre></div>
+            <div><h3>예제 출력 {index + 1}</h3><pre>{output}</pre></div>
+          </div>
+        );
+        return !revealSolution && index > 0
+          ? <details className="hint" key={index}><summary>예제 {index + 1} 보기</summary>{example}</details>
+          : example;
+      })}
       {revealSolution && <details className="hint"><summary>힌트 보기</summary><p>{problem.hint}</p></details>}
     </div>
   );
@@ -133,14 +139,21 @@ export default function App() {
     const linkedId = readProblemId();
     return problems.some(item => item.id === linkedId) ? recordProgress(previous, linkedId) : previous;
   });
-  const strategy = problem.id === 'fast-queries';
-  const [prediction, setPrediction] = useState(null);
+  const [approaches, setApproaches] = useState(() => {
+    const saved = {};
+    for (const { id } of problems) {
+      const plan = readThinkingNote(id, 'plan');
+      if (plan) saved[id] = plan;
+    }
+    return saved;
+  });
+  const approach = approaches[problem.id];
   const [mode, setMode] = useState('think');
   const [step, setStep] = useState(initialStep);
   const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [scene, setScene] = useState(null);
-  const revealSolution = !strategy || mode !== 'think' || prediction !== null;
+  const revealSolution = mode !== 'think' || approach !== undefined;
 
   useEffect(() => { writeProgress(progress); }, [progress]);
 
@@ -183,6 +196,15 @@ export default function App() {
     window.location.hash = nextId;
   }
 
+  function recordThinking() {
+    setProgress(previous => recordProgress(previous, problem.id, mode, 'working'));
+  }
+
+  function reviewApproach(plan) {
+    setApproaches(previous => ({ ...previous, [problem.id]: plan }));
+    if (plan) recordThinking();
+  }
+
   function resumeProblem() {
     const nextId = progress.lastId;
     if (!nextId) return;
@@ -202,7 +224,7 @@ export default function App() {
           <ProblemExamples key={'examples-' + problem.id} problem={problem} revealSolution={revealSolution} />
         </section>
         <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
-          strategy={strategy} prediction={prediction} onPredict={setPrediction} />
+          problemId={problem.id} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking} />
       </main>
       <footer><div>한걸음 알고리즘 · 학습용 프로토타입</div></footer>
     </div>

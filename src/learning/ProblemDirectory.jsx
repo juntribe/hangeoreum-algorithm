@@ -4,7 +4,7 @@ import { progressLabels } from './progress.js';
 
 const keyFor = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
 
-export default function ProblemDirectory({ problems, stages, progress, onSelect, onResume }) {
+export default function ProblemDirectory({ current, problems, stages, progress, onSelect, onResume }) {
   const dialog = useRef(null);
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState('');
@@ -33,6 +33,16 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
     if (queryKey && !searchTerms.some(text => keyFor(text).includes(queryKey))) return [];
     return [{ problem, sources: scopedSources }];
   });
+  function chooseMixedProblem() {
+    const candidates = problems.filter(problem => problem.stage !== current.stage);
+    const unsolved = candidates.filter(problem => statusOf(problem.id) !== 'solved');
+    const available = unsolved.length ? unsolved : candidates;
+    if (!available.length) return;
+    const next = available[Math.floor(Math.random() * available.length)];
+    dialog.current.close();
+    onSelect(next.id);
+  }
+
   return (
     <div className="directory-actions">
       <button onClick={() => dialog.current.showModal()}>문제 목록</button>
@@ -45,7 +55,10 @@ export default function ProblemDirectory({ problems, stages, progress, onSelect,
             <h2 id="directoryTitle">문제 목록</h2>
             <p>{problems.length}문제 중 {solvedCount}문제 채점 통과</p>
           </div>
-          <form method="dialog"><button aria-label="문제 목록 닫기">닫기</button></form>
+          <div className="directory-actions">
+            <button onClick={chooseMixedProblem}>다른 주제 문제 풀기</button>
+            <form method="dialog"><button aria-label="문제 목록 닫기">닫기</button></form>
+          </div>
         </div>
         <div className="directory-filters">
           <label className="directory-search">검색

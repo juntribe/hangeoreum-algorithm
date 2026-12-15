@@ -1,4 +1,4 @@
-import StrategyExercise from './StrategyExercise.jsx';
+import StrategyExercise, { StrategyReview } from './StrategyExercise.jsx';
 
 const tabs = [
   {mode: "think", id: "tabThink", label: "① 풀이 생각하기"},
@@ -6,8 +6,8 @@ const tabs = [
   {mode: "guide", id: "tabGuide", label: "풀이 따라가기 (Python)"},
 ];
 
-export default function LearningPanels({mode, onMode, strategy, prediction, onPredict}) {
-  const beforePrediction = strategy && prediction === null;
+export default function LearningPanels({mode, onMode, problemId, approach, onReview, onReasonSaved}) {
+  const beforeReview = approach === undefined;
   return (
     <section className="right" aria-label="코드 작성">
       <div className="tabs" role="tablist" aria-label="풀이 모드">
@@ -18,11 +18,12 @@ export default function LearningPanels({mode, onMode, strategy, prediction, onPr
       </div>
       <div id="thinkPane" role="tabpanel" aria-labelledby="tabThink" hidden={mode !== "think"}>
         <ol className="think">
-          {strategy && <StrategyExercise prediction={prediction} onPredict={onPredict} />}
-          <li className="tk" id="tk1" hidden={strategy}><h3><span className="n">1</span>무엇을 묻는 문제일까?</h3><p className="goal" id="tkGoal"></p><div id="tkAsk"></div></li>
-          <li className="tk" id="tk2" hidden={beforePrediction}><h3><span className="n">2</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>
+          <StrategyExercise key={problemId} problemId={problemId} approach={approach} onReview={onReview} />
+          <li className="tk" id="tk1" hidden={beforeReview}><h3><span className="n">2</span>접근 점검하기</h3><p className="goal" id="tkGoal"></p><div id="tkAsk"></div></li>
+          <li className="tk" id="tk3" hidden={beforeReview}><h3><span className="n">3</span>막히면 힌트를 하나씩</h3><ol className="hints" id="tkHints"></ol><button id="hintMore"></button></li>
+          <li className="tk" id="tk2" hidden={beforeReview}><h3><span className="n">4</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>
             <div className="runbar"><button className="go" id="handGo">손으로 풀기 시작 ▶</button><span id="handScore"></span></div></li>
-          <li className="tk" id="tkP" hidden={beforePrediction}><h3><span className="n">3</span>수도코드로 적어 보기</h3>
+          <li className="tk" id="tkP" hidden={beforeReview}><h3><span className="n">5</span>수도코드로 적어 보기</h3>
             <p>손으로 푼 순서를 말로 적어 보세요. 문법은 신경 쓰지 말고, 한 줄에 한 동작씩 적으면 돼요.</p>
             <textarea className="mine pseudo" id="pseudo" spellCheck={false} aria-label="내 수도코드" placeholder="예)&#10;입력에서 N을 읽는다&#10;N번 반복하면서&#10;    ...&#10;답을 출력한다"></textarea>
             <p className="pgate" id="pseudoGate"></p>
@@ -32,8 +33,7 @@ export default function LearningPanels({mode, onMode, strategy, prediction, onPr
               <p style={{marginTop:10}}>핵심 생각이 내 수도코드에 들어 있나요? 들어 있으면 체크하세요. 빠진 것은 고쳐 쓴 뒤 다시 비교해 봐요.</p>
               <ul className="keys" id="pKeys"></ul>
             </div></li>
-          <li className="tk" id="tk3" hidden={beforePrediction}><h3><span className="n">4</span>막히면 힌트를 하나씩</h3><ol className="hints" id="tkHints"></ol><button id="hintMore"></button></li>
-          <li className="tk" id="tk4" hidden={beforePrediction}><h3><span className="n">5</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">코드 쓰러 가기 →</button></li>
+          <li className="tk" id="tk4" hidden={beforeReview}><h3><span className="n">6</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">코드 쓰러 가기 →</button></li>
         </ol>
       </div>
       <div id="codePane" role="tabpanel" aria-labelledby="tabCode" hidden={mode !== "code"}>
@@ -67,6 +67,9 @@ export default function LearningPanels({mode, onMode, strategy, prediction, onPr
         <pre className="code" id="code"></pre>
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span></div>
       </div>
+      {(mode === 'code' || (mode === 'think' && !beforeReview)) && (
+        <StrategyReview key={problemId} problemId={problemId} approach={approach} onActivity={onReasonSaved} />
+      )}
       <p className="note">문제와 예제는 이 사이트를 위해 새로 작성한 학습용 샘플입니다. 코드는 내 브라우저 안에서만 실행됩니다.</p>
     </section>
   );
