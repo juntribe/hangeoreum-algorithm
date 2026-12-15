@@ -155,3 +155,12 @@ footer div{max-width:1320px;margin:auto;padding:18px 20px}
 .progress-label.solved{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
 textarea.solution-code{min-height:180px;height:min(48dvh,380px);white-space:pre;overflow:auto;tab-size:4;margin-bottom:8px}
 .run-status{margin-top:8px}
+
+.course-section h3{margin:14px 0 6px;font-size:15px;color:var(--acc2)}
+.course-list{display:grid;gap:6px;list-style:none;padding:0;margin:0}
+.course-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.course-list small{display:block;color:var(--mute)}
+.course-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.course-links a,.dialog-heading a,.source-problem a{color:var(--acc2)}
+.course-links a{display:inline-flex;min-height:44px;align-items:center;padding:0 6px}
+.source-problem{font-size:13px;color:var(--mute);margin-top:8px}

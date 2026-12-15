@@ -334,19 +334,91 @@ const boundaryCases = {
     "3 0\n3 1 5",
     "9",
     "송전선이 없어 각 마을에 발전기 필요"
+  ],
+  "course-fibonacci": [
+    "12",
+    "144",
+    "연습 범위의 마지막 항"
+  ],
+  "course-cantor": [
+    "3",
+    "- -   - -         - -   - -",
+    "재귀 깊이 3"
+  ],
+  "course-password": [
+    "4 4\nz a b c",
+    "abcz",
+    "후보 글자를 전부 골라야 함"
+  ],
+  "course-points": [
+    "3\n-20 1\n-20 -20\n-20 1",
+    "-20 -20\n-20 1\n-20 1",
+    "같은 가로 값과 중복 점"
+  ],
+  "course-subset": [
+    "1 0\n2",
+    "0",
+    "공집합은 답에 포함하지 않음"
+  ],
+  "course-treasure": [
+    "3\n2 2 2\n9 0 1",
+    "20",
+    "한 수열의 값이 모두 같음"
+  ],
+  "course-rgb": [
+    "2\n5 5 5\n5 5 5",
+    "10",
+    "색 비용이 모두 동률"
+  ],
+  "course-lis": [
+    "4\n2 2 2 2",
+    "1",
+    "같은 수로는 길이가 늘지 않음"
+  ],
+  "course-lcs": [
+    "ABC\nXYZ",
+    "0",
+    "두 문자열에 같은 글자가 없음"
+  ],
+  "course-kadane": [
+    "4\n-9 -4 -7 -2",
+    "-2",
+    "모든 원소가 음수"
+  ],
+  "course-membership": [
+    "2\n-30 30\n3\n-30 0 30",
+    "1\n0\n1",
+    "양쪽 끝 값과 가운데의 없는 값"
+  ],
+  "course-palindrome": [
+    "1\nabccbxa",
+    "1",
+    "처음 불일치에서 오른쪽을 건너뛰어야 함"
+  ],
+  "course-queues": [
+    "1\n4\n4",
+    "0",
+    "처음부터 같은 합"
+  ],
+  "course-baseball": [
+    "2\n123 3 0\n321 3 0",
+    "0",
+    "서로 모순되는 단서"
   ]
 };
+
+const alignedProblems = new Set(['block-pyramid', 'course-cantor']);
 
 export function extraCases(problemId) {
   const entry = boundaryCases[problemId];
   if (!entry) return [];
   const [input, expected, description] = entry;
-  return [{ input, expected, label: '경계 사례', description, aligned: problemId === 'block-pyramid' }];
+  return [{ input, expected, label: '경계 사례', description, aligned: alignedProblems.has(problemId) }];
 }
 
 export function problemCases(problem) {
   return [
-    ...problem.ex.map(([input, expected], i) => ({ input, expected, label: '예제 ' + (i + 1), aligned: problem.id === 'block-pyramid' })),
+    ...problem.ex.map(([input, expected], i) => ({ input, expected, label: '예제 ' + (i + 1), aligned: alignedProblems.has(problem.id) })),
     ...extraCases(problem.id),
   ];
 }
