@@ -9,7 +9,8 @@ import { readThinkingNote } from './learning/thinking.js';
 import { displayStatement, displayTitle } from './learning/judgments.js';
 import JudgmentDrill from './learning/JudgmentDrill.jsx';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
-import BeginnerPath from './learning/BeginnerPath.jsx';
+import BeginnerPath, { ResetLearned } from './learning/BeginnerPath.jsx';
+import HomeGuide from './learning/HomeGuide.jsx';
 import { readLearnedTools, readLevel, readSkipLock, writeLearnedTools, writeLevel, writeSkipLock } from './learning/onboarding.js';
 import ThinkingBasics from './learning/step0/ThinkingBasics.jsx';
 import ListRace from './learning/race/ListRace.jsx';
@@ -36,8 +37,37 @@ function readProblemId() {
 }
 
 // 사이트 상단 메뉴. 새 기능은 단추를 늘리지 않고 메뉴 안 화면으로 들어간다.
-function SiteNav({ page, resume, level, drillOpen }) {
+// 내 수준과 자주 쓰지 않는 설정(익힘 기록 초기화, 잠금 건너뛰기)을 한곳에 모은다.
+function LevelMenu({ level, onLevel, learned, onReset, skipLock, onSkipLock }) {
   const levelLabel = LEVELS.find(item => item.id === level)?.label;
+  return (
+    <details className="level-menu">
+      <summary className="chip">내 수준: {levelLabel ?? '고르기'} ▾</summary>
+      <div className="level-pop">
+        <fieldset className="level-choice">
+          <legend>내 수준</legend>
+          {LEVELS.map(item => (
+            <label key={item.id} className={level === item.id ? 'on' : undefined}>
+              <input type="radio" name="hg-level" value={item.id} checked={level === item.id} onChange={() => onLevel(item.id)} />
+              <span><b>{item.label}</b><small>{item.about}</small></span>
+            </label>
+          ))}
+        </fieldset>
+        {level === 'beginner' && (
+          <div className="path-controls">
+            <label className="tog">
+              <input type="checkbox" checked={skipLock} onChange={event => onSkipLock(event.target.checked)} />
+              익힘 건너뛰고 빠른 판단 연습 바로 열기
+            </label>
+            <ResetLearned count={learned.length} onReset={onReset} />
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function SiteNav({ page, resume, drillOpen, levelMenu }) {
   return (
     <header>
       <div className="bar">
@@ -51,7 +81,7 @@ function SiteNav({ page, resume, level, drillOpen }) {
         </nav>
         <div className="site-status">
           {resume && <button className="chip" onClick={resume.onClick} title="마지막으로 풀던 문제로">이어서 풀기 ▸ {resume.title}</button>}
-          <a className="chip" href="#/" title="홈에서 수준을 바꿀 수 있어요">내 수준: {levelLabel ?? '고르기'}</a>
+          <LevelMenu {...levelMenu} />
         </div>
       </div>
     </header>
@@ -275,9 +305,11 @@ export default function App() {
     });
   }
 
+  const [resets, setResets] = useState(0);
   function resetLearned() {
     setLearned([]);
     writeLearnedTools([]);
+    setResets(count => count + 1);
   }
 
   function chooseSkipLock(next) {
@@ -301,8 +333,9 @@ export default function App() {
   }
 
   const openPath = () => go('#/');
-  const openStep0 = () => go('#/learn/step0');
-  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock, onTry: tryTool, onPractice: selectProblem, onRace: id => go(raceHref(id)), step0Solved, onStep0: openStep0 };
+  const path = { level, learned, onLearn: learnTool, resets, onTry: tryTool, onPractice: selectProblem, onRace: id => go(raceHref(id)) };
+  const levelMenu = { level, onLevel: chooseLevel, learned, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock };
+  const titleOf = id => displayTitle(problems.find(item => item.id === id), !approaches[id]);
   const thinking = { level, solved: step0Solved, onSolved: solveStep0, onFinish: openPath, onTry: tryTool };
   const recent = problems.find(item => item.id === progress.lastId);
 
@@ -317,9 +350,16 @@ export default function App() {
 
   return (
     <div ref={root}>
-      <SiteNav page={route.page} level={level} drillOpen={!drillLocked(level, learned, skipLock)}
-        resume={recent && !(route.page === 'problem' && recent.id === problem.id) ? { title: displayTitle(recent, !approaches[recent.id]), onClick: resumeProblem } : null} />
-      {route.page === 'home' && <div className="page-wrap"><BeginnerPath {...path} /></div>}
+      <SiteNav page={route.page} levelMenu={levelMenu} drillOpen={!drillLocked(level, learned, skipLock)}
+        resume={recent && !(route.page === 'problem' && recent.id === problem.id) ? { title: titleOf(recent.id), onClick: resumeProblem } : null} />
+      {route.page === 'home' && (
+        <div className="page-wrap">
+          <HomeGuide level={level} onLevel={chooseLevel} learned={learned} skipLock={skipLock} step0Solved={step0Solved}
+            problems={problems} progress={progress} titleOf={titleOf} onTry={tryTool} onSelect={selectProblem} onResume={resumeProblem}
+            onTools={() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' })} go={go} />
+          {level && <BeginnerPath {...path} />}
+        </div>
+      )}
       {route.page === 'learn' && (
         <div className="page-wrap">
           <LearnTabs sub={route.sub} />

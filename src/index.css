@@ -325,3 +325,32 @@ main[hidden],.page-wrap[hidden]{display:none}
 .learn-tabs a{color:var(--ink);border:1px solid var(--line);min-height:40px}
 .learn-tabs a[aria-current]{background:var(--acc);border-color:var(--acc)}
 @media(max-width:600px){.site-status{margin-inline-start:0}.chip{max-width:100%}}
+/* 홈 = 학습 길잡이 */
+.home{display:flex;flex-direction:column;gap:16px;margin-bottom:20px}
+.home-next{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:start;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:16px 20px;cursor:pointer;font:inherit}
+.home-next>span:first-child{display:flex;flex-direction:column;gap:2px}
+.home-next small{opacity:.85;font-size:13px}.home-next b{font-size:19px}.home-next span span{font-size:14px;opacity:.9}
+.home-next-go{font-weight:700;font-size:17px;white-space:nowrap}
+.home-map{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-stop button{width:100%;height:100%;display:flex;flex-direction:column;gap:6px;text-align:start;background:var(--box);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;font:inherit}
+.home-stop.done button{border-color:var(--ok)}.home-stop.now button{border:2px solid var(--acc)}.home-stop.locked button{opacity:.6}
+.home-stop-head{display:flex;align-items:center;gap:8px;font-size:16px}
+.home-stop .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);font-weight:700;font-size:14px}
+.home-stop.done .n{background:var(--ok);color:#0c151c}.home-stop.now .n{background:var(--acc)}
+.home-stop-about,.home-stop-count{font-size:13px;color:var(--mute)}
+.home-bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.home-bar i{display:block;height:100%;background:var(--acc)}
+.home-stop.done .home-bar i{background:var(--ok)}
+.home-shortcuts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.home-shortcuts button{width:100%;display:flex;flex-direction:column;gap:4px;text-align:start;background:var(--box);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;font:inherit}
+.home-shortcuts button:disabled{opacity:.6;cursor:default}.home-shortcuts span{font-size:13px;color:var(--mute)}
+.home-map-wrap summary{cursor:pointer;color:var(--acc2);font-weight:600;margin-bottom:10px}
+.home-start h2{border:0}
+.home-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.home-level{display:flex;flex-direction:column;gap:6px;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;font:inherit}
+.home-level:hover{border-color:var(--acc2)}.home-level b{font-size:18px}.home-level span{font-size:14px;color:var(--mute)}
+.level-menu{position:relative}
+.level-menu summary{list-style:none}.level-menu summary::-webkit-details-marker{display:none}
+.level-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(420px,calc(100vw - 24px));background:var(--box);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.level-pop .level-choice{grid-template-columns:1fr}
+@media(max-width:860px){.home-map{grid-template-columns:repeat(2,minmax(0,1fr))}.home-shortcuts{grid-template-columns:1fr}}
+@media(max-width:520px){.home-map,.home-levels{grid-template-columns:1fr}.level-pop{right:auto;left:0}}
