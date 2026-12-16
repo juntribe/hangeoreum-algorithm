@@ -2,6 +2,7 @@ import { pythonAssets } from './python.js';
 
 const PREPARE_TIMEOUT = 45000;
 const RUN_TIMEOUT = 12000;
+const TIME_TIMEOUT = 15000;
 
 export function createRunner() {
   let worker;
@@ -56,6 +57,7 @@ export function createRunner() {
   return {
     preparePython: () => send({ type: 'prepare', lang: 'py' }, PREPARE_TIMEOUT),
     run: request => send({ type: 'run', ...request }, RUN_TIMEOUT),
+    time: request => send({ type: 'time', lang: 'py', ...request }, TIME_TIMEOUT),
     cancel: () => reset(new DOMException('실행을 중지했어요.', 'AbortError')),
   };
 }
