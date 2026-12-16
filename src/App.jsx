@@ -256,7 +256,7 @@ export default function App() {
   const openPath = () => setPathSignal(count => count + 1);
   const openStep0 = () => setStep0Signal(count => count + 1);
   const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onTry: tryTool, openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
-  const thinking = { level, solved: step0Solved, onSolved: solveStep0, openSignal: step0Signal, onFinish: openPath };
+  const thinking = { level, solved: step0Solved, onSolved: solveStep0, openSignal: step0Signal, onFinish: openPath, onTry: tryTool };
 
   function resumeProblem() {
     const nextId = progress.lastId;

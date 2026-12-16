@@ -255,3 +255,16 @@ button[aria-pressed=true]{background:var(--hl);border-color:var(--acc2)}
 .s0-chapter b,.s0-learned b{margin-inline-end:6px}
 .s0-start{margin-inline-start:8px}
 @media (max-width:760px){.s0-layout{grid-template-columns:1fr}.s0-list ol{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+.s0-rule{font-size:16px;line-height:2.6;margin:0 0 10px}
+.s0-rule select{margin:0 4px;min-height:40px}
+select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--badbg)}
+.s0-table{border-collapse:collapse;margin:0 0 10px;font-size:15px}
+.s0-table th,.s0-table td{border:1px solid var(--line);padding:6px 12px;text-align:start}
+.s0-table input{font:inherit;width:9em;min-height:38px;border-radius:6px;border:1px solid var(--line);background:#2f4256;color:var(--ink);padding:0 8px}
+.s0-line{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 8px;padding:0;counter-reset:s0}
+.s0-line li{border:1px solid var(--ok);border-radius:99px;padding:4px 12px;font-size:14px;counter-increment:s0}
+.s0-line li::before{content:counter(s0) ". ";color:var(--acc2)}
+.s0-line li.mute{border-color:var(--line)}.s0-line li.mute::before{content:none}
+.s0-line li.wrong{border-color:var(--bad);background:var(--badbg)}
+.s0-picks .s0-ctrl{margin-bottom:10px}
+.s0-bridge{font-size:14px}

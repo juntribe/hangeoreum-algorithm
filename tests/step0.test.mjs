@@ -4,6 +4,7 @@ import { CHAPTERS, STEP0 } from '../src/learning/step0/problems.js';
 import { STEP0_TYPES, emptyAnswer, grade, sampleAnswer } from '../src/learning/step0/grade.js';
 import { SCENE_PRESETS, buildFrames } from '../src/learning/step0/scenes.js';
 import { isOpen, nextProblemIndex } from '../src/learning/step0/progress.js';
+import { STARTER_TOOLS } from '../src/learning/onboarding.js';
 
 const byId = new Map(STEP0.map(problem => [problem.id, problem]));
 
@@ -73,4 +74,47 @@ test('Solving a problem opens the next one', () => {
   assert.equal(isOpen(3, [], 'familiar'), true);
   assert.equal(nextProblemIndex([STEP0[0].id], 'beginner'), 1);
   assert.equal(nextProblemIndex(STEP0.map(problem => problem.id), 'beginner'), STEP0.length - 1);
+});
+
+test('Rule answers use real options and bridges open starter tools', () => {
+  for (const problem of STEP0) {
+    if (problem.bridge) assert.ok(STARTER_TOOLS.some(item => item.problemId === problem.bridge.problemId), problem.id + ' bridges to a starter tool');
+    if (problem.type !== 'rule') continue;
+    assert.ok(problem.accept.length > 0, problem.id);
+    for (const combo of problem.accept) {
+      for (const [slot, option] of Object.entries(combo)) assert.ok(problem.data.slots[slot].options.some(item => item.id === option), `${problem.id} ${slot}=${option}`);
+    }
+    // 정답이 아닌 선택지마다 3D 재생이 끝까지 돌아가고 틀린 곳에서 멈춘다.
+    for (const [slot, { options }] of Object.entries(problem.data.slots)) {
+      for (const option of options) {
+        const answer = { ...problem.accept[0], [slot]: option.id };
+        const result = grade(problem, answer);
+        const frames = buildFrames(problem, answer, result);
+        assert.equal(frames.at(-1).meta.act === 'err', !result.ok, `${problem.id} ${slot}=${option.id} ends ${result.ok ? 'happy' : 'in error'}`);
+      }
+    }
+  }
+});
+
+test('Both ways of writing the umbrella rule pass', () => {
+  const umbrella = byId.get('umbrella');
+  assert.equal(grade(umbrella, { cond: 'sunny', then: 'go', else: 'umb' }).ok, true);
+  assert.equal(grade(umbrella, { cond: 'rain', then: 'go', else: 'umb' }).ok, false);
+});
+
+test('The running total accepts commas and explains the next addition', () => {
+  const cart = byId.get('cart-total');
+  assert.equal(grade(cart, { milk: '1,200', bread: '2000원', apple: '4500', gum: '5000' }).ok, true);
+  const result = grade(cart, { milk: '1200', bread: '800', apple: '4500', gum: '5000' });
+  assert.equal(result.ok, false);
+  assert.match(result.why, /1200원에 800원/);
+});
+
+test('Selection picks must take the smallest one left', () => {
+  const line = byId.get('line-up');
+  const result = grade(line, ['b']);
+  assert.equal(result.ok, false);
+  assert.match(result.why, /작은 친구/);
+  const frames = buildFrames(line, ['d', 'e'], grade(line, ['d', 'e']));
+  assert.equal(frames.at(-1).meta.act, 'err');
 });
