@@ -46,6 +46,70 @@ export const STARTER_TOOLS = [
   { tool: 'prefix-sum', problemId: 'fast-queries', watch: '합을 한 번 만들어 두고, 질문마다 뺄셈 한 번으로 답하는 모습을 봐요.' },
 ];
 
+// 자료구조를 더 만나 보는 카드. 잠금 판정(UNLOCK_COUNT)에는 세지 않아서, 입문 잠금 조건은 그대로다.
+// 트리는 따로 도구가 없어서 DFS 카드에서 다룬다(트리를 깊이 따라 내려가는 것이 DFS).
+export const MORE_TOOLS = [
+  { tool: 'heap', problemId: 'er-heap', watch: '환자가 들어온 순서와 상관없이 가장 급한 환자가 맨 위로 올라와 먼저 나가는 모습을 봐요.' },
+  { tool: 'bfs', problemId: 'maze-bfs', watch: '출발점에서 한 걸음, 두 걸음 거리의 칸이 한 겹씩 넓게 퍼지는 모습을 봐요.' },
+  { tool: 'dfs', problemId: 'island-count', watch: '땅 한 칸에서 이어진 칸을 끝까지 따라가며 섬 하나를 다 칠하는 모습을 봐요.' },
+];
+
+// 도구 카드에 보여 줄 모든 도구: 입문 체험 도구 + 더 만나 보는 도구.
+export const CARD_TOOLS = [...STARTER_TOOLS, ...MORE_TOOLS];
+
+// 웹 개발자가 이미 매일 만나는 곳(web)과, 평소 쓰는 기능의 정체(everyday).
+// "자료구조는 자주 하는 동작을 싸게 만드는 것"이라는 감각을 실무와 잇기 위한 문장이다.
+export const TOOL_WEB = {
+  math: {
+    web: '페이지 수 계산(전체 개수 ÷ 한 페이지 개수), 남은 시간 표시처럼 반복 없이 식 한 줄로 끝나는 계산',
+    everyday: 'Math.ceil(total / size)처럼 이미 쓰는 식이 바로 이 도구예요.',
+  },
+  stack: {
+    web: '브라우저 뒤로 가기, 편집기의 되돌리기(undo), 함수 호출 스택(에러 로그의 stack trace), JSON·HTML 괄호 검사',
+    everyday: '배열에 push와 pop만 쓰면 그게 스택이에요. 맨 끝에서 넣고 빼서 빨라요.',
+  },
+  queue: {
+    web: '작업 큐, 메시지 큐, 들어온 요청을 순서대로 처리하기, 최근 본 상품 N개만 남기기',
+    everyday: 'JS 배열 shift()는 대개 뒤의 값을 모두 한 칸씩 당겨서 길어지면 느려요. Python은 collections.deque의 popleft()를 써요.',
+  },
+  hash: {
+    web: '캐시, 세션 저장소, 같은 결제 요청이 두 번 오면 막기, 장바구니에 이미 담았는지 확인',
+    everyday: 'JS Map·Set과 객체 키, Python dict·set이 해시예요. list에서 찾으면 하나씩 비교하지만 해시는 이름표로 바로 찾아요.',
+  },
+  'two-pointer': {
+    web: '정렬된 두 목록 합치기(병합), 두 시간표에서 겹치는 시간 찾기',
+    everyday: '이중 for문 대신 인덱스 두 개(i, j)를 하나의 while문에서 움직이는 코드예요.',
+  },
+  'binary-search': {
+    web: 'DB 인덱스로 찾기, git bisect로 버그가 생긴 커밋 찾기, 정렬된 목록에서 날짜 범위 찾기',
+    everyday: 'Python bisect 모듈, Java Collections.binarySearch가 이 도구예요.',
+  },
+  'prefix-sum': {
+    web: '대시보드의 기간별 합계(누적 매출), 로그 개수를 미리 모아 두고 구간만 빼서 보여 주기',
+    everyday: '합계를 미리 저장해 두는 "누적" 열이에요. 질문마다 다시 더하지 않아요.',
+  },
+  heap: {
+    web: '작업 스케줄러(가장 먼저 실행할 작업), 급한 알림부터 보내기, 인기 글 상위 K개',
+    everyday: 'Python heapq, Java PriorityQueue가 힙이에요. JS에는 기본으로 없어서 직접 만들거나 라이브러리를 써요.',
+  },
+  bfs: {
+    web: '팔로우 관계에서 "몇 다리 건너 아는 사이"인지 찾기, 지도에서 가장 적게 갈아타는 길, 웹 크롤러가 링크를 가까운 것부터 방문하기',
+    everyday: '{ 노드: [이웃들] } 모양의 Map(그래프)과 큐 하나면 만들 수 있어요.',
+  },
+  dfs: {
+    web: 'DOM 트리 훑기, 폴더 안의 파일 모두 찾기, 댓글·대댓글 펼치기, npm 의존성 따라가기(트리와 그래프)',
+    everyday: '중첩된 JSON을 재귀 함수로 끝까지 따라가는 코드가 바로 DFS예요.',
+  },
+};
+
+// 카드 도구마다 더 풀어 볼 문제: 모범 판단의 도구가 같은 문제 중에서 체험 문제를 뺀 것.
+export function practiceFor(item, count = 2) {
+  return Object.entries(JUDGMENTS)
+    .filter(([id, model]) => model.tool === item.tool && id !== item.problemId)
+    .slice(0, count)
+    .map(([id]) => id);
+}
+
 // 도구 이름 뒤에 붙는 조사를 받침에 맞게 고른다. 괄호 설명은 빼고 마지막 한글 글자로 판단한다.
 export function withJosa(word, batchim, plain) {
   const last = word.replace(/\s*\([^)]*\)\s*$/, '').slice(-1);
@@ -56,7 +120,7 @@ export function withJosa(word, batchim, plain) {
 // 체험 도구를 모두 익혀야 초보 수준에서도 도구 고르기와 빠른 판단 연습이 열린다.
 export const UNLOCK_COUNT = STARTER_TOOLS.length;
 
-export const starterFor = problemId => STARTER_TOOLS.find(item => item.problemId === problemId) ?? null;
+export const starterFor = problemId => CARD_TOOLS.find(item => item.problemId === problemId) ?? null;
 
 // 익힌 체험 도구 수. 목록에 없는 도구는 세지 않는다.
 export const learnedCount = learned => STARTER_TOOLS.filter(item => learned.includes(item.tool)).length;
@@ -88,7 +152,7 @@ export const writeLevel = level => writeJSON('hg-level', level);
 
 export function readLearnedTools() {
   const saved = readJSON('hg-tools-learned', []);
-  const known = new Set(STARTER_TOOLS.map(item => item.tool));
+  const known = new Set(CARD_TOOLS.map(item => item.tool));
   return Array.isArray(saved) ? [...new Set(saved.filter(tool => known.has(tool)))] : [];
 }
 
@@ -115,8 +179,8 @@ function shuffled(items, seed) {
 // 도구를 체험한 뒤 푸는 확인 문제: "이 도구는 언제 꺼내나요?"
 // 다시 풀 때(attempt)마다 선택지를 한 칸씩 돌려서, 앞에서 본 정답 위치를 외워 누를 수 없게 한다.
 export function toolCheck(tool, attempt = 0) {
-  const index = STARTER_TOOLS.findIndex(item => item.tool === tool);
-  const others = [1, 2].map(step => STARTER_TOOLS[(index + step) % STARTER_TOOLS.length].tool);
+  const index = CARD_TOOLS.findIndex(item => item.tool === tool);
+  const others = [1, 2].map(step => CARD_TOOLS[(index + step) % CARD_TOOLS.length].tool);
   const check = {
     q: withJosa(toolLabel(tool), '은', '는') + ' 언제 꺼내는 도구일까요?',
     opts: shuffled([

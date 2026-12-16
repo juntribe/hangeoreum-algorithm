@@ -98,3 +98,35 @@ test('Tool names get the particle that matches their last syllable', async () =>
   assert.equal(withJosa('해시(집합·딕셔너리)', '을', '를'), '해시(집합·딕셔너리)를');
   assert.equal(withJosa('투 포인터', '은', '는'), '투 포인터는');
 });
+
+test('Every tool card links to web practice, everyday code and verified practice problems', async () => {
+  const { CARD_TOOLS, MORE_TOOLS, TOOL_WEB, practiceFor } = await import('../src/learning/onboarding.js');
+  assert.equal(new Set(CARD_TOOLS.map(item => item.tool)).size, CARD_TOOLS.length, 'no tool appears twice');
+  for (const item of CARD_TOOLS) {
+    assert.ok(TOOL_WEB[item.tool]?.web?.trim(), item.tool + ' needs a web example');
+    assert.ok(TOOL_WEB[item.tool]?.everyday?.trim(), item.tool + ' needs an everyday example');
+    for (const id of practiceFor(item)) {
+      assert.ok(byId.has(id), id + ' is not a problem');
+      assert.equal(JUDGMENTS[id].tool, item.tool);
+      assert.notEqual(id, item.problemId);
+    }
+  }
+  for (const item of MORE_TOOLS) {
+    const problem = byId.get(item.problemId);
+    assert.ok(problem, item.problemId + ' is not a problem');
+    assert.equal(JUDGMENTS[item.problemId]?.tool, item.tool, item.problemId + ' should model ' + item.tool);
+    assert.ok(problem.steps(problem.parse(problem.ex[0][0])).length > 1, item.problemId + ' needs guide steps');
+    const check = toolCheck(item.tool);
+    assert.equal(check.opts.filter(option => option.ok).length, 1);
+    assert.equal(new Set(check.opts.map(option => option.t)).size, 3);
+  }
+});
+
+test('Extra data-structure cards do not change the beginner lock', async () => {
+  const { MORE_TOOLS } = await import('../src/learning/onboarding.js');
+  const extra = MORE_TOOLS.map(item => item.tool);
+  const starter = STARTER_TOOLS.map(item => item.tool);
+  assert.equal(isUnlocked('beginner', extra), false);
+  assert.equal(learnedCount([...starter.slice(0, UNLOCK_COUNT - 1), ...extra]), UNLOCK_COUNT - 1);
+  assert.equal(isUnlocked('beginner', starter), true);
+});
