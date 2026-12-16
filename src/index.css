@@ -354,3 +354,18 @@ main[hidden],.page-wrap[hidden]{display:none}
 .level-pop .level-choice{grid-template-columns:1fr}
 @media(max-width:860px){.home-map{grid-template-columns:repeat(2,minmax(0,1fr))}.home-shortcuts{grid-template-columns:1fr}}
 @media(max-width:520px){.home-map,.home-levels{grid-template-columns:1fr}.level-pop{right:auto;left:0}}
+/* 배우기: 왼쪽 목록 + 내용 */
+.learn-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.learn-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px}
+.learn-nav a{display:flex;justify-content:space-between;gap:8px;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:8px;min-height:40px;align-items:center;font-weight:600;font-size:15px}
+.learn-nav a small{color:var(--mute);font-weight:400}
+.learn-nav a:hover{background:var(--box)}
+.learn-nav a[aria-current]{background:var(--hl)}
+.learn-sub{list-style:none;margin:0 0 4px;padding:0 0 0 12px;display:flex;flex-direction:column;gap:2px}
+.learn-sub a{font-weight:400;font-size:14px;min-height:34px;padding:4px 12px}
+.tool-cards.one{grid-template-columns:1fr}
+.tool-page{display:flex;flex-direction:column;gap:14px}
+.pn-link{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+.pn-link:hover{border-color:var(--acc2)}
+.tool-card h4 a{color:inherit;text-decoration:none}.tool-card h4 a:hover{color:var(--acc2)}
+@media(max-width:860px){.learn-layout{grid-template-columns:1fr}.learn-nav{position:static;flex-direction:row;flex-wrap:wrap}.learn-nav a{border:1px solid var(--line)}.learn-sub{width:100%;flex-direction:row;flex-wrap:wrap;padding:0}}

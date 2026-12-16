@@ -9,13 +9,12 @@ import { readThinkingNote } from './learning/thinking.js';
 import { displayStatement, displayTitle } from './learning/judgments.js';
 import JudgmentDrill from './learning/JudgmentDrill.jsx';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
-import BeginnerPath, { ResetLearned } from './learning/BeginnerPath.jsx';
+import { ResetLearned } from './learning/BeginnerPath.jsx';
 import HomeGuide from './learning/HomeGuide.jsx';
 import { readLearnedTools, readLevel, readSkipLock, writeLearnedTools, writeLevel, writeSkipLock } from './learning/onboarding.js';
-import ThinkingBasics from './learning/step0/ThinkingBasics.jsx';
-import ListRace from './learning/race/ListRace.jsx';
 import { readSolved, writeSolved } from './learning/step0/progress.js';
-import { LEARN_TABS, MENU, go, parseRoute, raceHref } from './routes.js';
+import { MENU, go, parseRoute, toolHref } from './routes.js';
+import LearnPage from './learning/LearnPage.jsx';
 import { LEVELS, drillLocked } from './learning/onboarding.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
@@ -111,16 +110,6 @@ function ProblemBar({ problem, masked, onSelect }) {
           onClick={() => onSelect(problems[index + 1].id)}>▶</button>
       </nav>
     </div>
-  );
-}
-
-function LearnTabs({ sub }) {
-  return (
-    <nav className="learn-tabs" aria-label="배우기">
-      {LEARN_TABS.map(tab => (
-        <a key={tab.sub} href={tab.href} aria-current={sub === tab.sub ? 'page' : undefined}>{tab.label}</a>
-      ))}
-    </nav>
   );
 }
 
@@ -332,11 +321,9 @@ export default function App() {
     });
   }
 
-  const openPath = () => go('#/');
-  const path = { level, learned, onLearn: learnTool, resets, onTry: tryTool, onPractice: selectProblem, onRace: id => go(raceHref(id)) };
+  const openPath = () => go(toolHref());
   const levelMenu = { level, onLevel: chooseLevel, learned, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock };
   const titleOf = id => displayTitle(problems.find(item => item.id === id), !approaches[id]);
-  const thinking = { level, solved: step0Solved, onSolved: solveStep0, onFinish: openPath, onTry: tryTool };
   const recent = problems.find(item => item.id === progress.lastId);
 
   function resumeProblem() {
@@ -356,16 +343,13 @@ export default function App() {
         <div className="page-wrap">
           <HomeGuide level={level} onLevel={chooseLevel} learned={learned} skipLock={skipLock} step0Solved={step0Solved}
             problems={problems} progress={progress} titleOf={titleOf} onTry={tryTool} onSelect={selectProblem} onResume={resumeProblem}
-            onTools={() => document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth' })} go={go} />
-          {level && <BeginnerPath {...path} />}
+            onTools={openPath} go={go} />
         </div>
       )}
       {route.page === 'learn' && (
         <div className="page-wrap">
-          <LearnTabs sub={route.sub} />
-          {route.sub === 'race'
-            ? <ListRace initial={route.id} onChoose={id => go(raceHref(id))} />
-            : <ThinkingBasics {...thinking} />}
+          <LearnPage route={route} level={level} learned={learned} onLearn={learnTool} resets={resets}
+            step0Solved={step0Solved} onSolved={solveStep0} onTry={tryTool} onPractice={selectProblem} />
         </div>
       )}
       {route.page === 'problems' && (

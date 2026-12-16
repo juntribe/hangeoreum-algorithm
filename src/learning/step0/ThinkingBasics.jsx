@@ -170,7 +170,7 @@ export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTr
               onSolved={onSolved} showFrame={showFrame} onBridge={bridge} {...next} />
             {lastOfChapter && solved.includes(problem.id) && <p className="s0-chapter"><b>{chapter.title}에서 배운 생각</b> {chapter.learned}</p>}
             {step0Done(solved) && index === STEP0.length - 1 && (
-              <p className="mute">이제 도구 이름을 하나씩 만나 볼 차례예요. 입문 경로 1단계에서 도구가 움직이는 모습을 3D로 봐요.</p>
+              <p className="mute">이제 도구 이름을 하나씩 만나 볼 차례예요. 배우기 › 도구 도감에서 도구가 움직이는 모습을 3D로 봐요.</p>
             )}
           </div>
         </div>

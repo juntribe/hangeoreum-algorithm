@@ -48,11 +48,11 @@ function Predict({ race, answer, onAnswer }) {
   );
 }
 
-export default function ListRace({ initial, onChoose }) {
+export default function ListRace({ initial, onChoose, pool = RACES, title = 'list로만 풀면? 경주' }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const runner = useRef(null);
-  const [raceId, setRaceId] = useState(() => (raceById(initial) ? initial : RACES[0].id));
+  const [raceId, setRaceId] = useState(() => (raceById(initial) ? initial : pool[0].id));
   const [answers, setAnswers] = useState({});
   const [size, setSize] = useState(null);
   const [frame, setFrame] = useState(0);
@@ -157,12 +157,12 @@ export default function ListRace({ initial, onChoose }) {
     <section className="lesson-dialog lesson-page race-dialog" aria-labelledby="raceTitle">
         <div className="dialog-heading">
           <div>
-            <h2 id="raceTitle">list로만 풀면? 경주</h2>
+            <h2 id="raceTitle">{title}</h2>
             <p>같은 일을 list 풀이와 자료구조 풀이로 나란히 돌려요. 입력이 커질수록 걸음 수가 얼마나 벌어지는지 봐요.</p>
           </div>
         </div>
         <div className="race-tabs" role="group" aria-label="경주 고르기">
-          {RACES.map(item => (
+          {pool.length > 1 && pool.map(item => (
             <button type="button" key={item.id} className={item.id === raceId ? 'on' : undefined} aria-pressed={item.id === raceId}
               onClick={() => (onChoose ? onChoose(item.id) : choose(item.id))}>{item.title}</button>
           ))}

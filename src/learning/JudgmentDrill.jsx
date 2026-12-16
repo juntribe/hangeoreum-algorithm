@@ -57,10 +57,10 @@ export default function JudgmentDrill({ active, onSelect, level, learned = [], s
         <div className="dialog-heading">
           <div>
             <h2 id="drillTitle">빠른 판단 연습 🔒</h2>
-            <p>입문 경로에서 체험 도구 {UNLOCK_COUNT}개를 모두 익히거나 잠금 건너뛰기를 켜면 열려요. 지금 {learnedCount(learned)}/{UNLOCK_COUNT}개 익혔어요.</p>
+            <p>도구 도감에서 체험 도구 {UNLOCK_COUNT}개를 모두 익히거나, 위쪽 '내 수준' 메뉴에서 잠금 건너뛰기를 켜면 열려요. 지금 {learnedCount(learned)}/{UNLOCK_COUNT}개 익혔어요.</p>
           </div>
         </div>
-        <div className="runbar"><button className="go" onClick={onLocked}>입문 경로에서 도구 익히기</button></div>
+        <div className="runbar"><button className="go" onClick={onLocked}>도구 도감에서 도구 익히기</button></div>
       </section>
     );
   }

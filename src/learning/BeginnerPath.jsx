@@ -60,13 +60,13 @@ function ToolLinks({ item, onPractice, onRace }) {
   );
 }
 
-function ToolCard({ item, learned, onLearn, onTry, onPractice, onRace }) {
+export function ToolCard({ item, learned, onLearn, onTry, onPractice, onRace, href }) {
   const done = learned.includes(item.tool);
   const [checking, setChecking] = useState(false);
   return (
     <li className={'tool-card' + (done ? ' done' : '')}>
       <div className="tool-card-head">
-        <h4>{toolLabel(item.tool)}</h4>
+        <h4>{href ? <a href={href}>{toolLabel(item.tool)} ›</a> : toolLabel(item.tool)}</h4>
         <span className={'progress-label' + (done ? ' solved' : '')}>{done ? '익힘' : '아직'}</span>
       </div>
       <p>{TOOL_GUIDE[item.tool].plain}</p>
@@ -101,18 +101,18 @@ export function ResetLearned({ count, onReset }) {
 }
 
 // 도구 카드 묶음. 처음이에요 = 체험 도구 7개(잠금 조건) + 더 만나 보는 도구, 익숙해요 = 접어 둔 전체 카드.
-export default function BeginnerPath({ level, learned, onLearn, resets = 0, onTry, onPractice, onRace }) {
+export default function BeginnerPath({ level, learned, onLearn, resets = 0, onTry, onPractice, onRace, hrefOf }) {
   const count = learnedCount(learned);
-  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={onTry} onPractice={onPractice} onRace={onRace} />;
+  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={onTry} onPractice={onPractice} onRace={onRace} href={hrefOf?.(item.tool)} />;
 
   return (
     <section className="lesson-dialog lesson-page path-dialog" id="tools" aria-labelledby="pathTitle">
       <div className="dialog-heading">
         <div>
-          <h2 id="pathTitle">도구 만나기</h2>
+          <h2 id="pathTitle">도구 도감</h2>
           <p>{level === 'familiar'
-            ? '도구가 언제 필요한지, 웹에서 어디서 이미 만나는지, 어떤 문제로 연습하면 좋은지 모아 두었어요.'
-            : `도구를 3D로 체험하고 확인 문제를 맞히면 익힘으로 표시돼요. 체험 도구 ${UNLOCK_COUNT}개를 모두 익히면 빠른 판단 연습이 열려요. (지금 ${count}/${UNLOCK_COUNT})`}</p>
+            ? '도구가 언제 필요한지, 웹에서 어디서 이미 만나는지, 어떤 문제로 연습하면 좋은지 모아 두었어요. 이름을 누르면 도구 하나만 크게 봐요.'
+            : `도구를 3D로 체험하고 확인 문제를 맞히면 익힘으로 표시돼요. 체험 도구 ${UNLOCK_COUNT}개를 모두 익히면 빠른 판단 연습이 열려요. (지금 ${count}/${UNLOCK_COUNT}) 이름을 누르면 도구 하나만 크게 봐요.`}</p>
         </div>
       </div>
       {level === 'familiar' ? (
