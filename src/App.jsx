@@ -10,7 +10,7 @@ import { displayStatement, displayTitle } from './learning/judgments.js';
 import JudgmentDrill from './learning/JudgmentDrill.jsx';
 import { readProgress, recordProgress, writeProgress } from './learning/progress.js';
 import BeginnerPath from './learning/BeginnerPath.jsx';
-import { readLearnedTools, readLevel, writeLearnedTools, writeLevel } from './learning/onboarding.js';
+import { readLearnedTools, readLevel, readSkipLock, writeLearnedTools, writeLevel, writeSkipLock } from './learning/onboarding.js';
 import ThinkingBasics from './learning/step0/ThinkingBasics.jsx';
 import { readSolved, writeSolved } from './learning/step0/progress.js';
 
@@ -54,7 +54,7 @@ function ProblemNavigation({ problem, progress, masked, onSelect, onResume, path
         <div className="directory-actions">
           <ThinkingBasics {...thinking} />
           <BeginnerPath {...path} />
-          <JudgmentDrill onSelect={onSelect} level={path.level} learned={path.learned} onLocked={path.onOpen} />
+          <JudgmentDrill onSelect={onSelect} level={path.level} learned={path.learned} skipLock={path.skipLock} onLocked={path.onOpen} />
           <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
         </div>
       </div>
@@ -167,6 +167,7 @@ export default function App() {
   const revealSolution = mode !== 'think' || approach !== undefined;
   const [level, setLevel] = useState(readLevel);
   const [learned, setLearned] = useState(readLearnedTools);
+  const [skipLock, setSkipLock] = useState(readSkipLock);
   const [pathSignal, setPathSignal] = useState(0);
   const [step0Solved, setStep0Solved] = useState(readSolved);
   const [step0Signal, setStep0Signal] = useState(0);
@@ -238,6 +239,16 @@ export default function App() {
     });
   }
 
+  function resetLearned() {
+    setLearned([]);
+    writeLearnedTools([]);
+  }
+
+  function chooseSkipLock(next) {
+    setSkipLock(next);
+    writeSkipLock(next);
+  }
+
   function tryTool(problemId) {
     if (problemId === problem.id) session.current?.selectMode('guide');
     else resume.current = { id: problemId, mode: 'guide' };
@@ -255,7 +266,7 @@ export default function App() {
 
   const openPath = () => setPathSignal(count => count + 1);
   const openStep0 = () => setStep0Signal(count => count + 1);
-  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onTry: tryTool, openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
+  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock, onTry: tryTool, openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
   const thinking = { level, solved: step0Solved, onSolved: solveStep0, openSignal: step0Signal, onFinish: openPath, onTry: tryTool };
 
   function resumeProblem() {
@@ -278,7 +289,7 @@ export default function App() {
         </section>
         <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
           problem={problem} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking}
-          level={level} learned={learned} onLearn={learnTool} onOpenPath={openPath} />
+          level={level} learned={learned} skipLock={skipLock} onLearn={learnTool} onOpenPath={openPath} />
       </main>
       <footer><div>한걸음 알고리즘 · 학습용 프로토타입</div></footer>
     </div>

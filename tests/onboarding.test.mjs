@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { problems } from '../src/problems.js';
 import { JUDGMENTS, TOOLS } from '../src/learning/judgments.js';
-import { STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, drillLocked, guidedSteps, isUnlocked, reasonExample, toolCheck } from '../src/learning/onboarding.js';
+import { STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, drillLocked, guidedSteps, isUnlocked, learnedCount, reasonExample, toolCheck } from '../src/learning/onboarding.js';
 
 const byId = new Map(problems.map(problem => [problem.id, problem]));
 
@@ -15,7 +15,7 @@ test('Every tool has a plain description and a signal for beginners', () => {
 });
 
 test('Starter tools open a verified problem that shows that tool in 3D', () => {
-  assert.ok(STARTER_TOOLS.length > UNLOCK_COUNT);
+  assert.equal(UNLOCK_COUNT, STARTER_TOOLS.length, 'every starter tool must be learned to unlock');
   assert.equal(new Set(STARTER_TOOLS.map(item => item.tool)).size, STARTER_TOOLS.length);
   for (const item of STARTER_TOOLS) {
     const problem = byId.get(item.problemId);
@@ -29,11 +29,23 @@ test('Starter tools open a verified problem that shows that tool in 3D', () => {
   }
 });
 
-test('Beginners unlock tool choice after enough tools; familiar learners start unlocked', () => {
+test('Beginners unlock tool choice only after learning every starter tool; familiar learners start unlocked', () => {
   const tools = STARTER_TOOLS.map(item => item.tool);
+  assert.equal(isUnlocked('beginner', tools.slice(0, 3)), false, 'the old 3-tool rule no longer unlocks');
   assert.equal(isUnlocked('beginner', tools.slice(0, UNLOCK_COUNT - 1)), false);
-  assert.equal(isUnlocked('beginner', tools.slice(0, UNLOCK_COUNT)), true);
+  assert.equal(isUnlocked('beginner', tools), true);
+  assert.equal(isUnlocked('beginner', [...tools.slice(0, UNLOCK_COUNT - 1), 'dp', 'heap']), false, 'unknown tools do not count');
   assert.equal(isUnlocked('familiar', []), true);
+});
+
+test('Skipping the lock opens everything without touching the learned tools', () => {
+  const learned = ['math'];
+  assert.equal(isUnlocked('beginner', learned, true), true);
+  assert.equal(drillLocked('beginner', learned, true), false);
+  assert.equal(drillLocked(null, [], true), false);
+  assert.deepEqual(learned, ['math']);
+  assert.equal(learnedCount(learned), 1);
+  assert.equal(isUnlocked('beginner', learned, false), false, 'turning skip off locks again');
 });
 
 test('Quick judgment drill opens right away only for familiar learners', () => {
@@ -43,7 +55,7 @@ test('Quick judgment drill opens right away only for familiar learners', () => {
   assert.equal(drillLocked('beginner', tools.slice(0, UNLOCK_COUNT - 1)), true);
   assert.equal(drillLocked('beginner', tools.slice(0, UNLOCK_COUNT)), false);
   assert.equal(drillLocked(null, []), true, 'no level chosen yet should stay locked');
-  assert.equal(drillLocked(null, tools.slice(0, UNLOCK_COUNT)), false);
+  assert.equal(drillLocked(null, tools), false);
 });
 
 test('Retrying a tool check moves every option, so the right answer cannot be memorized by position', () => {

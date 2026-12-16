@@ -4,7 +4,7 @@ import { displayStatement, displayTitle, judgeTool, verifiedProblemIds } from '.
 import { JudgmentComparison, JudgmentForm } from './StrategyExercise.jsx';
 import { emptyJudgment } from './thinking.js';
 import GuidedJudgment from './GuidedJudgment.jsx';
-import { UNLOCK_COUNT, drillLocked } from './onboarding.js';
+import { UNLOCK_COUNT, drillLocked, learnedCount } from './onboarding.js';
 
 const LIMIT = 60;
 const pool = problems.filter(problem => verifiedProblemIds.includes(problem.id));
@@ -14,7 +14,7 @@ function pickNext(previousId) {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-export default function JudgmentDrill({ onSelect, level, learned = [], onLocked }) {
+export default function JudgmentDrill({ onSelect, level, learned = [], skipLock = false, onLocked }) {
   const dialog = useRef(null);
   const [problem, setProblem] = useState(null);
   const [judgment, setJudgment] = useState(emptyJudgment);
@@ -56,10 +56,10 @@ export default function JudgmentDrill({ onSelect, level, learned = [], onLocked 
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const left = LIMIT - elapsed;
 
-  if (drillLocked(level, learned)) {
+  if (drillLocked(level, learned, skipLock)) {
     return (
-      <button onClick={onLocked} title={`입문 경로에서 도구 ${UNLOCK_COUNT}개를 익히면 열려요.`}>
-        빠른 판단 연습 🔒 {Math.min(learned.length, UNLOCK_COUNT)}/{UNLOCK_COUNT}
+      <button onClick={onLocked} title={`입문 경로에서 체험 도구 ${UNLOCK_COUNT}개를 모두 익히거나 잠금 건너뛰기를 켜면 열려요.`}>
+        빠른 판단 연습 🔒 {learnedCount(learned)}/{UNLOCK_COUNT}
       </button>
     );
   }
