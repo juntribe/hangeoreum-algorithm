@@ -90,10 +90,12 @@ function SiteNav({ page, resume, drillOpen, levelMenu }) {
 // 문제 화면에서만 보이는 문제 이동 띠.
 function ProblemBar({ problem, masked, onSelect }) {
   const index = problems.indexOf(problem);
+  const sameStage = problems.filter(item => item.stage === problem.stage);
+  const stageName = masked ? problem.stage.split('.')[0] + '단계' : problem.stage;
   return (
     <div className="problem-bar">
       <nav aria-label="문제 탐색">
-        <a className="pn back" href="#/problems">← 목록</a>
+        <a className="pn back" href="#/problems">← {stageName} 목록</a>
         <button className="pn" aria-label="이전 문제" disabled={index === 0}
           onClick={() => onSelect(problems[index - 1].id)}>◀</button>
         <select aria-label="문제 고르기" value={problem.id}
@@ -108,6 +110,7 @@ function ProblemBar({ problem, masked, onSelect }) {
         </select>
         <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
           onClick={() => onSelect(problems[index + 1].id)}>▶</button>
+        <span className="pb-count">{stageName} {sameStage.indexOf(problem) + 1}/{sameStage.length}</span>
       </nav>
     </div>
   );
@@ -185,7 +188,6 @@ function ProblemExamples({ problem, revealSolution }) {
           ? <details className="hint" key={index}><summary>예제 {index + 1} 보기</summary>{example}</details>
           : example;
       })}
-      {revealSolution && <details className="hint"><summary>힌트 보기</summary><p>{problem.hint}</p></details>}
     </div>
   );
 }
@@ -368,7 +370,7 @@ export default function App() {
           <ProblemExamples key={'examples-' + problem.id} problem={problem} revealSolution={revealSolution} />
         </section>
         <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
-          problem={problem} approach={approach} onReview={reviewApproach} onReasonSaved={recordThinking}
+          problem={problem} approach={approach} solved={progress.records[problem.id]?.status === 'solved'} onReview={reviewApproach} onReasonSaved={recordThinking}
           level={level} learned={learned} skipLock={skipLock} onLearn={learnTool} onOpenPath={openPath} />
       </main>
       <footer><div>한걸음 알고리즘 · 학습용 프로토타입</div></footer>

@@ -1,3 +1,4 @@
+import ThinkStep from './ThinkStep.jsx';
 import { useState } from 'react';
 import { emptyJudgment, readJudgment, readThinkingNote, summarizeJudgment, writeThinkingNote } from './thinking.js';
 import { TOOLS, judgeTool, modelJudgment, toolLabel, verdictText } from './judgments.js';
@@ -112,8 +113,8 @@ export default function StrategyExercise({ problem, approach, onReview, level, l
   }
 
   return (
-    <li className="tk strategy">
-      <h3><span className="n">1</span>풀이 판단 먼저 세우기</h3>
+    <ThinkStep className="strategy" n={1} title="풀이 판단 먼저 세우기" open={editing} openKey={problem.id + ':' + editing}
+      note={!editing && approach ? approach : null}>
       {editing ? (
         level === 'beginner' ? (
           <BeginnerJudgment problem={problem} learned={learned} skipLock={skipLock} onSubmit={submit} onOpenPath={onOpenPath}
@@ -135,7 +136,7 @@ export default function StrategyExercise({ problem, approach, onReview, level, l
           </div>
         </>
       )}
-    </li>
+    </ThinkStep>
   );
 }
 

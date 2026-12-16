@@ -3,34 +3,46 @@ import { ToolCheck } from './BeginnerPath.jsx';
 import { TOOL_GUIDE, starterFor } from './onboarding.js';
 import { toolLabel } from './judgments.js';
 import PseudoStep from './PseudoCards.jsx';
+import ThinkStep from './ThinkStep.jsx';
 
+// 문제 화면 3단계: ① 생각하기 → ② 코드 쓰기 → ③ 풀이 보기. 순서를 보여 주지만 잠그지는 않는다.
 const tabs = [
-  {mode: "think", id: "tabThink", label: "① 풀이 생각하기"},
-  {mode: "code", id: "tabCode", label: "② 내 코드로 실행"},
-  {mode: "guide", id: "tabGuide", label: "풀이 따라가기 (Python)"},
+  {mode: "think", id: "tabThink", label: "① 생각하기"},
+  {mode: "code", id: "tabCode", label: "② 코드 쓰기"},
+  {mode: "guide", id: "tabGuide", label: "③ 풀이 보기"},
 ];
 
-export default function LearningPanels({mode, onMode, problem, approach, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath}) {
+export default function LearningPanels({mode, onMode, problem, approach, solved = false, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath}) {
   const problemId = problem.id;
   const starter = level === 'beginner' ? starterFor(problemId) : null;
   const beforeReview = approach === undefined;
   return (
     <section className="right" aria-label="코드 작성">
-      <div className="tabs" role="tablist" aria-label="풀이 모드">
-        {tabs.map(tab => (
-          <button key={tab.id} id={tab.id} role="tab" aria-selected={mode === tab.mode}
-            aria-controls={tab.mode + "Pane"} onClick={() => onMode(tab.mode)}>{tab.label}</button>
-        ))}
+      <div className="tabs steps" role="tablist" aria-label="풀이 단계">
+        {tabs.map(tab => {
+          const done = (tab.mode === 'think' && Boolean(approach)) || (tab.mode === 'code' && solved);
+          return (
+            <button key={tab.id} id={tab.id} role="tab" aria-selected={mode === tab.mode} className={done ? 'done' : undefined}
+              aria-controls={tab.mode + "Pane"} onClick={() => onMode(tab.mode)}>{tab.label}{done ? ' ✓' : ''}</button>
+          );
+        })}
       </div>
       <div id="thinkPane" role="tabpanel" aria-labelledby="tabThink" hidden={mode !== "think"}>
         <ol className="think">
           <StrategyExercise key={problemId + '-' + level} problem={problem} approach={approach} onReview={onReview}
             level={level} learned={learned} skipLock={skipLock} onOpenPath={onOpenPath} />
-          <li className="tk" id="tk1" hidden={beforeReview}><h3><span className="n">2</span>접근 점검하기</h3><p className="goal" id="tkGoal"></p><div id="tkAsk"></div></li>
-          <li className="tk" id="tk3" hidden={beforeReview}><h3><span className="n">3</span>막히면 힌트를 하나씩</h3><ol className="hints" id="tkHints"></ol><button id="hintMore"></button></li>
-          <li className="tk" id="tk2" hidden={beforeReview}><h3><span className="n">4</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>
-            <div className="runbar"><button className="go" id="handGo">손으로 풀기 시작 ▶</button><span id="handScore"></span></div></li>
-          <li className="tk" id="tkP" hidden={beforeReview}><h3><span className="n">5</span>수도코드로 적어 보기</h3>
+          <ThinkStep id="tk1" n={2} title="접근 점검하기" hidden={beforeReview} open={!beforeReview} openKey={problemId + ':' + beforeReview}>
+            <p className="goal" id="tkGoal"></p><div id="tkAsk"></div>
+          </ThinkStep>
+          <ThinkStep id="tk3" n={3} title="막히면 힌트를 하나씩" hidden={beforeReview}>
+            <ol className="hints" id="tkHints"></ol><button id="hintMore"></button>
+            {problem.hint && <details className="hint"><summary>한 줄 요약 힌트 보기</summary><p>{problem.hint}</p></details>}
+          </ThinkStep>
+          <ThinkStep id="tk2" n={4} title="3D에서 손으로 풀어 보기" hidden={beforeReview}>
+            <p id="tkHand"></p>
+            <div className="runbar"><button className="go" id="handGo">손으로 풀기 시작 ▶</button><span id="handScore"></span></div>
+          </ThinkStep>
+          <ThinkStep id="tkP" n={5} title="수도코드로 적어 보기" hidden={beforeReview}>
             <PseudoStep problem={problem} level={level}>
             <textarea className="mine pseudo" id="pseudo" spellCheck={false} aria-label="내 수도코드" placeholder="예)&#10;입력에서 N을 읽는다&#10;N번 반복하면서&#10;    ...&#10;답을 출력한다"></textarea>
             <p className="pgate" id="pseudoGate"></p>
@@ -40,8 +52,9 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
               <p style={{marginTop:10}}>핵심 생각이 내 수도코드에 들어 있나요? 들어 있으면 체크하세요. 빠진 것은 고쳐 쓴 뒤 다시 비교해 봐요.</p>
               <ul className="keys" id="pKeys"></ul>
             </div>
-            </PseudoStep></li>
-          <li className="tk" id="tk4" hidden={beforeReview}><h3><span className="n">6</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">코드 쓰러 가기 →</button></li>
+            </PseudoStep>
+          </ThinkStep>
+          <li className="tk tk-go" id="tk4" hidden={beforeReview}><h3><span className="n">6</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">② 코드 쓰러 가기 →</button></li>
         </ol>
       </div>
       <div id="codePane" role="tabpanel" aria-labelledby="tabCode" hidden={mode !== "code"}>
@@ -53,18 +66,8 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
           <button id="stopRun" hidden>실행 중지</button>
           <select id="which" aria-label="실행할 입력"></select>
           <button id="reset">처음 코드로</button>
-          <button id="answer">정답 코드 보기</button>
         </div>
         <p className="run-status" id="runStatus" role="status" hidden></p>
-        <dialog className="lesson-dialog solution-dialog" id="solutionDialog" aria-labelledby="solutionTitle">
-          <div className="dialog-heading">
-            <h2 id="solutionTitle">모범 답안</h2>
-            <form method="dialog"><button aria-label="모범 답안 닫기">닫기</button></form>
-          </div>
-          <textarea id="solutionCode" className="mine solution-code" aria-label="모범 답안 코드" readOnly spellCheck={false} />
-          <p>편집기에 적용하면 현재 코드가 모범 답안으로 바뀌어요.</p>
-          <button className="go" id="applySolution">편집기에 적용</button>
-        </dialog>
         <label className="stdlab" htmlFor="mine">입력 (stdin) · input()이나 Scanner가 여기서 읽어요. 직접 고쳐도 돼요.</label>
         <textarea className="mine" id="mine" rows="3" spellCheck={false}></textarea>
         <div className="judge" id="judge"></div>
@@ -72,8 +75,19 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
         <div id="banner"></div>
       </div>
       <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
+        <p className="mute guide-intro">모범 풀이를 한 줄씩 따라가며 3D로 봐요. 예측 퀴즈를 켜 두면 다음 단계를 먼저 맞혀 볼 수 있어요.</p>
         <pre className="code" id="code"></pre>
-        <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span></div>
+        <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span>
+          <button id="answer">모범 답안 코드 보기</button></div>
+        <dialog className="lesson-dialog solution-dialog" id="solutionDialog" aria-labelledby="solutionTitle">
+          <div className="dialog-heading">
+            <h2 id="solutionTitle">모범 답안</h2>
+            <form method="dialog"><button aria-label="모범 답안 닫기">닫기</button></form>
+          </div>
+          <textarea id="solutionCode" className="mine solution-code" aria-label="모범 답안 코드" readOnly spellCheck={false} />
+          <p>편집기에 적용하면 현재 코드가 모범 답안으로 바뀌어요.</p>
+          <button className="go" id="applySolution" onClick={() => onMode('code')}>편집기에 적용하고 ② 코드 쓰기로</button>
+        </dialog>
         {starter && (
           <section className="tk tool-try" aria-labelledby="toolTryTitle">
             <h3 id="toolTryTitle">도구 도감 · {toolLabel(starter.tool)} 체험</h3>
