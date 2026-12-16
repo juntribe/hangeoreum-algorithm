@@ -395,3 +395,17 @@ main[hidden],.page-wrap[hidden]{display:none}
   .problem-bar nav{gap:6px}.pb-title{flex-basis:100%;order:-1;padding:0}
   .pb-count{margin-inline-start:auto}
 }
+/* 자료구조 실험실 */
+.lab-controls{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;display:grid;gap:10px}
+.lab-value{display:inline-flex;align-items:center;gap:6px}
+.lab-value input{width:9em}
+.lab-steps{align-items:center;margin:8px 0}
+.lab-total{margin-inline-start:auto;font-size:14px}
+.lab-log{margin-top:12px}
+.lab-log .race-table code{white-space:pre}
+.lab-worse{color:var(--bad);font-weight:700}
+.lab-link{margin:10px 0}
+@media(max-width:600px){
+  .lab-total{margin-inline-start:0;flex-basis:100%}
+  .lab-log{overflow-x:auto}
+}

@@ -3,10 +3,12 @@ import BeginnerPath, { ToolCard } from './BeginnerPath.jsx';
 import ThinkingBasics from './step0/ThinkingBasics.jsx';
 import ListRace from './race/ListRace.jsx';
 import { RACES, racesFor } from './race/races.js';
+import DataLab from './lab/DataLab.jsx';
+import { LABS, labFor } from './lab/labs.js';
 import { STEP0 } from './step0/problems.js';
 import { CARD_TOOLS, STARTER_TOOLS, UNLOCK_COUNT, learnedCount } from './onboarding.js';
 import { toolLabel } from './judgments.js';
-import { go, raceHref, toolHref } from '../routes.js';
+import { go, labHref, raceHref, toolHref } from '../routes.js';
 
 function LearnNav({ route, learned, step0Solved }) {
   const here = (sub, id = null) => (route.sub === sub && (id === null || route.id === id) ? 'page' : undefined);
@@ -28,6 +30,7 @@ function LearnNav({ route, learned, step0Solved }) {
         </ul>
       )}
       <a href="#/learn/race" aria-current={here('race')}><span>list로만 풀면? 경주 모음</span><small>{RACES.length}</small></a>
+      <a href={labHref()} aria-current={here('lab')}><span>자료구조 실험실</span><small>{LABS.length}</small></a>
     </nav>
   );
 }
@@ -35,6 +38,7 @@ function LearnNav({ route, learned, step0Solved }) {
 // 도구 하나를 크게: 카드 + 그 도구의 list 경주 + 앞뒤 도구로 이동.
 function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
   const races = racesFor(item.tool);
+  const lab = labFor(item.tool);
   const index = CARD_TOOLS.indexOf(item);
   const prev = CARD_TOOLS[index - 1];
   const next = CARD_TOOLS[index + 1];
@@ -46,6 +50,9 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
         <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={onTry} onPractice={onPractice}
           onRace={id => document.getElementById('race-' + id)?.scrollIntoView({ behavior: 'smooth' })} />
       </ul>
+      {lab && (
+        <p className="lab-link"><a className="pn-link" href={labHref(lab.id)}>자료구조 실험실에서 {lab.title} 직접 넣고 빼 보기 ▶</a></p>
+      )}
       {races.map(race => (
         <div key={race.id} id={'race-' + race.id}>
           <ListRace initial={race.id} pool={[race]} title={`list로만 풀면? · ${race.title}`} />
@@ -65,6 +72,8 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   let body;
   if (route.sub === 'race') {
     body = <ListRace initial={route.id} onChoose={id => go(raceHref(id))} />;
+  } else if (route.sub === 'lab') {
+    body = <DataLab initial={route.id} onChoose={id => go(labHref(id))} />;
   } else if (tool) {
     body = <ToolPage item={tool} learned={learned} onLearn={onLearn} resets={resets} onTry={onTry} onPractice={onPractice} />;
   } else if (route.sub === 'tools') {

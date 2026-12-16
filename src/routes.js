@@ -1,6 +1,6 @@
 // 주소(해시)로 화면을 고른다. 새 화면은 '#/'로 시작하고, 옛 문제 링크('#add-two')는 그대로 문제 화면으로 연다.
 //   #/            홈
-//   #/learn       배우기 (#/learn/step0, #/learn/tools, #/learn/tools/<도구>, #/learn/race, #/learn/race/<경주 id>)
+//   #/learn       배우기 (#/learn/step0, #/learn/tools, #/learn/tools/<도구>, #/learn/race, #/learn/race/<경주 id>, #/learn/lab, #/learn/lab/<실험 id>)
 //   #/problems    문제 목록
 //   #/drill       빠른 판단 연습
 //   #<문제 id>     문제 화면
@@ -11,7 +11,7 @@ export const MENU = [
   { page: 'drill', href: '#/drill', label: '연습' },
 ];
 
-const LEARN_SUBS = ['step0', 'tools', 'race'];
+const LEARN_SUBS = ['step0', 'tools', 'race', 'lab'];
 
 export function parseRoute(hash) {
   const raw = decodeURIComponent(hash.replace(/^#/, ''));
@@ -24,6 +24,7 @@ export function parseRoute(hash) {
 }
 
 export const raceHref = id => '#/learn/race/' + encodeURIComponent(id);
+export const labHref = id => '#/learn/lab' + (id ? '/' + encodeURIComponent(id) : '');
 export const toolHref = tool => '#/learn/tools' + (tool ? '/' + encodeURIComponent(tool) : '');
 
 export function go(href) {
