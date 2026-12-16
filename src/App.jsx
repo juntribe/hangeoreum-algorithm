@@ -14,6 +14,8 @@ import { readLearnedTools, readLevel, readSkipLock, writeLearnedTools, writeLeve
 import ThinkingBasics from './learning/step0/ThinkingBasics.jsx';
 import ListRace from './learning/race/ListRace.jsx';
 import { readSolved, writeSolved } from './learning/step0/progress.js';
+import { LEARN_TABS, MENU, go, parseRoute, raceHref } from './routes.js';
+import { LEVELS, drillLocked } from './learning/onboarding.js';
 
 const stages = [...new Set(problems.map(problem => problem.stage))];
 const initialStep = {
@@ -21,46 +23,74 @@ const initialStep = {
   input: '', output: '', stats: [], variables: [],
 };
 
-function subscribeToProblem(callback) {
+function subscribeToHash(callback) {
   window.addEventListener('hashchange', callback);
   return () => window.removeEventListener('hashchange', callback);
 }
 
+const readHash = () => window.location.hash;
+
 function readProblemId() {
-  return window.location.hash.slice(1);
+  const route = parseRoute(window.location.hash);
+  return route.page === 'problem' ? route.id : null;
 }
 
-function ProblemNavigation({ problem, progress, masked, onSelect, onResume, path, thinking, race }) {
-  const index = problems.indexOf(problem);
+// 사이트 상단 메뉴. 새 기능은 단추를 늘리지 않고 메뉴 안 화면으로 들어간다.
+function SiteNav({ page, resume, level, drillOpen }) {
+  const levelLabel = LEVELS.find(item => item.id === level)?.label;
   return (
     <header>
       <div className="bar">
-        <a className="brand" href="#add-two">한걸음 알고리즘</a>
-        <nav aria-label="문제 탐색">
-          <button className="pn" aria-label="이전 문제" disabled={index === 0}
-            onClick={() => onSelect(problems[index - 1].id)}>◀</button>
-          <select aria-label="문제 고르기" value={problem.id}
-            onChange={event => onSelect(event.target.value)}>
-            {stages.map(stage => (
-              <optgroup key={stage} label={masked ? stage.split('.')[0] + '단계' : stage}>
-                {problems.filter(item => item.stage === stage).map(item => (
-                  <option key={item.id} value={item.id}>{displayTitle(item, masked)} · {item.level}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
-            onClick={() => onSelect(problems[index + 1].id)}>▶</button>
+        <a className="brand" href="#/">한걸음 알고리즘</a>
+        <nav className="site-menu" aria-label="사이트 메뉴">
+          {MENU.map(item => (
+            <a key={item.page} href={item.href} aria-current={page === item.page || (page === 'problem' && item.page === 'problems') ? 'page' : undefined}>
+              {item.label}{item.page === 'drill' && !drillOpen ? ' 🔒' : ''}
+            </a>
+          ))}
         </nav>
-        <div className="directory-actions">
-          <ThinkingBasics {...thinking} />
-          <BeginnerPath {...path} />
-          <ListRace request={race} />
-          <JudgmentDrill onSelect={onSelect} level={path.level} learned={path.learned} skipLock={path.skipLock} onLocked={path.onOpen} />
-          <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={onSelect} onResume={onResume} />
+        <div className="site-status">
+          {resume && <button className="chip" onClick={resume.onClick} title="마지막으로 풀던 문제로">이어서 풀기 ▸ {resume.title}</button>}
+          <a className="chip" href="#/" title="홈에서 수준을 바꿀 수 있어요">내 수준: {levelLabel ?? '고르기'}</a>
         </div>
       </div>
     </header>
+  );
+}
+
+// 문제 화면에서만 보이는 문제 이동 띠.
+function ProblemBar({ problem, masked, onSelect }) {
+  const index = problems.indexOf(problem);
+  return (
+    <div className="problem-bar">
+      <nav aria-label="문제 탐색">
+        <a className="pn back" href="#/problems">← 목록</a>
+        <button className="pn" aria-label="이전 문제" disabled={index === 0}
+          onClick={() => onSelect(problems[index - 1].id)}>◀</button>
+        <select aria-label="문제 고르기" value={problem.id}
+          onChange={event => onSelect(event.target.value)}>
+          {stages.map(stage => (
+            <optgroup key={stage} label={masked ? stage.split('.')[0] + '단계' : stage}>
+              {problems.filter(item => item.stage === stage).map(item => (
+                <option key={item.id} value={item.id}>{displayTitle(item, masked)} · {item.level}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
+          onClick={() => onSelect(problems[index + 1].id)}>▶</button>
+      </nav>
+    </div>
+  );
+}
+
+function LearnTabs({ sub }) {
+  return (
+    <nav className="learn-tabs" aria-label="배우기">
+      {LEARN_TABS.map(tab => (
+        <a key={tab.sub} href={tab.href} aria-current={sub === tab.sub ? 'page' : undefined}>{tab.label}</a>
+      ))}
+    </nav>
   );
 }
 
@@ -142,8 +172,12 @@ function ProblemExamples({ problem, revealSolution }) {
 }
 
 export default function App() {
-  const id = useSyncExternalStore(subscribeToProblem, readProblemId);
-  const problem = problems.find(candidate => candidate.id === id) ?? problems[0];
+  const hash = useSyncExternalStore(subscribeToHash, readHash);
+  const route = parseRoute(hash);
+  // 다른 화면에 가 있어도 문제 화면은 마지막으로 연 문제를 그대로 들고 있는다.
+  const [shownId, setShownId] = useState(() => readProblemId() ?? readProgress(problems).lastId ?? problems[0].id);
+  if (route.page === 'problem' && route.id !== shownId) setShownId(route.id);
+  const problem = problems.find(candidate => candidate.id === shownId) ?? problems[0];
   const root = useRef(null);
   const session = useRef(null);
   const resume = useRef(null);
@@ -170,10 +204,7 @@ export default function App() {
   const [level, setLevel] = useState(readLevel);
   const [learned, setLearned] = useState(readLearnedTools);
   const [skipLock, setSkipLock] = useState(readSkipLock);
-  const [pathSignal, setPathSignal] = useState(0);
   const [step0Solved, setStep0Solved] = useState(readSolved);
-  const [step0Signal, setStep0Signal] = useState(0);
-  const [race, setRace] = useState(null);
 
   useEffect(() => { writeProgress(progress); }, [progress]);
 
@@ -207,8 +238,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = displayTitle(problem, !revealSolution) + ' · 한걸음 알고리즘';
-  }, [problem, revealSolution]);
+    const titles = { home: '홈', learn: '배우기', problems: '문제 목록', drill: '빠른 판단 연습' };
+    const head = route.page === 'problem' ? displayTitle(problem, !revealSolution) : titles[route.page];
+    document.title = head + ' · 한걸음 알고리즘';
+  }, [route.page, problem, revealSolution]);
 
   useLayoutEffect(() => {
     if (mode === 'code') session.current?.syncEditor();
@@ -216,7 +249,7 @@ export default function App() {
 
   function selectProblem(nextId) {
     setProgress(previous => recordProgress(previous, nextId));
-    window.location.hash = nextId;
+    go('#' + nextId);
   }
 
   function recordThinking() {
@@ -267,10 +300,11 @@ export default function App() {
     });
   }
 
-  const openPath = () => setPathSignal(count => count + 1);
-  const openStep0 = () => setStep0Signal(count => count + 1);
-  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock, onTry: tryTool, onPractice: selectProblem, onRace: id => setRace(previous => ({ id, seq: (previous?.seq ?? 0) + 1 })), openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
-  const thinking = { level, solved: step0Solved, onSolved: solveStep0, openSignal: step0Signal, onFinish: openPath, onTry: tryTool };
+  const openPath = () => go('#/');
+  const openStep0 = () => go('#/learn/step0');
+  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock, onTry: tryTool, onPractice: selectProblem, onRace: id => go(raceHref(id)), step0Solved, onStep0: openStep0 };
+  const thinking = { level, solved: step0Solved, onSolved: solveStep0, onFinish: openPath, onTry: tryTool };
+  const recent = problems.find(item => item.id === progress.lastId);
 
   function resumeProblem() {
     const nextId = progress.lastId;
@@ -283,8 +317,27 @@ export default function App() {
 
   return (
     <div ref={root}>
-      <ProblemNavigation problem={problem} progress={progress} masked={!revealSolution} onSelect={selectProblem} onResume={resumeProblem} path={path} thinking={thinking} race={race} />
-      <main>
+      <SiteNav page={route.page} level={level} drillOpen={!drillLocked(level, learned, skipLock)}
+        resume={recent && !(route.page === 'problem' && recent.id === problem.id) ? { title: displayTitle(recent, !approaches[recent.id]), onClick: resumeProblem } : null} />
+      {route.page === 'home' && <div className="page-wrap"><BeginnerPath {...path} /></div>}
+      {route.page === 'learn' && (
+        <div className="page-wrap">
+          <LearnTabs sub={route.sub} />
+          {route.sub === 'race'
+            ? <ListRace initial={route.id} onChoose={id => go(raceHref(id))} />
+            : <ThinkingBasics {...thinking} />}
+        </div>
+      )}
+      {route.page === 'problems' && (
+        <div className="page-wrap">
+          <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={selectProblem} onResume={resumeProblem} />
+        </div>
+      )}
+      <div className="page-wrap" hidden={route.page !== 'drill'}>
+        <JudgmentDrill active={route.page === 'drill'} onSelect={selectProblem} level={level} learned={learned} skipLock={skipLock} onLocked={openPath} />
+      </div>
+      {route.page === 'problem' && <ProblemBar problem={problem} masked={!revealSolution} onSelect={selectProblem} />}
+      <main hidden={route.page !== 'problem'}>
         <section className="left" aria-label="문제와 실행 화면">
           <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
           <Playback step={step} locked={locked} playing={playing} scene={scene} session={session} hidden={!revealSolution} />

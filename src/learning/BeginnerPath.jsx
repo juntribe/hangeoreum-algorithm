@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { problems } from '../problems.js';
 import { racesFor } from './race/races.js';
 import { toolLabel } from './judgments.js';
@@ -102,49 +102,20 @@ function ResetLearned({ count, onReset }) {
   );
 }
 
-export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset, skipLock = false, onSkipLock, onTry, onPractice, onRace, openSignal, step0Solved, onStep0 }) {
-  const dialog = useRef(null);
+export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset, skipLock = false, onSkipLock, onTry, onPractice, onRace, step0Solved, onStep0 }) {
   const unlocked = isUnlocked(level, learned, skipLock);
   const count = learnedCount(learned);
   const [resets, setResets] = useState(0);
 
-  // 처음 방문해서 수준을 고르지 않았으면 입문 경로를 먼저 연다. 다른 곳에서 열어 달라고 할 때도 연다.
-  useEffect(() => {
-    if ((level === null || openSignal > 0) && !dialog.current.open) dialog.current.showModal();
-  }, [level, openSignal]);
-
-  function openStep0() {
-    dialog.current.close();
-    onStep0();
-  }
-
-  function tryTool(problemId) {
-    dialog.current.close();
-    onTry(problemId);
-  }
-
-  function practice(problemId) {
-    dialog.current.close();
-    onPractice(problemId);
-  }
-
-  function race(raceId) {
-    dialog.current.close();
-    onRace(raceId);
-  }
-
-  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={tryTool} onPractice={practice} onRace={race} />;
+  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={onTry} onPractice={onPractice} onRace={onRace} />;
 
   return (
-    <>
-      <button onClick={() => dialog.current.showModal()}>입문 경로</button>
-      <dialog className="lesson-dialog path-dialog" ref={dialog} aria-labelledby="pathTitle">
+    <section className="lesson-dialog lesson-page path-dialog" aria-labelledby="pathTitle">
         <div className="dialog-heading">
           <div>
             <h2 id="pathTitle">입문 경로</h2>
             <p>코드 없이 생각하는 0단계부터 시작해 도구를 3D로 만나고, 선택지를 고르며 단순 풀이를 세운 뒤, 체험 도구 {UNLOCK_COUNT}개를 모두 익히면 도구 고르기와 빠른 판단 연습이 열려요.</p>
           </div>
-          <form method="dialog"><button aria-label="입문 경로 닫기">닫기</button></form>
         </div>
         <fieldset className="level-choice">
           <legend>내 수준</legend>
@@ -168,7 +139,7 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset
             <ol className="path-stages">
               <li className={step0Done(step0Solved) ? 'done' : 'now'}>
                 <b>0. 생각 기초 (추천)</b> 코드 없이 순서와 값을 생각해 봐요. 맞히면 비트가 내 답대로 움직여요. ({step0Solved.length}/{STEP0.length})
-                <button type="button" className="small s0-start" onClick={openStep0}>{step0Done(step0Solved) ? '다시 보기' : step0Solved.length ? '이어서 하기' : '시작하기'}</button>
+                <button type="button" className="small s0-start" onClick={onStep0}>{step0Done(step0Solved) ? '다시 보기' : step0Solved.length ? '이어서 하기' : '시작하기'}</button>
               </li>
               <li className={count >= UNLOCK_COUNT ? 'done' : 'now'}><b>1. 도구를 3D로 체험</b> 풀이 따라가기로 움직임을 보고 확인 문제를 맞혀요. ({count}/{UNLOCK_COUNT})</li>
               <li className="now"><b>2. 단순 풀이 직접 세우기</b> 문제의 ① 풀이 생각하기에서 힌트와 선택지로 조건, 단순 풀이, 반복 비용을 골라요. 지금 바로 할 수 있어요.</li>
@@ -193,7 +164,6 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset
             </ul>
           </>
         )}
-      </dialog>
-    </>
+    </section>
   );
 }
