@@ -59,6 +59,9 @@ export const starterFor = problemId => STARTER_TOOLS.find(item => item.problemId
 
 export const isUnlocked = (level, learned) => level === 'familiar' || learned.length >= UNLOCK_COUNT;
 
+// 빠른 판단 연습: 익숙해요만 바로 열린다. 처음이에요이거나 아직 수준을 고르지 않았으면 도구를 충분히 익혀야 열린다.
+export const drillLocked = (level, learned) => level !== 'familiar' && !isUnlocked(level, learned);
+
 function readJSON(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
@@ -101,16 +104,19 @@ function shuffled(items, seed) {
 }
 
 // 도구를 체험한 뒤 푸는 확인 문제: "이 도구는 언제 꺼내나요?"
-export function toolCheck(tool) {
+// 다시 풀 때(attempt)마다 선택지를 한 칸씩 돌려서, 앞에서 본 정답 위치를 외워 누를 수 없게 한다.
+export function toolCheck(tool, attempt = 0) {
   const index = STARTER_TOOLS.findIndex(item => item.tool === tool);
   const others = [1, 2].map(step => STARTER_TOOLS[(index + step) % STARTER_TOOLS.length].tool);
-  return {
+  const check = {
     q: withJosa(toolLabel(tool), '은', '는') + ' 언제 꺼내는 도구일까요?',
     opts: shuffled([
       { t: TOOL_GUIDE[tool].signal, ok: true, why: '맞아요. ' + TOOL_GUIDE[tool].plain },
       ...others.map(other => ({ t: TOOL_GUIDE[other].signal, ok: false, why: '이건 ' + withJosa(toolLabel(other), '을', '를') + ' 꺼낼 때예요. ' + TOOL_GUIDE[other].plain })),
     ], 'check-' + tool),
   };
+  const shift = attempt % check.opts.length;
+  return { ...check, opts: [...check.opts.slice(shift), ...check.opts.slice(0, shift)] };
 }
 
 // 다른 문제의 같은 칸에서 오답 선택지를 가져온다. 모범 도구가 다른 문제만 골라 헷갈릴 만큼 비슷한 문장을 피한다.

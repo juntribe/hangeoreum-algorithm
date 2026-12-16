@@ -4,25 +4,32 @@ import { STEP0 } from './step0/problems.js';
 import { step0Done } from './step0/progress.js';
 import { LEVELS, STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, isUnlocked, toolCheck, withJosa } from './onboarding.js';
 
-// 도구를 체험한 뒤 "언제 꺼내나요?"를 맞히면 그 도구를 익힌 것으로 기록한다.
+// 도구를 체험한 뒤 "언제 꺼내나요?"를 처음 고른 답으로 맞혀야 그 도구를 익힌 것으로 기록한다.
+// 틀리면 이유를 보여 주고, 3D를 다시 본 뒤 선택지 순서를 바꿔 다시 풀게 한다. 보기를 차례로 눌러 익힘이 되는 일을 막는다.
 export function ToolCheck({ tool, learned, onLearn }) {
-  const check = toolCheck(tool);
-  const [picked, setPicked] = useState([]);
+  const [attempt, setAttempt] = useState(0);
+  const [picked, setPicked] = useState(null);
+  const check = toolCheck(tool, attempt);
   if (learned.includes(tool)) return <p className="fb ok">{withJosa(toolLabel(tool), '을', '를')} 익혔어요.</p>;
-  const last = check.opts[picked[picked.length - 1]];
+  const last = picked === null ? null : check.opts[picked];
   return (
     <div className="tool-check">
       <p className="guided-q"><b>확인 문제</b> {check.q}</p>
       <div className="qo guided-options" role="group" aria-label={toolLabel(tool) + ' 확인 문제 선택지'}>
         {check.opts.map((option, index) => (
-          <button type="button" key={index} disabled={picked.includes(index)}
-            className={picked.includes(index) ? (option.ok ? 'right' : 'wrong') : undefined}
-            onClick={() => { setPicked([...picked, index]); if (option.ok) onLearn(tool); }}>
+          <button type="button" key={attempt + '-' + index} disabled={picked !== null}
+            className={picked === index ? (option.ok ? 'right' : 'wrong') : undefined}
+            onClick={() => { setPicked(index); if (option.ok) onLearn(tool); }}>
             <span>{option.t}</span>
           </button>
         ))}
       </div>
-      {last && !last.ok && <p className="fb no" role="status">{last.why}</p>}
+      {last && !last.ok && (
+        <>
+          <p className="fb no" role="status">{last.why} 처음 고른 답이 맞아야 익힘으로 기록돼요. 3D를 한 번 더 보고 다시 풀어 보세요.</p>
+          <div className="runbar"><button type="button" onClick={() => { setAttempt(attempt + 1); setPicked(null); }}>다시 풀기</button></div>
+        </>
+      )}
     </div>
   );
 }

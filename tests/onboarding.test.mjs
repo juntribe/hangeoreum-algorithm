@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { problems } from '../src/problems.js';
 import { JUDGMENTS, TOOLS } from '../src/learning/judgments.js';
-import { STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, guidedSteps, isUnlocked, reasonExample, toolCheck } from '../src/learning/onboarding.js';
+import { STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, drillLocked, guidedSteps, isUnlocked, reasonExample, toolCheck } from '../src/learning/onboarding.js';
 
 const byId = new Map(problems.map(problem => [problem.id, problem]));
 
@@ -34,6 +34,27 @@ test('Beginners unlock tool choice after enough tools; familiar learners start u
   assert.equal(isUnlocked('beginner', tools.slice(0, UNLOCK_COUNT - 1)), false);
   assert.equal(isUnlocked('beginner', tools.slice(0, UNLOCK_COUNT)), true);
   assert.equal(isUnlocked('familiar', []), true);
+});
+
+test('Quick judgment drill opens right away only for familiar learners', () => {
+  const tools = STARTER_TOOLS.map(item => item.tool);
+  assert.equal(drillLocked('familiar', []), false);
+  assert.equal(drillLocked('beginner', []), true);
+  assert.equal(drillLocked('beginner', tools.slice(0, UNLOCK_COUNT - 1)), true);
+  assert.equal(drillLocked('beginner', tools.slice(0, UNLOCK_COUNT)), false);
+  assert.equal(drillLocked(null, []), true, 'no level chosen yet should stay locked');
+  assert.equal(drillLocked(null, tools.slice(0, UNLOCK_COUNT)), false);
+});
+
+test('Retrying a tool check moves every option, so the right answer cannot be memorized by position', () => {
+  for (const { tool } of STARTER_TOOLS) {
+    const first = toolCheck(tool, 0).opts;
+    for (const attempt of [1, 2]) {
+      const next = toolCheck(tool, attempt).opts;
+      assert.deepEqual([...next].map(o => o.t).sort(), [...first].map(o => o.t).sort());
+      assert.notEqual(next.findIndex(o => o.ok), first.findIndex(o => o.ok), tool + ' attempt ' + attempt);
+    }
+  }
 });
 
 test('Guided steps give 3 to 4 distinct choices with the model answer exactly once', () => {

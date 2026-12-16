@@ -4,7 +4,7 @@ import { displayStatement, displayTitle, judgeTool, verifiedProblemIds } from '.
 import { JudgmentComparison, JudgmentForm } from './StrategyExercise.jsx';
 import { emptyJudgment } from './thinking.js';
 import GuidedJudgment from './GuidedJudgment.jsx';
-import { UNLOCK_COUNT, isUnlocked } from './onboarding.js';
+import { UNLOCK_COUNT, drillLocked } from './onboarding.js';
 
 const LIMIT = 60;
 const pool = problems.filter(problem => verifiedProblemIds.includes(problem.id));
@@ -56,7 +56,7 @@ export default function JudgmentDrill({ onSelect, level, learned = [], onLocked 
   const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
   const left = LIMIT - elapsed;
 
-  if (level === 'beginner' && !isUnlocked(level, learned)) {
+  if (drillLocked(level, learned)) {
     return (
       <button onClick={onLocked} title={`입문 경로에서 도구 ${UNLOCK_COUNT}개를 익히면 열려요.`}>
         빠른 판단 연습 🔒 {Math.min(learned.length, UNLOCK_COUNT)}/{UNLOCK_COUNT}
