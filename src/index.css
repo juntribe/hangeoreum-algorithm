@@ -218,6 +218,10 @@ textarea.solution-code{min-height:180px;height:min(48dvh,380px);white-space:pre;
 .tool-card p{margin:0 0 6px}.tool-card p b{margin-inline-end:6px}
 .tool-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tool-card h4{margin:0 0 4px;font-size:16px}
+.tool-links{border-top:1px dashed var(--line);margin:6px 0;padding-top:6px}
+.tool-practice{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tool-more-title{margin:16px 0 4px;font-size:16px}
+.tool-more{margin-top:10px}.tool-more summary{cursor:pointer;margin-bottom:8px}
 .tool-check{margin-top:8px;display:grid;gap:6px}
 .tool-try{margin-top:12px}
 .dialog-heading>form button{white-space:nowrap}

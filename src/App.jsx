@@ -266,7 +266,7 @@ export default function App() {
 
   const openPath = () => setPathSignal(count => count + 1);
   const openStep0 = () => setStep0Signal(count => count + 1);
-  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock, onTry: tryTool, openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
+  const path = { level, onLevel: chooseLevel, learned, onLearn: learnTool, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock, onTry: tryTool, onPractice: selectProblem, openSignal: pathSignal, onOpen: openPath, step0Solved, onStep0: openStep0 };
   const thinking = { level, solved: step0Solved, onSolved: solveStep0, openSignal: step0Signal, onFinish: openPath, onTry: tryTool };
 
   function resumeProblem() {

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { problems } from '../problems.js';
 import { toolLabel } from './judgments.js';
 import { STEP0 } from './step0/problems.js';
 import { step0Done } from './step0/progress.js';
-import { LEVELS, STARTER_TOOLS, TOOL_GUIDE, UNLOCK_COUNT, isUnlocked, learnedCount, toolCheck, withJosa } from './onboarding.js';
+import { CARD_TOOLS, LEVELS, MORE_TOOLS, STARTER_TOOLS, TOOL_GUIDE, TOOL_WEB, UNLOCK_COUNT, isUnlocked, learnedCount, practiceFor, toolCheck, withJosa } from './onboarding.js';
+
+const titleOf = new Map(problems.map(problem => [problem.id, problem.title]));
 
 // 도구를 체험한 뒤 "언제 꺼내나요?"를 처음 고른 답으로 맞혀야 그 도구를 익힌 것으로 기록한다.
 // 틀리면 이유를 보여 주고, 3D를 다시 본 뒤 선택지 순서를 바꿔 다시 풀게 한다. 보기를 차례로 눌러 익힘이 되는 일을 막는다.
@@ -34,7 +37,25 @@ export function ToolCheck({ tool, learned, onLearn }) {
   );
 }
 
-function ToolCard({ item, learned, onLearn, onTry }) {
+// 웹 실무에서 이미 만나는 곳, 평소 쓰는 기능의 정체, 더 풀어 볼 코테 문제를 한 묶음으로 보여 준다.
+function ToolLinks({ item, onPractice }) {
+  const web = TOOL_WEB[item.tool];
+  const practice = practiceFor(item);
+  if (!web && !practice.length) return null;
+  return (
+    <div className="tool-links">
+      {web && <p><b>웹에서 이미 만나요</b> {web.web}</p>}
+      {web && <p className="mute"><b>평소 쓰는 것</b> {web.everyday}</p>}
+      {practice.length > 0 && (
+        <p className="tool-practice"><b>코테에서 연습해요</b>
+          {practice.map(id => <button type="button" key={id} className="small" onClick={() => onPractice(id)}>{titleOf.get(id) ?? id}</button>)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ToolCard({ item, learned, onLearn, onTry, onPractice }) {
   const done = learned.includes(item.tool);
   const [checking, setChecking] = useState(false);
   return (
@@ -45,6 +66,7 @@ function ToolCard({ item, learned, onLearn, onTry }) {
       </div>
       <p>{TOOL_GUIDE[item.tool].plain}</p>
       <p className="mute"><b>이럴 때 꺼내요</b> {TOOL_GUIDE[item.tool].signal}</p>
+      <ToolLinks item={item} onPractice={onPractice} />
       {!done && (
         <>
           <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
@@ -73,7 +95,7 @@ function ResetLearned({ count, onReset }) {
   );
 }
 
-export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset, skipLock = false, onSkipLock, onTry, openSignal, step0Solved, onStep0 }) {
+export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset, skipLock = false, onSkipLock, onTry, onPractice, openSignal, step0Solved, onStep0 }) {
   const dialog = useRef(null);
   const unlocked = isUnlocked(level, learned, skipLock);
   const count = learnedCount(learned);
@@ -93,6 +115,13 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset
     dialog.current.close();
     onTry(problemId);
   }
+
+  function practice(problemId) {
+    dialog.current.close();
+    onPractice(problemId);
+  }
+
+  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={tryTool} onPractice={practice} />;
 
   return (
     <>
@@ -115,7 +144,13 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset
           ))}
         </fieldset>
         {level === 'familiar' ? (
-          <p className="fb ok">판단 양식과 빠른 판단 연습이 모두 열려 있어요. 도구 설명이 필요하면 언제든 "처음이에요"로 바꿀 수 있어요.</p>
+          <>
+            <p className="fb ok">판단 양식과 빠른 판단 연습이 모두 열려 있어요. 도구 설명이 필요하면 언제든 "처음이에요"로 바꿀 수 있어요.</p>
+            <details className="tool-more">
+              <summary>도구 카드 {CARD_TOOLS.length}개 보기 (웹 실무 연결과 연습 문제)</summary>
+              <ul className="tool-cards">{CARD_TOOLS.map(card)}</ul>
+            </details>
+          </>
         ) : level === 'beginner' && (
           <>
             <ol className="path-stages">
@@ -134,10 +169,15 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset
                 <input type="checkbox" checked={skipLock} onChange={event => onSkipLock(event.target.checked)} />
                 익힘 건너뛰고 바로 열기
               </label>
-              <ResetLearned count={count} onReset={() => { onReset(); setResets(n => n + 1); }} />
+              <ResetLearned count={learned.length} onReset={() => { onReset(); setResets(n => n + 1); }} />
             </div>
             <ul className="tool-cards">
-              {STARTER_TOOLS.map(item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={tryTool} />)}
+              {STARTER_TOOLS.map(card)}
+            </ul>
+            <h3 className="tool-more-title">자료구조 더 만나기</h3>
+            <p className="mute">힙과 그래프(BFS·DFS)도 3D로 만나 봐요. 트리는 DFS 카드에서 함께 다뤄요. 여기 카드는 잠금 조건에 세지 않아요.</p>
+            <ul className="tool-cards">
+              {MORE_TOOLS.map(card)}
             </ul>
           </>
         )}
