@@ -98,16 +98,7 @@ function ProblemBar({ problem, masked, onSelect }) {
         <a className="pn back" href="#/problems">← {stageName} 목록</a>
         <button className="pn" aria-label="이전 문제" disabled={index === 0}
           onClick={() => onSelect(problems[index - 1].id)}>◀</button>
-        <select aria-label="문제 고르기" value={problem.id}
-          onChange={event => onSelect(event.target.value)}>
-          {stages.map(stage => (
-            <optgroup key={stage} label={masked ? stage.split('.')[0] + '단계' : stage}>
-              {problems.filter(item => item.stage === stage).map(item => (
-                <option key={item.id} value={item.id}>{displayTitle(item, masked)} · {item.level}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <b className="pb-title">{displayTitle(problem, masked)} <small>· {problem.level}</small></b>
         <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
           onClick={() => onSelect(problems[index + 1].id)}>▶</button>
         <span className="pb-count">{stageName} {sameStage.indexOf(problem) + 1}/{sameStage.length}</span>

@@ -383,3 +383,15 @@ main[hidden],.page-wrap[hidden]{display:none}
 .tk-go{border-style:dashed}
 .pb-count{color:var(--mute);font-size:14px;margin-inline-start:6px}
 .guide-intro{font-size:14px}
+/* 문제 띠 제목 (103개 드롭다운 대신) */
+.pb-title{display:inline-flex;align-items:center;gap:4px;padding:0 8px;font-size:15px;color:var(--ink)}
+.pb-title small{color:var(--mute);font-weight:400}
+/* 휴대폰: 상단 메뉴 4개를 화면 아래 탭 막대로 */
+@media(max-width:600px){
+  body{padding-bottom:64px}
+  .site-menu{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--top);border-top:1px solid var(--line)}
+  .site-menu a{justify-content:center;padding:6px 4px;font-size:15px}
+  .bar{gap:8px 12px}
+  .problem-bar nav{gap:6px}.pb-title{flex-basis:100%;order:-1;padding:0}
+  .pb-count{margin-inline-start:auto}
+}
