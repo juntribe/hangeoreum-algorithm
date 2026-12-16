@@ -51,6 +51,9 @@ export const PSEUDO_EXTRA = {
     swaps: [[3, 4]],
     decoy: d('high의 최솟값을 출력한다', '짝수 개일 때는 가운데 두 수 중 작은 값이라 작은 절반의 최댓값이에요.'),
   },
+  'build-order': {
+    decoy: d('작업을 번호 순서대로 정렬해 출력한다', '번호 순서는 "A가 B보다 먼저" 조건을 반영하지 못해요. 기다리는 개수가 0인 작업만 할 수 있어요.'),
+  },
   'same-group': {
     pseudo: 'N, M을 읽고 사람마다 parent[i] = i로 둔다\n함수 find(x): 자기 자신을 가리킬 때까지 parent를 따라가 대표를 돌려준다\nM번 반복:\n    명령 op, a, b를 읽는다\n    op가 0이면 a의 대표를 b의 대표 아래에 붙인다\n    op가 1이면 두 대표가 같으면 YES, 다르면 NO를 출력한다',
     swaps: [[4, 5]],

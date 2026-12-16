@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { courseGroups, courseReferences } from '../curriculum/inflearn-course.js';
 import { progressLabels } from './progress.js';
 
 const keyFor = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
 
 export default function ProblemDirectory({ current, problems, stages, progress, onSelect, onResume }) {
-  const dialog = useRef(null);
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState('');
   const [section, setSection] = useState('');
@@ -39,25 +38,19 @@ export default function ProblemDirectory({ current, problems, stages, progress, 
     const available = unsolved.length ? unsolved : candidates;
     if (!available.length) return;
     const next = available[Math.floor(Math.random() * available.length)];
-    dialog.current.close();
     onSelect(next.id);
   }
 
   return (
-    <div className="directory-actions">
-      <button onClick={() => dialog.current.showModal()}>문제 목록</button>
-      {recent && (
-        <button onClick={onResume} title={recent.title}>이어서 풀기</button>
-      )}
-      <dialog className="lesson-dialog directory-dialog" ref={dialog} aria-labelledby="directoryTitle">
+    <section className="lesson-dialog lesson-page directory-dialog" aria-labelledby="directoryTitle">
         <div className="dialog-heading">
           <div>
             <h2 id="directoryTitle">문제 목록</h2>
             <p>{problems.length}문제 중 {solvedCount}문제 채점 통과</p>
           </div>
           <div className="directory-actions">
+            {recent && <button className="go" onClick={onResume} title={recent.title}>이어서 풀기: {recent.title}</button>}
             <button onClick={chooseMixedProblem}>다른 주제 문제 풀기</button>
-            <form method="dialog"><button aria-label="문제 목록 닫기">닫기</button></form>
           </div>
         </div>
         <div className="directory-filters">
@@ -94,7 +87,7 @@ export default function ProblemDirectory({ current, problems, stages, progress, 
           <ul className="directory-list">
             {matches.map(({ problem, sources }) => (
               <li key={problem.id}>
-                <button onClick={() => { dialog.current.close(); onSelect(problem.id); }}>
+                <button onClick={() => onSelect(problem.id)}>
                   <span>
                     <b>{problem.title}</b>
                     <small>{problem.stage} · {problem.level}</small>
@@ -108,7 +101,6 @@ export default function ProblemDirectory({ current, problems, stages, progress, 
             ))}
           </ul>
         ) : <p>조건에 맞는 문제가 없어요.</p>}
-      </dialog>
-    </div>
+    </section>
   );
 }

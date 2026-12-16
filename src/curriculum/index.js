@@ -2,6 +2,7 @@ import searchAndDp from './search-dp.js';
 import traversal from './traversal.js';
 import weighted from './weighted.js';
 import groups from './groups.js';
+import ordering from './ordering.js';
 import practice from './practice.js';
 import inflearnBasics from './inflearn-basics.js';
 import inflearnDp from './inflearn-dp.js';
@@ -12,4 +13,4 @@ import inflearnSimulation from './inflearn-simulation.js';
 import inflearnGames from './inflearn-games.js';
 import inflearnMoves from './inflearn-moves.js';
 
-export const remainingLessons = [...searchAndDp, ...traversal, ...weighted, ...groups, ...practice, ...inflearnBasics, ...inflearnDp, ...inflearnSearch, ...inflearnBoards, ...inflearnPaths, ...inflearnSimulation, ...inflearnGames, ...inflearnMoves];
+export const remainingLessons = [...searchAndDp, ...traversal, ...weighted, ...groups, ...ordering, ...practice, ...inflearnBasics, ...inflearnDp, ...inflearnSearch, ...inflearnBoards, ...inflearnPaths, ...inflearnSimulation, ...inflearnGames, ...inflearnMoves];
