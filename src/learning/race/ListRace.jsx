@@ -41,7 +41,7 @@ function Predict({ race, answer, onAnswer }) {
       {picked && (
         <p className={'fb ' + (picked.ok ? 'ok' : 'no')} role="status">
           {picked.ok ? '맞아요. ' : '실제로는 약 ' + Math.round(question.ratio) + '배예요. '}
-          N이 10배가 되면 찾거나 옮길 대상도 10배, 그 일을 하는 횟수도 10배라서 곱하면 약 100배가 돼요. 아래에서 직접 확인해 보세요.
+          {question.why} 아래에서 직접 확인해 보세요.
         </p>
       )}
     </div>
@@ -225,7 +225,7 @@ export default function ListRace({ request }) {
               })}
             </tbody>
           </table>
-          <p className="mute">걸음 1 = 값 하나를 비교하거나 옮기는 일 1번. 코테에서는 1초에 대략 1억 걸음으로 어림해요.</p>
+          <p className="mute">걸음 1 = 값 하나를 비교하거나 옮기는 일 1번. 코테에서는 1초에 대략 1억 걸음으로 어림해요.{race.stepNote && ' ' + race.stepNote}</p>
           <div className="runbar">
             <button type="button" onClick={measure} disabled={Boolean(timing)}>실제 시간 재기</button>
             <span className="mute" role="status">{timing || (measured ? '내 브라우저에서 잰 시간이라 기계마다 달라요. 너무 오래 걸릴 크기는 바로 앞 크기의 실제 시간으로 어림했어요.' : '')}</span>
