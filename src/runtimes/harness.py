@@ -72,3 +72,24 @@ def run(src, stdin, limit=4000):
     if st['line'] is not None and not err:
         snap((g,), st['line'])
     return json.dumps({'snaps': snaps, 'out': out.getvalue(), 'err': err}, ensure_ascii=False)
+
+def timed(src, stdin):
+    """경주용: 단계 기록 없이 그대로 실행해서 걸린 시간(ms)과 출력을 돌려준다."""
+    import time
+    out = io.StringIO()
+    old = sys.stdin, sys.stdout
+    sys.stdin, sys.stdout = io.StringIO(stdin), out
+    err = None
+    start = time.perf_counter()
+    try:
+        exec(compile(src, '<user>', 'exec'), {'__name__': '__main__'})
+    except BaseException as e:
+        line = None
+        for fr in traceback.extract_tb(e.__traceback__):
+            if fr.filename == '<user>': line = fr.lineno
+        if isinstance(e, SyntaxError): line = e.lineno
+        err = {'msg': f'{type(e).__name__}: {e}', 'line': line}
+    finally:
+        ms = (time.perf_counter() - start) * 1000
+        sys.stdin, sys.stdout = old
+    return json.dumps({'ms': ms, 'out': out.getvalue()[-2000:], 'err': err}, ensure_ascii=False)

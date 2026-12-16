@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { problems } from '../problems.js';
+import { racesFor } from './race/races.js';
 import { toolLabel } from './judgments.js';
 import { STEP0 } from './step0/problems.js';
 import { step0Done } from './step0/progress.js';
@@ -38,9 +39,10 @@ export function ToolCheck({ tool, learned, onLearn }) {
 }
 
 // 웹 실무에서 이미 만나는 곳, 평소 쓰는 기능의 정체, 더 풀어 볼 코테 문제를 한 묶음으로 보여 준다.
-function ToolLinks({ item, onPractice }) {
+function ToolLinks({ item, onPractice, onRace }) {
   const web = TOOL_WEB[item.tool];
   const practice = practiceFor(item);
+  const races = racesFor(item.tool);
   if (!web && !practice.length) return null;
   return (
     <div className="tool-links">
@@ -51,11 +53,16 @@ function ToolLinks({ item, onPractice }) {
           {practice.map(id => <button type="button" key={id} className="small" onClick={() => onPractice(id)}>{titleOf.get(id) ?? id}</button>)}
         </p>
       )}
+      {races.length > 0 && (
+        <p className="tool-practice"><b>list로만 풀면?</b>
+          {races.map(race => <button type="button" key={race.id} className="small" onClick={() => onRace(race.id)}>{race.title} 경주</button>)}
+        </p>
+      )}
     </div>
   );
 }
 
-function ToolCard({ item, learned, onLearn, onTry, onPractice }) {
+function ToolCard({ item, learned, onLearn, onTry, onPractice, onRace }) {
   const done = learned.includes(item.tool);
   const [checking, setChecking] = useState(false);
   return (
@@ -66,7 +73,7 @@ function ToolCard({ item, learned, onLearn, onTry, onPractice }) {
       </div>
       <p>{TOOL_GUIDE[item.tool].plain}</p>
       <p className="mute"><b>이럴 때 꺼내요</b> {TOOL_GUIDE[item.tool].signal}</p>
-      <ToolLinks item={item} onPractice={onPractice} />
+      <ToolLinks item={item} onPractice={onPractice} onRace={onRace} />
       {!done && (
         <>
           <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
@@ -95,7 +102,7 @@ function ResetLearned({ count, onReset }) {
   );
 }
 
-export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset, skipLock = false, onSkipLock, onTry, onPractice, openSignal, step0Solved, onStep0 }) {
+export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset, skipLock = false, onSkipLock, onTry, onPractice, onRace, openSignal, step0Solved, onStep0 }) {
   const dialog = useRef(null);
   const unlocked = isUnlocked(level, learned, skipLock);
   const count = learnedCount(learned);
@@ -121,7 +128,12 @@ export default function BeginnerPath({ level, onLevel, learned, onLearn, onReset
     onPractice(problemId);
   }
 
-  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={tryTool} onPractice={practice} />;
+  function race(raceId) {
+    dialog.current.close();
+    onRace(raceId);
+  }
+
+  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={tryTool} onPractice={practice} onRace={race} />;
 
   return (
     <>

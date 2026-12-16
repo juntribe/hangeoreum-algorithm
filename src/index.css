@@ -291,3 +291,21 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .pc-out ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .pc-out li{opacity:.7}
 .score.pc-bad{color:var(--bad)}.score.pc-ok{color:var(--ok)}
+
+/* list로만 풀면? 경주 */
+.race-dialog{width:min(920px,calc(100% - 24px))}
+.race-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.race-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.race-predict{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+.race-sizes{align-items:center}
+.race-stage{height:min(34vh,300px);min-height:200px}
+.race-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:6px 0 10px}
+.race-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.race-table{width:100%;border-collapse:collapse;font-size:14px}
+.race-table th,.race-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
+.race-table td small{display:block;color:var(--mute)}
+.race-table tr.on{background:var(--hl)}
+.race-why,.race-code{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
+.race-why h4,.race-code h4{margin:0 0 6px}
+.race-code textarea{width:100%;font-family:var(--mono,monospace);font-size:13px}
+.race-ds{margin:0;white-space:pre;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px}
