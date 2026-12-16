@@ -309,3 +309,4 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .race-why h4,.race-code h4{margin:0 0 6px}
 .race-code textarea{width:100%;font-family:var(--mono,monospace);font-size:13px}
 .race-ds{margin:0;white-space:pre;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.web-badge{display:inline-block;font-size:12px;border:1px solid var(--acc2);color:var(--acc2);border-radius:999px;padding:1px 8px;margin-bottom:4px}

@@ -5,14 +5,12 @@ import { JudgmentComparison, JudgmentForm } from './StrategyExercise.jsx';
 import { emptyJudgment } from './thinking.js';
 import GuidedJudgment from './GuidedJudgment.jsx';
 import { UNLOCK_COUNT, drillLocked, learnedCount } from './onboarding.js';
+import { pickDrill } from './webCases.js';
 
 const LIMIT = 60;
 const pool = problems.filter(problem => verifiedProblemIds.includes(problem.id));
+const titleOf = new Map(problems.map(problem => [problem.id, problem.title]));
 
-function pickNext(previousId) {
-  const candidates = pool.filter(problem => problem.id !== previousId);
-  return candidates[Math.floor(Math.random() * candidates.length)];
-}
 
 export default function JudgmentDrill({ onSelect, level, learned = [], skipLock = false, onLocked }) {
   const dialog = useRef(null);
@@ -32,7 +30,7 @@ export default function JudgmentDrill({ onSelect, level, learned = [], skipLock 
   }, [running]);
 
   function start(previousId) {
-    setProblem(pickNext(previousId));
+    setProblem(pickDrill(pool, previousId, score.total));
     setJudgment(emptyJudgment);
     setSubmitted(false);
     setStartedAt(Date.now());
@@ -71,7 +69,7 @@ export default function JudgmentDrill({ onSelect, level, learned = [], skipLock 
         <div className="dialog-heading">
           <div>
             <h2 id="drillTitle">빠른 판단 연습</h2>
-            <p>코드를 쓰지 않고 문제만 보고 꺼낼 도구를 고르는 연습이에요. 이번 연습 {score.total}문제 중 {score.right}문제 타당.</p>
+            <p>코드를 쓰지 않고 문제만 보고 꺼낼 도구를 고르는 연습이에요. 4문제마다 웹 실무 상황이 하나씩 섞여요. 이번 연습 {score.total}문제 중 {score.right}문제 타당.</p>
           </div>
           <div className="directory-actions">
             <label className="tog"><input type="checkbox" checked={timed} onChange={event => { setTimed(event.target.checked); setStartedAt(Date.now()); setNow(Date.now()); }} /> {LIMIT}초 타이머</label>
@@ -81,9 +79,10 @@ export default function JudgmentDrill({ onSelect, level, learned = [], skipLock 
         {problem && (
           <div className="drill-body">
             <section className="drill-problem" aria-labelledby="drillProblemTitle">
+              {problem.web && <span className="web-badge">실무 상황</span>}
               <h3 id="drillProblemTitle">{displayTitle(problem, !submitted)}</h3>
               <p>{displayStatement(problem, !submitted)}</p>
-              <p className="mute"><b>입력</b> {problem.input}</p>
+              <p className="mute"><b>{problem.web ? '규모' : '입력'}</b> {problem.input}</p>
               {timed && !submitted && (
                 <p className={'drill-timer' + (left <= 0 ? ' over' : '')} role="timer" aria-live="off">
                   {left > 0 ? `남은 시간 ${left}초` : '시간이 다 됐어요. 지금 생각대로 제출해 보세요.'}
@@ -96,7 +95,11 @@ export default function JudgmentDrill({ onSelect, level, learned = [], skipLock 
                 <JudgmentComparison problem={problem} judgment={judgment} />
                 <div className="runbar">
                   <button className="go" onClick={() => start(problem.id)}>다음 문제</button>
-                  <button onClick={() => { dialog.current.close(); onSelect(problem.id); }}>이 문제 풀러 가기</button>
+                  {problem.web ? (
+                    <button onClick={() => { dialog.current.close(); onSelect(problem.same); }}>코테에서 같은 모양: {titleOf.get(problem.same)} 풀기</button>
+                  ) : (
+                    <button onClick={() => { dialog.current.close(); onSelect(problem.id); }}>이 문제 풀러 가기</button>
+                  )}
                 </div>
               </>
             ) : level === 'beginner' ? (

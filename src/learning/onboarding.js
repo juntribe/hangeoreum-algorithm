@@ -1,7 +1,8 @@
 // 생초보 입문 경로: 도구를 3D로 먼저 만나고(1), 객관식·예시 문장으로 단순 풀이를 세워 본 뒤(2),
 // 체험 도구를 모두 익히면 도구 고르기와 빠른 판단 연습을 연다(3). 잠금 건너뛰기를 켜면 익힘과 상관없이 연다.
 // 초보 수준은 단계 잠금 + 선택지 3~4개 안내형, 익숙한 수준은 자유 입력형 판단 양식을 쓴다.
-import { JUDGMENTS, toolLabel } from './judgments.js';
+import { JUDGMENTS, judgmentOf, toolLabel } from './judgments.js';
+import { WEB_JUDGMENTS } from './webCases.js';
 
 export const LEVELS = [
   { id: 'beginner', label: '처음이에요', about: '도구 이름을 몰라도 괜찮아요. 3D로 도구를 먼저 만나고, 선택지를 고르며 한 단계씩 판단해요.' },
@@ -30,6 +31,7 @@ export const TOOL_GUIDE = {
   bfs: { plain: '가까운 곳부터 한 겹씩 넓혀 가며 찾아요.', signal: '한 번 이동하는 비용이 모두 같고, 가장 적은 이동 횟수를 물을 때' },
   dfs: { plain: '한 길을 끝까지 가 본 뒤 돌아와 다른 길로 가요.', signal: '이어진 것을 모두 찾거나 트리를 깊이 따라 내려갈 때' },
   dijkstra: { plain: '지금까지 가장 가까운 곳부터 거리를 확정해 나가요.', signal: '이동마다 비용이 다르고(음수 없음), 가장 적은 비용을 물을 때' },
+  'topo-sort': { plain: '먼저 해야 하는 것이 없는 일부터 하나씩 꺼내며, 꺼낼 때마다 뒤 일의 기다림을 하나씩 줄여요.', signal: '"A가 B보다 먼저" 같은 순서 관계가 여러 개 있고, 전체 순서를 정해야 할 때' },
   'union-find': { plain: '같은 그룹끼리 대표 하나를 공유해서 그룹을 빨리 합치고 확인해요.', signal: '그룹이 계속 합쳐지고 "같은 그룹인가?"를 물을 때' },
   mst: { plain: '모든 곳을 가장 적은 비용으로 잇는 선만 골라요.', signal: '모든 지점을 이어야 하고 잇는 비용의 합을 최소로 할 때' },
   dp: { plain: '작은 문제의 답을 표에 적어 두고 큰 문제에서 다시 써요.', signal: '같은 작은 문제를 여러 번 다시 계산하게 될 때' },
@@ -193,10 +195,13 @@ export function toolCheck(tool, attempt = 0) {
 }
 
 // 다른 문제의 같은 칸에서 오답 선택지를 가져온다. 모범 도구가 다른 문제만 골라 헷갈릴 만큼 비슷한 문장을 피한다.
+// 실무 상황 카드는 다른 실무 카드에서, 코테 문제는 다른 코테 문제에서 가져와야 문장 결이 맞는다.
+const poolOf = problemId => (WEB_JUDGMENTS[problemId] ? WEB_JUDGMENTS : JUDGMENTS);
+
 function distractors(problemId, field, count) {
-  const model = JUDGMENTS[problemId];
+  const model = judgmentOf(problemId);
   const correct = [model[field]].flat()[0];
-  return Object.entries(JUDGMENTS)
+  return Object.entries(poolOf(problemId))
     .filter(([id, other]) => id !== problemId && other.tool !== model.tool)
     .map(([id, other]) => ({ id, text: [other[field]].flat()[0] }))
     .filter(item => item.text && item.text !== correct)
@@ -212,7 +217,7 @@ const wrongWhy = {
 };
 
 function textStep(problemId, field, q, hint) {
-  const correct = [JUDGMENTS[problemId][field]].flat()[0];
+  const correct = [judgmentOf(problemId)[field]].flat()[0];
   return {
     field, q, hint,
     opts: shuffled([
@@ -225,7 +230,7 @@ function textStep(problemId, field, q, hint) {
 // 확인된 모범 판단이 있는 문제만 안내형 단계를 만들 수 있다. 없으면 null.
 // withTool이 false면 단순 풀이까지만(입문 경로 2단계) 만든다.
 export function guidedSteps(problem, { withTool = true } = {}) {
-  const model = JUDGMENTS[problem.id];
+  const model = judgmentOf(problem.id);
   if (!model) return null;
   const steps = [
     textStep(problem.id, 'conditions', '이 문제에서 풀이를 바꾸는 조건은 무엇일까요?',
@@ -261,7 +266,7 @@ export function guidedSteps(problem, { withTool = true } = {}) {
 
 // 근거 칸에 넣어 볼 수 있는 예시 문장. 모범 근거의 첫 문장만 보여 주고 나머지는 직접 쓰게 한다.
 export function reasonExample(problem) {
-  const reason = JUDGMENTS[problem.id]?.reason ?? '';
+  const reason = judgmentOf(problem.id)?.reason ?? '';
   const first = reason.split(/(?<=\.)\s/)[0];
   return first || reason;
 }

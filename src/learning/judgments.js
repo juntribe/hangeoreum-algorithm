@@ -2,6 +2,8 @@
 // JUDGMENTS에 있는 문제만 근거를 확인한 모범 판단으로 자동 피드백한다.
 // 나머지 문제는 기존 풀이 데이터(think.goal, keys, tags, complexity)로 모범 판단을 보여 주기만 한다.
 
+import { WEB_JUDGMENTS } from './webCases.js';
+
 export const TOOLS = [
   { id: 'implement', label: '그대로 구현·시뮬레이션' },
   { id: 'math', label: '수학 공식' },
@@ -24,6 +26,7 @@ export const TOOLS = [
   { id: 'dijkstra', label: '다익스트라' },
   { id: 'union-find', label: '유니온 파인드' },
   { id: 'mst', label: '최소 신장 트리' },
+  { id: 'topo-sort', label: '위상 정렬' },
   { id: 'dp', label: 'DP' },
 ];
 
@@ -37,6 +40,17 @@ export const BLIND_TITLES = {
 };
 
 export const JUDGMENTS = {
+  'build-order': {
+    conditions: ['A가 B보다 먼저라는 관계가 여러 개 있다', '먼저 할 수 있는 것이 여럿이면 번호가 작은 것부터', '관계가 고리를 이루면 순서를 만들 수 없다'],
+    naive: '아직 안 한 작업을 모두 훑어 지금 할 수 있는 것 중 가장 작은 번호를 고르고, 하나 할 때마다 다시 훑는다.',
+    cost: '한 번 고르는 데 O(N + M), N번 반복해서 O(N · (N + M)).',
+    tool: 'topo-sort',
+    reason: '작업마다 남은 선행 개수를 세어 두고, 0이 된 작업을 최소 힙에 넣어 작은 번호부터 꺼낸다. 꺼낼 때마다 뒤 작업의 개수를 줄이면 O((N + M) log N). 끝까지 못 꺼낸 작업이 있으면 고리다.',
+    rejected: [
+      { tool: 'sort', why: '번호로 정렬해도 "A가 B보다 먼저" 관계는 반영되지 않아요.' },
+      { tool: 'bfs', why: '출발점 하나에서 가까운 순서로 퍼지는 탐색이라, 선행 작업을 모두 마쳤는지는 따로 세야 해요. 그렇게 세면 그게 위상 정렬이에요.' },
+    ],
+  },
   'sum-race': {
     blindStatement: '1부터 N까지의 합을 출력하라.',
     conditions: ['N이 최대 10억이다', '1초에 약 1억 번 연산할 수 있다'],
@@ -404,9 +418,12 @@ export function displayStatement(problem, masked) {
   return masked ? JUDGMENTS[problem.id]?.blindStatement ?? problem.statement : problem.statement;
 }
 
+// 코테 문제의 모범 판단, 없으면 실무 상황 카드의 모범 판단.
+export const judgmentOf = id => JUDGMENTS[id] ?? WEB_JUDGMENTS[id];
+
 // 같은 순서(조건 → 단순 풀이 → 반복 비용 → 도구와 근거 → 버린 후보)로 모범 판단을 돌려준다.
 export function modelJudgment(problem) {
-  const verified = JUDGMENTS[problem.id];
+  const verified = judgmentOf(problem.id);
   if (verified) {
     return {
       verified: true,
@@ -436,7 +453,7 @@ export function modelJudgment(problem) {
 
 // 고른 도구를 모범 판단과 비교한다. 확인된 문제만 판정한다.
 export function judgeTool(problem, toolId) {
-  const model = JUDGMENTS[problem.id];
+  const model = judgmentOf(problem.id);
   if (!model) return { kind: 'unverified' };
   if (!toolId) return { kind: 'none' };
   if (toolId === model.tool) return { kind: 'model' };
