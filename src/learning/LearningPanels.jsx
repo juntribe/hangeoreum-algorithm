@@ -76,10 +76,10 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span></div>
         {starter && (
           <section className="tk tool-try" aria-labelledby="toolTryTitle">
-            <h3 id="toolTryTitle">입문 경로 · {toolLabel(starter.tool)} 체험</h3>
+            <h3 id="toolTryTitle">도구 도감 · {toolLabel(starter.tool)} 체험</h3>
             <p>{TOOL_GUIDE[starter.tool].plain} {starter.watch} 예측 퀴즈에 답하며 끝까지 본 뒤 확인 문제를 풀어 보세요.</p>
             <ToolCheck key={starter.tool} tool={starter.tool} learned={learned} onLearn={onLearn} />
-            <div className="runbar"><button type="button" onClick={onOpenPath}>입문 경로로 돌아가기</button></div>
+            <div className="runbar"><a className="pn-link" href={'#/learn/tools/' + starter.tool}>← 도구 도감: {toolLabel(starter.tool)}</a></div>
           </section>
         )}
       </div>

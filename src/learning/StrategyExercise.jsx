@@ -146,7 +146,7 @@ function BeginnerJudgment({ problem, learned, skipLock, onSubmit, onOpenPath, cl
     return (
       <>
         <p>이 문제는 아직 안내형 판단이 준비되지 않았어요. 객관식 접근 점검과 힌트로 시작해 보세요.</p>
-        <div className="runbar">{clue || null}<button type="button" onClick={onOpenPath}>입문 경로 열기</button></div>
+        <div className="runbar">{clue || null}<button type="button" onClick={onOpenPath}>도구 도감 열기</button></div>
       </>
     );
   }
@@ -156,7 +156,7 @@ function BeginnerJudgment({ problem, learned, skipLock, onSubmit, onOpenPath, cl
         ? '한 단계씩 골라 가며 판단해요. 맞혀야 다음 단계가 열리고, 막히면 힌트를 열어 보세요.'
         : '먼저 단순 풀이를 세워요. 도구 이름은 몰라도 괜찮아요. 고른 문장은 예시라서 내 말로 고쳐 써도 돼요.'}</p>
       <GuidedJudgment key={unlocked ? 'full' : 'naive'} problem={problem} idPrefix="guided-" withTool={unlocked}
-        lockedTool={<>도구 고르기는 체험 도구 {UNLOCK_COUNT}개를 모두 익히면 열려요. (지금 {learnedCount(learned)}/{UNLOCK_COUNT}) 입문 경로에서 잠금을 건너뛸 수도 있어요. <button type="button" className="small" onClick={onOpenPath}>입문 경로 열기</button></>}
+        lockedTool={<>도구 고르기는 체험 도구 {UNLOCK_COUNT}개를 모두 익히면 열려요. (지금 {learnedCount(learned)}/{UNLOCK_COUNT}) 위쪽 '내 수준' 메뉴에서 잠금을 건너뛸 수도 있어요. <button type="button" className="small" onClick={onOpenPath}>도구 도감 열기</button></>}
         onSubmit={onSubmit} submitLabel={unlocked ? '판단 제출하고 비교하기' : '단순 풀이 제출하고 비교하기'} extra={clue} />
     </>
   );
