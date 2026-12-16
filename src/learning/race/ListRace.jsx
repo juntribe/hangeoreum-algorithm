@@ -48,13 +48,11 @@ function Predict({ race, answer, onAnswer }) {
   );
 }
 
-export default function ListRace({ request }) {
-  const dialog = useRef(null);
+export default function ListRace({ initial, onChoose }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const runner = useRef(null);
-  const [open, setOpen] = useState(false);
-  const [raceId, setRaceId] = useState(RACES[0].id);
+  const [raceId, setRaceId] = useState(() => (raceById(initial) ? initial : RACES[0].id));
   const [answers, setAnswers] = useState({});
   const [size, setSize] = useState(null);
   const [frame, setFrame] = useState(0);
@@ -62,20 +60,15 @@ export default function ListRace({ request }) {
   const [timing, setTiming] = useState('');
   const [mine, setMine] = useState({});
   const [mineResult, setMineResult] = useState(null);
-  const [scene, sceneState] = useScene(host, canvas, open);
+  const [scene, sceneState] = useScene(host, canvas, true);
 
   const race = raceById(raceId);
   const answer = answers[raceId] ?? null;
   const counts = size === null ? null : race.run(size);
   const code = mine[raceId] ?? race.listCode;
 
-  function show(id) {
-    if (id && raceById(id)) choose(id);
-    if (!dialog.current.open) dialog.current.showModal();
-    setOpen(true);
-  }
-
-  useEffect(() => { if (request?.seq) show(request.id); }, [request]); // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
+  // 주소(#/learn/race/<id>)가 바뀌면 그 경주로 바꾼다.
+  useEffect(() => { if (initial && initial !== raceId && raceById(initial)) choose(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
 
   // 막대 애니메이션: 프레임을 하나씩 올린다.
   useEffect(() => {
@@ -97,12 +90,6 @@ export default function ListRace({ request }) {
     setSize(null);
     setFrame(0);
     setMineResult(null);
-    setTiming('');
-  }
-
-  function close() {
-    runner.current?.cancel();
-    runner.current = null;
     setTiming('');
   }
 
@@ -167,20 +154,17 @@ export default function ListRace({ request }) {
 
   const measured = times[raceId];
   return (
-    <>
-      <button onClick={() => show()}>list로 풀면?</button>
-      <dialog className="lesson-dialog race-dialog" ref={dialog} aria-labelledby="raceTitle" onClose={close}>
+    <section className="lesson-dialog lesson-page race-dialog" aria-labelledby="raceTitle">
         <div className="dialog-heading">
           <div>
             <h2 id="raceTitle">list로만 풀면? 경주</h2>
             <p>같은 일을 list 풀이와 자료구조 풀이로 나란히 돌려요. 입력이 커질수록 걸음 수가 얼마나 벌어지는지 봐요.</p>
           </div>
-          <form method="dialog"><button aria-label="경주 닫기">닫기</button></form>
         </div>
         <div className="race-tabs" role="group" aria-label="경주 고르기">
           {RACES.map(item => (
             <button type="button" key={item.id} className={item.id === raceId ? 'on' : undefined} aria-pressed={item.id === raceId}
-              onClick={() => choose(item.id)}>{item.title}</button>
+              onClick={() => (onChoose ? onChoose(item.id) : choose(item.id))}>{item.title}</button>
           ))}
         </div>
         <p><b>상황</b> {race.situation}</p>
@@ -258,7 +242,6 @@ export default function ListRace({ request }) {
             </div>
           </div>
         </div>
-      </dialog>
-    </>
+    </section>
   );
 }

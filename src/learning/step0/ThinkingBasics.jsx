@@ -110,25 +110,15 @@ function Step0Problem({ problem, solved, onSolved, onNext, nextLabel, sceneReady
   );
 }
 
-export default function ThinkingBasics({ level, solved, onSolved, openSignal, onFinish, onTry }) {
-  const dialog = useRef(null);
+export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTry }) {
   const host = useRef(null);
   const canvas = useRef(null);
-  const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(() => nextProblemIndex(solved, level));
-  const [scene, sceneState] = useScene(host, canvas, open);
+  const [scene, sceneState] = useScene(host, canvas, true);
   const problem = STEP0[index];
   const chapter = CHAPTERS.find(item => item.id === problem.chapter);
   const lastOfChapter = STEP0[index + 1]?.chapter !== problem.chapter;
   const latest = useRef(null);
-
-  function show() {
-    setIndex(nextProblemIndex(solved, level));
-    dialog.current.showModal();
-    setOpen(true);
-  }
-
-  useEffect(() => { if (openSignal > 0 && !dialog.current.open) show(); }, [openSignal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 장면이 늦게 준비되어도 마지막으로 보여 달라고 한 프레임을 그린다.
   const showFrame = useCallback(frame => {
@@ -137,30 +127,20 @@ export default function ThinkingBasics({ level, solved, onSolved, openSignal, on
   }, [scene]);
   useEffect(() => { if (sceneState && latest.current) scene.current?.set(latest.current.items, latest.current.meta); }, [sceneState, scene]);
 
-  function bridge(problemId) {
-    dialog.current.close();
-    onTry(problemId);
-  }
-
-  function finish() {
-    dialog.current.close();
-    onFinish();
-  }
+  const bridge = onTry;
+  const finish = onFinish;
 
   const next = index < STEP0.length - 1
     ? { onNext: () => setIndex(index + 1), nextLabel: lastOfChapter ? `${chapter.title} 끝! 다음으로 ▶` : '다음 문제 ▶' }
     : { onNext: finish, nextLabel: '도구를 3D로 체험하러 가기 ▶' };
 
   return (
-    <>
-      <button type="button" onClick={show}>생각 기초</button>
-      <dialog className="lesson-dialog s0-dialog" ref={dialog} aria-labelledby="s0Title" onClose={() => setOpen(false)}>
+    <section className="lesson-dialog lesson-page s0-dialog" aria-labelledby="s0Title">
         <div className="dialog-heading">
           <div>
             <h2 id="s0Title">0단계 생각 기초</h2>
             <p>코드 없이 순서와 값을 말로 생각해 봐요. 답을 확인하면 비트가 내 답 그대로 움직이고, 맞히면 다음 문제가 열려요.</p>
           </div>
-          <form method="dialog"><button aria-label="생각 기초 닫기">닫기</button></form>
         </div>
         <div className="s0-layout">
           <nav className="s0-list" aria-label="생각 기초 문제 목록">
@@ -194,7 +174,6 @@ export default function ThinkingBasics({ level, solved, onSolved, openSignal, on
             )}
           </div>
         </div>
-      </dialog>
-    </>
+    </section>
   );
 }
