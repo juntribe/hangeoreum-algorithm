@@ -268,3 +268,20 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .s0-line li.wrong{border-color:var(--bad);background:var(--badbg)}
 .s0-picks .s0-ctrl{margin-bottom:10px}
 .s0-bridge{font-size:14px}
+/* 수도코드: 직접 적어 보기 / 카드로 정리하기 */
+.pmode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
+.pmode button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#22313f;color:inherit;cursor:pointer;font-weight:600}
+.pmode button small{font-weight:400;opacity:.75}
+.pmode button.on{border-color:#0078ff;background:#173450;box-shadow:inset 0 0 0 1px #0078ff}
+.pc-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.pc-list li,.pc-out li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#22313f}
+.pc-list li{cursor:grab}
+.pc-list li.dragging{opacity:.5}
+.pc-list li.fixed{cursor:default;border-style:dashed;opacity:.9}
+.pc-list li.wrong,.pc-out li.wrong{border-color:var(--bad);background:var(--badbg)}
+.pc-text{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:.92em;white-space:pre-wrap}
+.pc-bar{color:#5b7a96}
+.pc-out{margin:0 0 10px}.pc-out h4{margin:0 0 6px;font-size:.9em;opacity:.8}
+.pc-out ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pc-out li{opacity:.7}
+.score.pc-bad{color:var(--bad)}.score.pc-ok{color:var(--ok)}

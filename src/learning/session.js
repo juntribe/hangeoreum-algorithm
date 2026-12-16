@@ -1,4 +1,5 @@
 import { colors as C, javaSolutions as JSOL, pythonSolutions as PSOL } from '../problems.js';
+import { modelPseudo } from './pseudoCards.js';
 import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { problemCases } from './cases.js';
@@ -577,7 +578,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     if (pseudoLines() < PSEUDO_MIN) { gatePseudo(); $('pseudo').focus(); return; }
     const t = prob.think || {};
     $('pMine').textContent = mine;
-    $('pModel').textContent = t.pseudo || '이 문제의 모범 수도코드는 준비 중이에요. 아래 핵심 생각으로 점검해 보세요.';
+    $('pModel').textContent = modelPseudo(prob) || '이 문제의 모범 수도코드는 준비 중이에요. 아래 핵심 생각으로 점검해 보세요.';
     const keys = t.keys && t.keys.length ? t.keys : hintsOf();
     $('pKeys').innerHTML = keys.map((k, i) => `<li><label><input type="checkbox" data-k="${i}"> <span>${esc(k)}</span></label></li>`).join('');
     $('pseudoCmp').hidden = false; $('pseudoMsg').textContent = '아래에 나란히 비교해 뒀어요.';
