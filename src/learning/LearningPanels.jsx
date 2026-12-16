@@ -2,6 +2,7 @@ import StrategyExercise, { StrategyReview } from './StrategyExercise.jsx';
 import { ToolCheck } from './BeginnerPath.jsx';
 import { TOOL_GUIDE, starterFor } from './onboarding.js';
 import { toolLabel } from './judgments.js';
+import PseudoStep from './PseudoCards.jsx';
 
 const tabs = [
   {mode: "think", id: "tabThink", label: "① 풀이 생각하기"},
@@ -30,7 +31,7 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
           <li className="tk" id="tk2" hidden={beforeReview}><h3><span className="n">4</span>3D에서 손으로 풀어 보기</h3><p id="tkHand"></p>
             <div className="runbar"><button className="go" id="handGo">손으로 풀기 시작 ▶</button><span id="handScore"></span></div></li>
           <li className="tk" id="tkP" hidden={beforeReview}><h3><span className="n">5</span>수도코드로 적어 보기</h3>
-            <p>손으로 푼 순서를 말로 적어 보세요. 문법은 신경 쓰지 말고, 한 줄에 한 동작씩 적으면 돼요.</p>
+            <PseudoStep problem={problem} level={level}>
             <textarea className="mine pseudo" id="pseudo" spellCheck={false} aria-label="내 수도코드" placeholder="예)&#10;입력에서 N을 읽는다&#10;N번 반복하면서&#10;    ...&#10;답을 출력한다"></textarea>
             <p className="pgate" id="pseudoGate"></p>
             <div className="runbar"><button className="go" id="pseudoCheck">모범 수도코드와 비교하기</button><span className="score" id="pseudoMsg" aria-live="polite"></span></div>
@@ -38,7 +39,8 @@ export default function LearningPanels({mode, onMode, problem, approach, onRevie
               <div className="pcmp"><div><h4>내 수도코드</h4><pre id="pMine"></pre></div><div><h4>모범 수도코드 (하나의 예)</h4><pre id="pModel"></pre></div></div>
               <p style={{marginTop:10}}>핵심 생각이 내 수도코드에 들어 있나요? 들어 있으면 체크하세요. 빠진 것은 고쳐 쓴 뒤 다시 비교해 봐요.</p>
               <ul className="keys" id="pKeys"></ul>
-            </div></li>
+            </div>
+            </PseudoStep></li>
           <li className="tk" id="tk4" hidden={beforeReview}><h3><span className="n">6</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">코드 쓰러 가기 →</button></li>
         </ol>
       </div>
