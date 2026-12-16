@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { emptyJudgment, readJudgment, readThinkingNote, summarizeJudgment, writeThinkingNote } from './thinking.js';
 import { TOOLS, judgeTool, modelJudgment, toolLabel, verdictText } from './judgments.js';
 import GuidedJudgment from './GuidedJudgment.jsx';
-import { UNLOCK_COUNT, guidedSteps, isUnlocked } from './onboarding.js';
+import { UNLOCK_COUNT, guidedSteps, isUnlocked, learnedCount } from './onboarding.js';
 
 function ToolSelect({ id, value, onChange, label, optional }) {
   return (
@@ -96,7 +96,7 @@ export function JudgmentComparison({ problem, judgment, compact }) {
   );
 }
 
-export default function StrategyExercise({ problem, approach, onReview, level, learned = [], onOpenPath }) {
+export default function StrategyExercise({ problem, approach, onReview, level, learned = [], skipLock = false, onOpenPath }) {
   const [judgment, setJudgment] = useState(() => readJudgment(problem.id) ?? emptyJudgment);
   const [editing, setEditing] = useState(approach === undefined);
   const [status, setStatus] = useState('');
@@ -116,7 +116,7 @@ export default function StrategyExercise({ problem, approach, onReview, level, l
       <h3><span className="n">1</span>풀이 판단 먼저 세우기</h3>
       {editing ? (
         level === 'beginner' ? (
-          <BeginnerJudgment problem={problem} learned={learned} onSubmit={submit} onOpenPath={onOpenPath}
+          <BeginnerJudgment problem={problem} learned={learned} skipLock={skipLock} onSubmit={submit} onOpenPath={onOpenPath}
             clue={approach === undefined && <button type="button" onClick={() => onReview('')}>먼저 풀이 단서 보기</button>} />
         ) : (
         <>
@@ -140,8 +140,8 @@ export default function StrategyExercise({ problem, approach, onReview, level, l
 }
 
 // 초보 수준: 도구를 충분히 익히기 전에는 단순 풀이까지만, 익힌 뒤에는 도구 고르기까지 안내형으로 판단한다.
-function BeginnerJudgment({ problem, learned, onSubmit, onOpenPath, clue }) {
-  const unlocked = isUnlocked('beginner', learned);
+function BeginnerJudgment({ problem, learned, skipLock, onSubmit, onOpenPath, clue }) {
+  const unlocked = isUnlocked('beginner', learned, skipLock);
   if (!guidedSteps(problem)) {
     return (
       <>
@@ -156,7 +156,7 @@ function BeginnerJudgment({ problem, learned, onSubmit, onOpenPath, clue }) {
         ? '한 단계씩 골라 가며 판단해요. 맞혀야 다음 단계가 열리고, 막히면 힌트를 열어 보세요.'
         : '먼저 단순 풀이를 세워요. 도구 이름은 몰라도 괜찮아요. 고른 문장은 예시라서 내 말로 고쳐 써도 돼요.'}</p>
       <GuidedJudgment key={unlocked ? 'full' : 'naive'} problem={problem} idPrefix="guided-" withTool={unlocked}
-        lockedTool={<>도구 고르기는 도구 {UNLOCK_COUNT}개를 익히면 열려요. (지금 {learned.length}/{UNLOCK_COUNT}) <button type="button" className="small" onClick={onOpenPath}>입문 경로 열기</button></>}
+        lockedTool={<>도구 고르기는 체험 도구 {UNLOCK_COUNT}개를 모두 익히면 열려요. (지금 {learnedCount(learned)}/{UNLOCK_COUNT}) 입문 경로에서 잠금을 건너뛸 수도 있어요. <button type="button" className="small" onClick={onOpenPath}>입문 경로 열기</button></>}
         onSubmit={onSubmit} submitLabel={unlocked ? '판단 제출하고 비교하기' : '단순 풀이 제출하고 비교하기'} extra={clue} />
     </>
   );

@@ -1,5 +1,5 @@
 // 생초보 입문 경로: 도구를 3D로 먼저 만나고(1), 객관식·예시 문장으로 단순 풀이를 세워 본 뒤(2),
-// 도구 몇 개를 익히면 판단 양식과 빠른 판단 연습을 연다(3).
+// 체험 도구를 모두 익히면 도구 고르기와 빠른 판단 연습을 연다(3). 잠금 건너뛰기를 켜면 익힘과 상관없이 연다.
 // 초보 수준은 단계 잠금 + 선택지 3~4개 안내형, 익숙한 수준은 자유 입력형 판단 양식을 쓴다.
 import { JUDGMENTS, toolLabel } from './judgments.js';
 
@@ -8,8 +8,6 @@ export const LEVELS = [
   { id: 'familiar', label: '익숙해요', about: '판단 양식을 처음부터 자유롭게 써요. 빠른 판단 연습도 바로 열려요.' },
 ];
 
-// 도구를 이만큼 체험하면 초보 수준에서도 도구 고르기와 빠른 판단 연습이 열린다.
-export const UNLOCK_COUNT = 3;
 
 // 이름을 몰라도 고를 수 있도록 모든 도구에 쉬운 설명(plain)과 꺼낼 신호(signal)를 붙인다.
 export const TOOL_GUIDE = {
@@ -55,12 +53,19 @@ export function withJosa(word, batchim, plain) {
   return word + (code >= 0 && code < 11172 && code % 28 !== 0 ? batchim : plain);
 }
 
+// 체험 도구를 모두 익혀야 초보 수준에서도 도구 고르기와 빠른 판단 연습이 열린다.
+export const UNLOCK_COUNT = STARTER_TOOLS.length;
+
 export const starterFor = problemId => STARTER_TOOLS.find(item => item.problemId === problemId) ?? null;
 
-export const isUnlocked = (level, learned) => level === 'familiar' || learned.length >= UNLOCK_COUNT;
+// 익힌 체험 도구 수. 목록에 없는 도구는 세지 않는다.
+export const learnedCount = learned => STARTER_TOOLS.filter(item => learned.includes(item.tool)).length;
 
-// 빠른 판단 연습: 익숙해요만 바로 열린다. 처음이에요이거나 아직 수준을 고르지 않았으면 도구를 충분히 익혀야 열린다.
-export const drillLocked = (level, learned) => level !== 'familiar' && !isUnlocked(level, learned);
+// skip(잠금 건너뛰기)은 익힘 기록을 바꾸지 않고 잠금 판정에서만 익힘 조건을 무시한다.
+export const isUnlocked = (level, learned, skip = false) => level === 'familiar' || skip || learnedCount(learned) >= UNLOCK_COUNT;
+
+// 빠른 판단 연습: 익숙해요만 바로 열린다. 처음이에요이거나 아직 수준을 고르지 않았으면 도구를 모두 익히거나 잠금 건너뛰기를 켜야 열린다.
+export const drillLocked = (level, learned, skip = false) => level !== 'familiar' && !isUnlocked(level, learned, skip);
 
 function readJSON(key, fallback) {
   try {
@@ -88,6 +93,10 @@ export function readLearnedTools() {
 }
 
 export const writeLearnedTools = tools => writeJSON('hg-tools-learned', tools);
+
+// 잠금 건너뛰기 설정. 켜도 익힘 기록(hg-tools-learned)은 그대로 둔다.
+export const readSkipLock = () => readJSON('hg-skip-lock', false) === true;
+export const writeSkipLock = skip => writeJSON('hg-skip-lock', Boolean(skip));
 
 // 문자열로 정해지는 섞기: 같은 문제는 늘 같은 순서라 다시 와도 헷갈리지 않는다.
 function hashOf(text) {
