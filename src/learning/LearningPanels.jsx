@@ -1,6 +1,6 @@
 import StrategyExercise, { StrategyReview } from './StrategyExercise.jsx';
 import { ToolCheck } from './BeginnerPath.jsx';
-import { TOOL_GUIDE, starterFor } from './onboarding.js';
+import { TOOL_GUIDE, guidedSteps, starterFor } from './onboarding.js';
 import { toolLabel } from './judgments.js';
 import PseudoStep from './PseudoCards.jsx';
 import ThinkStep from './ThinkStep.jsx';
@@ -16,6 +16,11 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
   const problemId = problem.id;
   const starter = level === 'beginner' ? starterFor(problemId) : null;
   const beforeReview = approach === undefined;
+  // 접근 점검(객관식)은 판단 세우기와 같은 질문을 다시 묻는다. 처음이에요는 안내형 판단에 이미 객관식이 있으니 숨기고
+  // (안내형이 없는 문제만 보임), 익숙해요는 접어 둔 '빠른 확인'으로 둔다.
+  const skipCheck = level === 'beginner' && Boolean(guidedSteps(problem));
+  const quickCheck = level !== 'beginner';
+  const num = n => (skipCheck ? n - 1 : n);
   return (
     <section className="right" aria-label="코드 작성">
       <div className="tabs steps" role="tablist" aria-label="풀이 단계">
@@ -31,18 +36,19 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
         <ol className="think">
           <StrategyExercise key={problemId + '-' + level} problem={problem} approach={approach} onReview={onReview}
             level={level} learned={learned} skipLock={skipLock} onOpenPath={onOpenPath} />
-          <ThinkStep id="tk1" n={2} title="접근 점검하기" hidden={beforeReview} open={!beforeReview} openKey={problemId + ':' + beforeReview}>
+          <ThinkStep id="tk1" n={2} title={quickCheck ? '빠른 확인: 핵심 결정 맞히기 (선택)' : '접근 점검하기'} hidden={beforeReview || skipCheck}
+            open={!beforeReview && !skipCheck && !quickCheck} openKey={problemId + ':' + beforeReview}>
             <p className="goal" id="tkGoal"></p><div id="tkAsk"></div>
           </ThinkStep>
-          <ThinkStep id="tk3" n={3} title="막히면 힌트를 하나씩" hidden={beforeReview}>
+          <ThinkStep id="tk3" n={num(3)} title="막히면 힌트를 하나씩" hidden={beforeReview}>
             <ol className="hints" id="tkHints"></ol><button id="hintMore"></button>
             {problem.hint && <details className="hint"><summary>한 줄 요약 힌트 보기</summary><p>{problem.hint}</p></details>}
           </ThinkStep>
-          <ThinkStep id="tk2" n={4} title="3D에서 손으로 풀어 보기" hidden={beforeReview}>
+          <ThinkStep id="tk2" n={num(4)} title="3D에서 손으로 풀어 보기" hidden={beforeReview}>
             <p id="tkHand"></p>
             <div className="runbar"><button className="go" id="handGo">손으로 풀기 시작 ▶</button><span id="handScore"></span></div>
           </ThinkStep>
-          <ThinkStep id="tkP" n={5} title="수도코드로 적어 보기" hidden={beforeReview}>
+          <ThinkStep id="tkP" n={num(5)} title="수도코드로 적어 보기" hidden={beforeReview}>
             <PseudoStep problem={problem} level={level}>
             <textarea className="mine pseudo" id="pseudo" spellCheck={false} aria-label="내 수도코드" placeholder="예)&#10;입력에서 N을 읽는다&#10;N번 반복하면서&#10;    ...&#10;답을 출력한다"></textarea>
             <p className="pgate" id="pseudoGate"></p>
@@ -54,7 +60,7 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
             </div>
             </PseudoStep>
           </ThinkStep>
-          <li className="tk tk-go" id="tk4" hidden={beforeReview}><h3><span className="n">6</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">② 코드 쓰러 가기 →</button></li>
+          <li className="tk tk-go" id="tk4" hidden={beforeReview}><h3><span className="n">{num(6)}</span>코드로 옮기기</h3><p>시작 코드는 빈 뼈대만 있어요. 입력 읽기부터 출력까지 직접 써 보세요. 위에 쓴 수도코드는 주석으로 옮겨 드려요.</p><button className="go" id="toCode">② 코드 쓰러 가기 →</button></li>
         </ol>
       </div>
       <div id="codePane" role="tabpanel" aria-labelledby="tabCode" hidden={mode !== "code"}>
