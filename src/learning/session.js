@@ -1,5 +1,6 @@
 import { colors as C, javaSolutions as JSOL, pythonSolutions as PSOL } from '../problems.js';
 import { modelPseudo } from './pseudoCards.js';
+import { autoFocus, cleanFocus } from '../visualization/focus.js';
 import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { problemCases } from './cases.js';
@@ -448,10 +449,11 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   }
   function metaOf(s){
     const m = s.meta ? {...s.meta} : (() => {
-      const hot = (s.items || []).filter(i => !i.tag && i.color && i.color !== C.base && i.color !== C.done);
-      const focus = hot.length ? hot.reduce((a, i) => a + i.x, 0) / hot.length : null;
+      const {focus, hot} = autoFocus(s.items, C);
       return {focus, act: hot.some(i => i.color === C.swap) ? 'swap' : hot.length ? 'read' : s.out && (cur === 0 || steps[cur-1].out !== s.out) ? 'print' : 'idle'};
     })();
+    m.focus = cleanFocus(m.focus);
+    m.aside = true; // 문제 풀이: 로봇이 설명 대상을 가리지 않는 자리에 선다
     if (s.err) m.act = 'err';
     m.celebrate = cur === steps.length - 1 && (s.celebrate || (mode !== 'code' && s.done));
     return m;

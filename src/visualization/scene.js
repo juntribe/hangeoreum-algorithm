@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createEnvironment, createRobot, createStage, createStageTip, faceTex, lin } from './stage3d.js';
+import { cleanFocus, faceAngle, guideSpot } from './focus.js';
 
 /* ---------- three.js 장면: 떠 있는 섬과 도우미 로봇 ---------- */
 export function createScene(host, canvas){
@@ -181,26 +182,30 @@ export function createScene(host, canvas){
       if (!t) { t = mesh(tileGeo, tileMat(0xfff7e6), false); t.position.set(s.x, .08, 0); world.add(t); tiles.set(k, t); }
       t.material = tileMat(s.c === BASE ? 0xfff7e6 : s.c === '#00a862' ? 0xbff0cf : s.c === '#2f6fed' ? 0xcfe0ff : s.c === '#f08a24' ? 0xffdcb8 : 0xfff7e6);
     }
-    islandW = Math.max(8, 2 * Math.max(Math.abs(minX), Math.abs(maxX)) + 4.5);
-    islandD = Math.max(7.2, 2 * Math.max(Math.abs(minZ), Math.abs(maxZ)) + 4.2);
+    /* 로봇은 배열이나 그래프 앞을 가리지 않도록 옆에서 안내한다. */
+    const act = meta.act || 'idle';
+    const focus = cleanFocus(meta.focus);
+    const spot = meta.aside ? guideSpot(focus, items) : null;
+    if (spot) {
+      B.tx = spot.x; B.tz = spot.z; B.look = spot.look;
+    } else if (focus && typeof focus === 'object') {
+      B.tx = focus.x; B.tz = focus.z; B.look = focus;
+    } else {
+      B.tx = focus != null ? focus : Math.min(maxX + 1.65, Math.max(8, 2 * Math.max(Math.abs(minX), Math.abs(maxX)) + 4.5) / 2 - 1);
+      B.tz = Math.min(maxZ + (focus != null ? 2.6 : 1.65), Math.max(7.2, 2 * Math.max(Math.abs(minZ), Math.abs(maxZ)) + 4.2) / 2 - .8);
+      B.look = focus != null ? focus : null;
+    }
+    /* 섬은 물체와 로봇이 모두 올라가도록 넓힌다 */
+    islandW = Math.max(8, 2 * Math.max(Math.abs(minX), Math.abs(maxX)) + 4.5, 2 * Math.abs(B.tx) + 2.4);
+    islandD = Math.max(7.2, 2 * Math.max(Math.abs(minZ), Math.abs(maxZ)) + 4.2, 2 * Math.abs(B.tz) + 2.4);
     environment.fit(islandW, islandD);
     const shadowSize = Math.max(islandW, islandD) / 2 + 3;
     Object.assign(sun.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: 100 });
     sun.shadow.camera.updateProjectionMatrix();
 
-    /* 로봇은 배열이나 그래프 앞을 가리지 않도록 옆에서 안내한다. */
-    const act = meta.act || 'idle';
-    const focus = typeof meta.focus === 'number' ? { x: meta.focus, z: 0 } : meta.focus;
-    if (focus && typeof meta.focus === 'object') {
-      B.tx = focus.x; B.tz = focus.z; B.look = focus;
-    } else {
-      B.tx = focus ? focus.x : Math.min(maxX + 1.65, islandW / 2 - 1);
-      B.tz = Math.min(maxZ + (focus ? 2.6 : 1.65), islandD / 2 - .8);
-      B.look = focus ? focus.x : null;
-    }
     bounds = { minX: Math.min(minX, B.tx - .7), maxX: Math.max(maxX, B.tx + .7),
-      minZ, maxZ: Math.max(maxZ, B.tz + .65), maxY: Math.max(topY, 2.85) };
-    cameraFocus = focus;
+      minZ: Math.min(minZ, B.tz - .65), maxZ: Math.max(maxZ, B.tz + .65), maxY: Math.max(topY, 2.85) };
+    cameraFocus = spot ? spot.look : typeof focus === 'number' ? { x: focus, z: 0 } : focus;
     if (!cameraMoved) aim();
     B.act = act; B.actT = 0;
     if (act === 'swap' || act === 'print') B.vy = reduce ? 0 : 3.2;
@@ -433,7 +438,12 @@ export function createScene(host, canvas){
         o.node.position.y += s.y / 2;
         o.node.material.color.lerp(o.tc, .18);
         o.node.material.emissive.copy(o.node.material.color).multiplyScalar(o.glow * (.7 + .3 * Math.sin(time * 6)) + (o.pk ? .28 + .22 * Math.sin(time * 7) : 0) + (o === hovered ? .22 : 0));
-        if (o.face) o.face.visible = s.y >= .85 && cam.position.z > o.node.position.z + 1;
+        if (o.face) {
+          /* 숫자 판은 막대의 자식이라 막대 높이(s.y)만큼 같이 늘어난다. 세로 배율을 되돌려 글자 비율(3:2)을 지킨다. */
+          const faceH = Math.min(.54, s.y * .82);
+          o.face.scale.set(faceH * 1.5, faceH / Math.max(s.y, .01), 1);
+          o.face.visible = s.y >= .3 && cam.position.z > o.node.position.z + 1;
+        }
         if (o.lab) o.lab.visible = !o.face?.visible;
         if (o.lab && o.lp) { o.lab.position.x = o.node.position.x; o.lab.position.z = o.node.position.z; o.lab.position.y += (o.node.position.y + s.y / 2 + .5 - o.lab.position.y) * .3; }
       } else if (o.kind === 'cube') {
@@ -455,7 +465,7 @@ export function createScene(host, canvas){
     bot.position.y = B.y + (moving && !reduce ? Math.abs(Math.sin(time * 14)) * .12 : 0) + (reduce ? 0 : Math.sin(time * 2.4) * .03);
     let face = Math.atan2(cam.position.x - bot.position.x, cam.position.z - bot.position.z) * .6;
     if (moving) face = Math.atan2(dx, dz);
-    else if (B.look != null && typeof B.look === 'object') face = Math.atan2(B.look.x, B.look.z) + Math.sin(time * 3) * .05;
+    else if (B.look != null && typeof B.look === 'object') { const toward = faceAngle(bot.position, B.look); if (toward != null) face = toward + Math.sin(time * 3) * .05; }
     else if (B.look != null && B.act !== 'idle') face = Math.PI + Math.atan2(B.look - bot.position.x, 2.7) * .4 + Math.sin(time * 3) * .05;
     if (B.spin > 0) { B.spin = Math.max(0, B.spin - dt * 1.2); face += (1 - B.spin) * Math.PI * 4; }
     let dr = face - bot.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); bot.rotation.y += dr * Math.min(1, dt * 10);
