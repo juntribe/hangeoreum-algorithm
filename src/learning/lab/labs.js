@@ -34,6 +34,9 @@ const stack = {
   title: '스택',
   about: '맨 위에만 넣고 맨 위에서만 꺼내요. 마지막에 넣은 것이 먼저 나와요.',
   web: '브라우저 뒤로 가기, 되돌리기(Ctrl+Z), 함수 호출 스택이 이렇게 움직여요.',
+  // 3D 읽는 법: 색 뜻과 이름표 뜻. 장면 아래 범례로 보여 준다.
+  legend: [[LAB_COLOR.base, '쌓여 있는 값'], [LAB_COLOR.hot, '방금 넣었거나 본 맨 위 값']],
+  reading: '블록 하나가 값 하나예요. 위로 갈수록 나중에 넣은 값이고, 넣고 꺼내는 건 "맨 위" 표시가 붙은 블록에서만 일어나요.',
   initial: () => [3, 8],
   ops: [
     { id: 'push', label: 'push (맨 위에 넣기)', needsValue: true },
@@ -66,6 +69,8 @@ const stack = {
       return [
         { id: 'cell-' + i, free: true, x: 0, y, z: 0, sx: 1.4, sy: 1, sz: 1.4, color },
         { id: 'cell-' + i + ':label', free: true, tag: String(value), x: 0, y: y + .1, z: 0 },
+        // 넣고 꺼내는 곳을 바로 알 수 있게 맨 위 블록 옆에 이름표를 단다.
+        ...(i === state.length - 1 ? [{ id: 'top-tag', free: true, tag: '맨 위', x: 1.5, y: y + .1, z: 0 }] : []),
       ];
     });
   },
@@ -77,6 +82,8 @@ const queue = {
   title: '큐·덱',
   about: '줄처럼 한쪽 끝에 넣고 반대쪽 끝에서 꺼내요. 덱은 양쪽 끝에서 모두 넣고 꺼내요.',
   web: '작업 큐, 메시지 큐, 최근 본 상품 N개만 남기기가 이렇게 움직여요.',
+  legend: [[LAB_COLOR.base, '줄 서 있는 값'], [LAB_COLOR.hot, '방금 줄에 선 값']],
+  reading: '블록 하나가 줄 선 값 하나예요. popleft는 "앞" 표시 쪽에서, append는 "뒤" 표시 쪽에서 일어나요. 앞에서 빼면 줄 전체가 한 칸씩 당겨져요.',
   initial: () => [4, 9, 2],
   ops: [
     { id: 'append', label: 'append (뒤에 넣기)', needsValue: true },
@@ -138,6 +145,8 @@ const hash = {
   title: '해시 (집합)',
   about: `값으로 서랍 번호를 바로 계산해서 넣고 찾아요. 여기서는 글자 코드를 모두 더해 ${HASH_SLOTS}로 나눈 나머지를 서랍 번호로 써요.`,
   web: '캐시, 세션 저장소, 같은 요청이 두 번 왔는지 확인할 때 이렇게 찾아요. JS의 Map·Set, 파이썬 dict·set이 해시예요.',
+  legend: [[LAB_COLOR.shelf, `서랍 (0번~${HASH_SLOTS - 1}번)`], [LAB_COLOR.hot, '방금 계산해서 연 서랍'], [LAB_COLOR.ok, '연 서랍에 든 값'], [LAB_COLOR.base, '다른 서랍에 든 값']],
+  reading: '납작한 판이 서랍이고, 그 위에 쌓인 블록이 서랍에 든 값이에요. 한 서랍에 블록이 둘 이상이면 충돌이에요. 찾을 때는 파랗게 빛나는 서랍 하나만 열어요.',
   initial: () => ({ order: ['kim', 'lee', 'park'] }),
   ops: [
     { id: 'add', label: 'add (넣기)', needsValue: true },
@@ -198,6 +207,8 @@ const hash = {
 };
 
 // ---------- 힙(최소 힙) ----------
+// 나무의 꼭대기는 3D에서 가장 안쪽 원판이다. 어디가 "맨 위"인지 이름표로 알려 준다.
+const rootTag = pos => (pos ? [{ id: 'root-tag', free: true, tag: '맨 위', x: pos[0], y: 1.5, z: pos[1] - .9 }] : []);
 // 배열로 저장하지만 i번의 자식은 2i+1, 2i+2번인 나무로 본다. 부모는 늘 자식보다 작다.
 const heapPos = (i, size) => {
   const depth = Math.floor(Math.log2(i + 1));
@@ -248,6 +259,8 @@ const heap = {
   title: '힙',
   about: '부모가 늘 자식보다 작은 나무예요(최소 힙). 맨 위에 가장 작은 값이 있어서 "지금 제일 급한 것"을 바로 꺼내요. 넣고 뺄 때는 나무 높이만큼만 자리를 바꿔요.',
   web: '알림·작업 우선순위, 예약 작업(가장 빠른 시각 먼저), 실시간 순위 상위 N개 유지가 이렇게 움직여요.',
+  legend: [[LAB_COLOR.base, '값 (원판 하나 = 값 하나)'], [LAB_COLOR.hot, '방금 자리를 잡은 값'], ['#8396aa', '선 = 부모와 자식']],
+  reading: '나무를 위에서 내려다본 모습이에요. 가장 안쪽 "맨 위" 표시가 붙은 원판이 꼭대기(가장 작은 값)이고, 앞으로 올수록 아래층이에요. 선을 따라 올라가면 값이 늘 작아져요.',
   valueHint: '-999부터 999 사이의 정수를 적어 주세요.',
   initial: () => [2, 5, 3, 8, 9, 7],
   ops: [
@@ -301,6 +314,7 @@ const heap = {
         const [x, z] = heapPos(i, state.length);
         return { id: ids[i], node: true, x, z, val: String(value), color: i === mark.touched ? LAB_COLOR.hot : LAB_COLOR.base };
       }),
+      ...rootTag(state.length ? heapPos(0, state.length) : null),
     ];
   },
 };
@@ -347,6 +361,8 @@ const bst = {
   title: '이진 탐색 트리',
   about: '왼쪽에는 작은 값, 오른쪽에는 큰 값을 두는 나무예요. 찾을 때 한 번 비교할 때마다 반쪽을 버려서, 나무가 고르면 비교 횟수가 나무 높이만큼이에요. 작은 값부터 차례로 넣으면 한쪽으로 길게 늘어져 list와 같아져요.',
   web: '데이터베이스 인덱스(B-트리), 정렬된 지도(Java TreeMap), 범위로 찾기(가격 1만~2만원)가 이 생각을 써요. 폴더·메뉴·DOM도 나무 모양이라 DFS로 훑어요.',
+  legend: [[LAB_COLOR.base, '값 (원판 하나 = 값 하나)'], [LAB_COLOR.hot, '방금 비교하며 지나간 길'], ['#8396aa', '선 = 부모와 자식']],
+  reading: '나무를 위에서 내려다본 모습이에요. 가장 안쪽 "맨 위" 표시가 붙은 원판에서 시작해 앞으로 내려와요. 왼쪽에 있을수록 작은 값, 오른쪽에 있을수록 큰 값이에요.',
   valueHint: '-999부터 999 사이의 정수를 적어 주세요.',
   initial: () => [50, 30, 70, 20, 40, 60, 80],
   ops: [
@@ -398,6 +414,7 @@ const bst = {
         const [x, z] = posOf(value);
         return { id: 'b-' + value, node: true, x, z, val: String(value), color: onPath.has(value) ? LAB_COLOR.hot : LAB_COLOR.base };
       }),
+      ...rootTag(state.length ? posOf(state[0]) : null),
     ];
   },
 };
@@ -429,6 +446,8 @@ const graph = {
   title: '그래프',
   about: '점(노드)과 잇는 선(간선)이에요. 점마다 "나와 이어진 점" 목록(인접 리스트)을 두면 이웃을 바로 꺼내요. 간선을 한 list에 몰아 두면 이웃을 찾을 때마다 간선 전체를 훑어야 해요.',
   web: '친구 추천(친구의 친구), 지하철 경로, 페이지 링크, 패키지 의존 관계, 권한 상속이 그래프예요.',
+  legend: [[LAB_COLOR.base, '점 (A~G)'], [LAB_COLOR.ok, '시작한 점'], [LAB_COLOR.hot, '방문했거나 방금 이은 점과 선'], ['#8396aa', '선 = 이어진 길']],
+  reading: '원판이 점, 곡선이 두 점을 잇는 길이에요. BFS를 하면 이름표가 "B·2"처럼 바뀌는데, 시작한 점에서 2단계 떨어져 있다는 뜻이에요. 끝까지 회색인 점은 길이 없어 못 간 점이에요.',
   valueHint: `${GRAPH_NODES.join('·')} 중 하나를 적어 주세요. 선을 이을 때는 A-G처럼 두 글자를 적어요.`,
   initial: () => ({ edges: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D'], ['D', 'E'], ['E', 'F']] }),
   ops: [

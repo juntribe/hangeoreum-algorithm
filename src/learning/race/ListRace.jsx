@@ -79,7 +79,7 @@ export default function ListRace({ initial, onChoose, pool = RACES, title = 'lis
 
   useEffect(() => {
     if (!sceneState) return;
-    const shown = counts ? raceFrame(counts, frame) : { items: [], meta: {} };
+    const shown = counts ? raceFrame(counts, frame, { list: race.listName, ds: race.dsName }) : { items: [], meta: {} };
     scene.current?.set(shown.items, shown.meta);
   }, [sceneState, counts?.list, counts?.ds, frame]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -184,9 +184,9 @@ export default function ListRace({ initial, onChoose, pool = RACES, title = 'lis
             {size === null && sceneState !== false && <span className="hint">위에서 N을 골라 경주를 시작하세요</span>}
           </div>
           <div className="race-legend">
-            <span><i style={{ background: COLOR.list }} />왼쪽: {race.listName}</span>
-            <span><i style={{ background: COLOR.ds }} />오른쪽: {race.dsName}</span>
-            <span><i style={{ background: COLOR.done }} />끝남</span>
+            <span><i style={{ background: COLOR.list }} />{race.listName} (list 풀이)</span>
+            <span><i style={{ background: COLOR.ds }} />{race.dsName} (자료구조 풀이)</span>
+            <span>막대 높이 = 지금까지 쓴 걸음 수 · 두 막대는 같은 빠르기로 자라고, 다 자라면 이름표에 "끝"이 붙어요</span>
           </div>
 
           <table className="race-table">

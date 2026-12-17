@@ -141,8 +141,12 @@ export function createScene(host, canvas){
   function setPick(ids, cb){ pickIds = ids ? new Set(ids) : null; onPick = cb || null; for (const [id, o] of objs) o.pk = !!(pickIds && pickIds.has(id)); host.classList.toggle('picking', !!pickIds); }
   function nope(){ B.shake = 1; }
 
+  /* plain: 색이 뜻을 가질 때(실험실·경주) 보통 값은 모두 같은 회색으로 둔다. 아니면 물체마다 파스텔 색을 준다 */
+  let plain = false;
+  const baseColor = id => plain ? BASE : pastel(id);
   function set(items, meta = {}){
     const keep = new Set(), slots = new Map();
+    plain = !!meta.plain;
     let minX = 0, maxX = 0, minZ = 0, maxZ = 0, topY = 2, barTop = 0;
     /* 블록은 발판 위에 빈틈없이 쌓는다. 이름표는 그 칸의 맨 위에 붙인다 */
     const CUBE = .9, TILE = .16, idxOf = it => Math.max(0, Math.round((it.y - .5) / 1.05));
@@ -165,7 +169,7 @@ export function createScene(host, canvas){
         if (kind === 'flag') { o.node = flag(it.tag); o.node.position.set(it.x, 0, 1.05 + (-.8 - it.y) * .9); }
         else if (kind === 'big' || kind === 'tag') { o.node = sprite(it.tag, kind); o.node.position.set(it.x, it.y, iz); o.pop = 0; }
         else {
-          const c = new T.Color(it.color === BASE && it.bar ? pastel(it.id) : it.color);
+          const c = new T.Color(it.color === BASE && it.bar ? baseColor(it.id) : it.color);
           o.node = mesh(kind === 'bar' ? rbox(.92, 1, .92, .2) : rbox(.88, .88, .88, .18), mat(c));
           o.node.position.set(it.x, (it.bar ? 0 : it.y) + 5, iz); o.node.scale.set(1, kind === 'bar' ? .01 : 1, 1);
           if (it.bar) { o.lab = sprite(String(it.val), 'tag'); o.lab.position.set(it.x, 6, iz); sc.add(o.lab); o.val = it.val; }
@@ -188,7 +192,7 @@ export function createScene(host, canvas){
       if (!o.to || o.to.distanceTo(to) > .001) { o.from = o.node.position.clone(); o.to = to; o.t = 0; o.arc = Math.abs(o.from.x - to.x) > .6 && (kind === 'bar' || kind === 'cube') ? 1.4 : 0; }
       if (kind === 'bar') {
         if (o.lab && o.val !== it.val) { const L = label(String(it.val), 'tag'); o.lab.material.map = L.t; o.lab.scale.set(.62*L.a, .62, 1); o.lab.userData.base = o.lab.scale.clone(); o.val = it.val; }
-        o.h = it.h; o.tc = new T.Color(it.color === BASE ? pastel(it.id) : it.color);
+        o.h = it.h; o.tc = new T.Color(it.color === BASE ? baseColor(it.id) : it.color);
         o.glow = it.color === BASE ? 0 : .35;
         if (o.lab) o.lp = new T.Vector3(it.x, it.h + .55, 0);
         slots.set(it.x.toFixed(2), {x:it.x, c:it.color});
@@ -214,6 +218,8 @@ export function createScene(host, canvas){
     const fz = maxZ > .5 ? maxZ + 1.1 : 0;
     const ringOn = items.some(i => i.node);
     if (meta.focus != null && typeof meta.focus === 'object') { B.tx = meta.focus.x; B.tz = meta.focus.z; B.look = meta.focus; }
+    /* plain 장면에서는 로봇이 나무·그래프 한가운데 서서 점을 가리지 않게 섬 오른쪽 앞에 비켜선다 */
+    else if (ringOn && plain) { B.tx = Math.min(maxX + 1.6, islandW/2 - .8); B.tz = Math.min(maxZ + .8, islandD/2 - .8); B.look = null; }
     else if (ringOn) { B.tx = 0; B.tz = 0; B.look = null; }
     else if (meta.focus != null) { B.tx = meta.focus; B.tz = 2.7 + fz; B.look = meta.focus; } else { B.tx = Math.min(maxX + 1.8, islandW/2 - .8); B.tz = 1.6 + fz; B.look = null; }
     B.act = act; B.actT = 0;
@@ -256,7 +262,7 @@ export function createScene(host, canvas){
     } else if (it.node) {
       if (!o || o.kind !== 'node') {
         if (o) { removeEntry(o); }
-        o = {kind:'node'}; o.node = mesh(nodeGeo, mat(pastel(it.id))); o.node.position.set(it.x, 4, it.z);
+        o = {kind:'node'}; o.node = mesh(nodeGeo, mat(baseColor(it.id))); o.node.position.set(it.x, 4, it.z);
         o.lab = sprite(String(it.val), 'tag'); o.lab.position.set(it.x, 5, it.z); sc.add(o.lab); world.add(o.node); objs.set(it.id, o);
         o.val = it.val;
       } else if (o.val !== it.val) {
@@ -268,7 +274,7 @@ export function createScene(host, canvas){
       const to = new T.Vector3(it.x, 0, it.z);
       if (!o.to || o.to.distanceTo(to) > .001) { o.from = o.node.position.clone(); o.to = to; o.t = 0; o.arc = o.from.distanceTo(to) > 1.5 ? 1.6 : 0; }
       o.sz = it.small ? .62 : 1;
-      o.tc = new T.Color(it.color === BASE ? pastel(it.id) : it.color);
+      o.tc = new T.Color(it.color === BASE ? baseColor(it.id) : it.color);
       o.glow = it.color === BASE || it.color === '#00a862' ? 0 : .35;
     } else if (it.arrow) {
       if (!o) { o = {kind:'arrow', mat:mat(it.color, {roughness:.4})}; o.node = new T.Group(); world.add(o.node); objs.set(it.id, o); o.cur = {from:[...it.from], to:[...it.to]}; o.built = null; }

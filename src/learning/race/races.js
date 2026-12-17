@@ -356,18 +356,22 @@ export const RACE_FRAMES = 24;
 export const RACE_COLOR = { list: '#f08a24', ds: '#2f6fed', done: '#00a862' };
 const BAR_TOP = 7;
 
-// 두 막대가 같은 속도(1프레임에 같은 걸음 수)로 자란다. 먼저 끝난 쪽은 초록으로 바뀐다.
-export function raceFrame(counts, frame) {
+// 두 막대가 같은 속도(1프레임에 같은 걸음 수)로 자란다. 다 자란 쪽은 제 색을 그대로 두고 이름표에 "끝"을 붙인다.
+// (끝난 막대를 초록으로 바꾸면 둘 다 끝났을 때 어느 쪽이 list인지 색으로 알 수 없어서다.)
+// 막대 앞에는 풀이 이름표를 세워 카메라가 돌아가도 어느 쪽인지 바로 읽히게 한다.
+export function raceFrame(counts, frame, names = { list: 'list', ds: '자료구조' }) {
   const most = Math.max(counts.list, counts.ds, 1);
   const done = Math.min(1, frame / RACE_FRAMES) * most;
   const bar = (id, x, total) => {
     const now = Math.min(total, done);
-    return {
-      id, bar: true, x, h: Math.max(.15, BAR_TOP * now / most),
-      val: formatSteps(Math.round(now)) + '걸음', color: now >= total ? RACE_COLOR.done : RACE_COLOR[id],
-    };
+    const finished = now >= total;
+    return [
+      { id, bar: true, x, h: Math.max(.15, BAR_TOP * now / most), done: finished,
+        val: (finished ? '끝 · ' : '') + formatSteps(Math.round(now)) + '걸음', color: RACE_COLOR[id] },
+      { id: id + ':name', free: true, tag: names[id], x, y: .35, z: 1.3 },
+    ];
   };
-  return { items: [bar('list', -1.6, counts.list), bar('ds', 1.6, counts.ds)], meta: { focus: null, act: frame >= RACE_FRAMES ? 'idle' : 'read' } };
+  return { items: [...bar('list', -1.6, counts.list), ...bar('ds', 1.6, counts.ds)], meta: { focus: null, act: frame >= RACE_FRAMES ? 'idle' : 'read', plain: true } };
 }
 
 // 1초 제한으로 보면 어떨까? 실제로 잰 시간이 있으면 그것으로, 없으면 걸음 수(1초 ≈ 1억 걸음)로 어림한다.
