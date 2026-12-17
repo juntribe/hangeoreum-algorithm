@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { LABS, labById, parseValue, suggestValue } from './labs.js';
 import { viewFor } from './labViews.js';
 import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from './labTraces.js';
+import CameraControls from '../../visualization/CameraControls.jsx';
 
 function useScene(host, canvas) {
   const scene = useRef(null);
@@ -194,10 +195,7 @@ export default function DataLab({ initial, onChoose }) {
         <canvas ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
         {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 단계 표로 따라갈 수 있어요.</p>}
         {sceneState && (
-          <div className="lab3d-hud">
-            <button type="button" onClick={() => scene.current?.overview()}>전체 보기</button>
-            <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} /> 카메라 따라가기</label>
-          </div>
+          <CameraControls overview={() => scene.current?.overview()} changeFollow={setFollow} follow={follow} />
         )}
         <span className="count lab-now" title="실행 기록에서 지금 보고 있는 위치">
           {cur.entry ? <>{run.cursor}번째 연산 <code>{cur.entry[lang]}</code>{cur.entry.result != null && <> → {String(cur.entry.result)}</>}</> : '처음 상태'}

@@ -3,6 +3,7 @@ import { CHAPTERS, STEP0 } from './problems.js';
 import { emptyAnswer, grade } from './grade.js';
 import { buildFrames } from './scenes.js';
 import { isOpen, nextProblemIndex, step0Done } from './progress.js';
+import CameraControls from '../../visualization/CameraControls.jsx';
 import { ClassifyEditor, MatchEditor, OrderEditor, PickEditor, PicksEditor, RuleEditor, TableEditor } from './Step0Editors.jsx';
 
 const EDITORS = { order: OrderEditor, classify: ClassifyEditor, pick: PickEditor, match: MatchEditor, rule: RuleEditor, table: TableEditor, picks: PicksEditor };
@@ -162,8 +163,12 @@ export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTr
             <p className="mute">{solved.length} / {STEP0.length} 풀었어요.</p>
           </nav>
           <div className="s0-main">
-            <div className="stage s0-stage" ref={host}>
+            <div className="stage s0-stage orbit-stage" ref={host}>
               <canvas ref={canvas} aria-label="내 답대로 움직이는 로봇 비트의 3D 장면" hidden={sceneState === false} />
+              {sceneState && <>
+                <CameraControls overview={() => scene.current?.overview()} changeFollow={on => scene.current?.setFollow(on)} />
+                <span className="hint">드래그: 회전 · 휠: 확대/축소</span>
+              </>}
               {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 설명 글로 따라갈 수 있어요.</p>}
             </div>
             <Step0Problem key={problem.id} problem={problem} solved={solved.includes(problem.id)} sceneReady={sceneState}
