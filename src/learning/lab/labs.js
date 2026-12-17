@@ -197,21 +197,329 @@ const hash = {
   },
 };
 
-export const LABS = [stack, queue, hash];
+// ---------- 힙(최소 힙) ----------
+// 배열로 저장하지만 i번의 자식은 2i+1, 2i+2번인 나무로 본다. 부모는 늘 자식보다 작다.
+const heapPos = (i, size) => {
+  const depth = Math.floor(Math.log2(i + 1));
+  const first = 2 ** depth - 1;
+  const width = Math.max(4, 2 ** Math.floor(Math.log2(Math.max(1, size)))) * 1.8;
+  return [((i - first + .5) / 2 ** depth - .5) * width, depth * 1.8 - 2.5];
+};
+
+function siftUp(heap, at) {
+  let i = at;
+  let swaps = 0;
+  while (i > 0) {
+    const parent = (i - 1) >> 1;
+    if (heap[parent] <= heap[i]) break;
+    [heap[parent], heap[i]] = [heap[i], heap[parent]];
+    i = parent;
+    swaps += 1;
+  }
+  return { at: i, swaps };
+}
+
+function siftDown(heap, at) {
+  let i = at;
+  let swaps = 0;
+  for (;;) {
+    let small = i;
+    for (const child of [2 * i + 1, 2 * i + 2]) if (child < heap.length && heap[child] < heap[small]) small = child;
+    if (small === i) return { at: i, swaps };
+    [heap[small], heap[i]] = [heap[i], heap[small]];
+    i = small;
+    swaps += 1;
+  }
+}
+
+// 같은 값이 여럿이어도 노드 이름이 섞이지 않게 값과 "몇 번째 같은 값"으로 id를 만든다.
+function occurrenceIds(values, prefix) {
+  const seen = new Map();
+  return values.map(value => {
+    const k = seen.get(value) ?? 0;
+    seen.set(value, k + 1);
+    return prefix + value + '#' + k;
+  });
+}
+
+const heap = {
+  id: 'heap',
+  tool: 'heap',
+  title: '힙',
+  about: '부모가 늘 자식보다 작은 나무예요(최소 힙). 맨 위에 가장 작은 값이 있어서 "지금 제일 급한 것"을 바로 꺼내요. 넣고 뺄 때는 나무 높이만큼만 자리를 바꿔요.',
+  web: '알림·작업 우선순위, 예약 작업(가장 빠른 시각 먼저), 실시간 순위 상위 N개 유지가 이렇게 움직여요.',
+  valueHint: '-999부터 999 사이의 정수를 적어 주세요.',
+  initial: () => [2, 5, 3, 8, 9, 7],
+  ops: [
+    { id: 'push', label: 'push (넣기)', needsValue: true },
+    { id: 'pop', label: 'pop (가장 작은 값 꺼내기)' },
+    { id: 'peek', label: 'peek (맨 위 보기)' },
+  ],
+  // list로 같은 일을 하면: 넣기는 append 1걸음, 가장 작은 값 찾기는 처음부터 끝까지 n걸음.
+  apply(state, op, value) {
+    const n = state.length;
+    if (op === 'push') {
+      const next = [...state, value];
+      const { at, swaps } = siftUp(next, n);
+      return { state: next, result: null, cost: 1 + swaps, listCost: 1, touched: at,
+        py: `heapq.heappush(h, ${value})`, java: `pq.offer(${value});`,
+        note: `${value}을(를) 맨 끝에 붙이고 부모보다 작은 동안 위로 ${swaps}번 올렸어요. list.append는 1걸음이라 넣기만 보면 list가 빨라요. 대신 꺼낼 때 차이가 나요.` };
+    }
+    if (!n) return { error: '힙이 비어 있어요. 먼저 push로 넣어 보세요.' };
+    if (op === 'peek') {
+      return { state, result: state[0], cost: 1, listCost: n, touched: 0, py: 'h[0]', java: 'pq.peek();',
+        note: `맨 위가 가장 작은 값 ${state[0]}이에요. list라면 min()으로 ${n}개를 모두 봐야 해요.` };
+    }
+    const next = state.slice(0, -1);
+    let swaps = 0;
+    if (next.length) {
+      next[0] = state[n - 1];
+      swaps = siftDown(next, 0).swaps;
+    }
+    return { state: next, result: state[0], cost: 1 + swaps, listCost: n, touched: 0, out: true,
+      py: 'heapq.heappop(h)', java: 'pq.poll();',
+      note: `가장 작은 ${state[0]}이(가) 나왔어요. 맨 끝 값을 위로 올리고 아래로 ${swaps}번 내려 자리를 맞췄어요. list라면 ${n}개를 다 훑어 가장 작은 값을 찾아야 해요.` };
+  },
+  predict(state, op, value) {
+    if (op === 'push') {
+      if (!state.length) return null;
+      const top = Math.min(state[0], value);
+      return { q: `${value}을(를) 넣고 나면 맨 위에는 어떤 값이 있을까요?`, options: choices(top, [state[0] === top ? value : state[0], state[state.length - 1], Math.max(state[0], value)]) };
+    }
+    if (!state.length) return null;
+    const sorted = [...state].sort((a, b) => a - b);
+    return { q: (op === 'pop' ? 'pop을 하면' : 'peek을 하면') + ' 어떤 값이 나올까요?', options: choices(state[0], [state[state.length - 1], sorted[1], state[1]]) };
+  },
+  items(state, mark = {}) {
+    const ids = occurrenceIds(state, 'h-');
+    return [
+      ...state.slice(1).map((_, k) => {
+        const i = k + 1;
+        return { id: 'edge-' + ids[i], arrow: true, directed: false, from: heapPos((i - 1) >> 1, state.length), to: heapPos(i, state.length), color: '#8396aa' };
+      }),
+      ...state.map((value, i) => {
+        const [x, z] = heapPos(i, state.length);
+        return { id: ids[i], node: true, x, z, val: String(value), color: i === mark.touched ? LAB_COLOR.hot : LAB_COLOR.base };
+      }),
+    ];
+  },
+};
+
+// ---------- 이진 탐색 트리 ----------
+// 상태는 넣은 순서(겹치지 않는 값). 넣은 순서가 같으면 나무 모양도 늘 같다.
+function bstTree(order) {
+  const nodes = new Map();
+  let root = null;
+  for (const value of order) {
+    const node = { value, left: null, right: null, depth: 0, parent: null };
+    if (root === null) root = node;
+    else {
+      let cur = root;
+      for (;;) {
+        const side = value < cur.value ? 'left' : 'right';
+        if (!cur[side]) { cur[side] = node; node.depth = cur.depth + 1; node.parent = cur.value; break; }
+        cur = cur[side];
+      }
+    }
+    nodes.set(value, node);
+  }
+  return { root, nodes };
+}
+
+// 맨 위부터 비교하며 내려간 길(비교한 값들).
+function bstPath(order, value) {
+  const { root } = bstTree(order);
+  const path = [];
+  let cur = root;
+  while (cur) {
+    path.push(cur.value);
+    if (cur.value === value) return { path, found: true };
+    cur = value < cur.value ? cur.left : cur.right;
+  }
+  return { path, found: false };
+}
+
+const BST_PICKS = [45, 65, 10, 35, 75, 55, 25, 85, 5, 90, 15, 95];
+
+const bst = {
+  id: 'bst',
+  tool: 'dfs',
+  title: '이진 탐색 트리',
+  about: '왼쪽에는 작은 값, 오른쪽에는 큰 값을 두는 나무예요. 찾을 때 한 번 비교할 때마다 반쪽을 버려서, 나무가 고르면 비교 횟수가 나무 높이만큼이에요. 작은 값부터 차례로 넣으면 한쪽으로 길게 늘어져 list와 같아져요.',
+  web: '데이터베이스 인덱스(B-트리), 정렬된 지도(Java TreeMap), 범위로 찾기(가격 1만~2만원)가 이 생각을 써요. 폴더·메뉴·DOM도 나무 모양이라 DFS로 훑어요.',
+  valueHint: '-999부터 999 사이의 정수를 적어 주세요.',
+  initial: () => [50, 30, 70, 20, 40, 60, 80],
+  ops: [
+    { id: 'find', label: 'find (찾기)', needsValue: true },
+    { id: 'insert', label: 'insert (넣기)', needsValue: true },
+  ],
+  suggest(state, count) {
+    const used = new Set(state);
+    return BST_PICKS.slice(count % BST_PICKS.length).concat(BST_PICKS).find(value => !used.has(value)) ?? 1;
+  },
+  // list로 같은 일을 하면: 정렬 안 된 list에서 앞에서부터 하나씩 비교.
+  apply(state, op, value) {
+    const { path, found } = bstPath(state, value);
+    const at = state.indexOf(value);
+    const listCost = at >= 0 ? at + 1 : Math.max(1, state.length);
+    const walk = path.length ? path.join(' → ') : '(빈 나무)';
+    if (op === 'find') {
+      return { state, result: found ? 'True' : 'False', cost: Math.max(1, path.length), listCost, path,
+        py: `find(root, ${value})`, java: `find(root, ${value});`,
+        note: `${walk} 순서로 ${path.length}번 비교해서 ${found ? '찾았어요' : '없다는 걸 알았어요'}. 정렬 안 된 list였다면 ${listCost}번 비교해요.` };
+    }
+    if (found) return { state, result: '이미 있음', cost: path.length, listCost, path, py: `root = insert(root, ${value})`, java: `root = insert(root, ${value});`, note: `${walk}에서 이미 있는 값이라 그대로예요.` };
+    const next = [...state, value];
+    const depth = bstTree(next).nodes.get(value).depth;
+    return { state: next, result: null, cost: path.length + 1, listCost: 1, path: [...path, value],
+      py: `root = insert(root, ${value})`, java: `root = insert(root, ${value});`,
+      note: `${walk} 순서로 내려가 빈 자리에 달았어요. 이제 맨 위에서 ${depth}칸 아래예요.` + (depth >= 4 ? ' 나무가 한쪽으로 길어지고 있어요. 길어질수록 찾기가 list처럼 느려져요.' : '') };
+  },
+  predict(state, op, value) {
+    const { path } = bstPath(state, value);
+    if (!path.length) return null;
+    const count = path.length;
+    return {
+      q: op === 'find' ? `${value}을(를) 찾으려면 맨 위부터 몇 번 비교할까요?` : `${value}을(를) 넣을 자리를 찾으려면 맨 위부터 몇 번 비교할까요?`,
+      options: choices(count, [count + 1, count > 1 ? count - 1 : undefined, state.length, 1], k => k + '번'),
+    };
+  },
+  items(state, mark = {}) {
+    const { nodes } = bstTree(state);
+    const ranked = [...state].sort((a, b) => a - b);
+    const posOf = value => [(ranked.indexOf(value) - (ranked.length - 1) / 2) * 1.3, nodes.get(value).depth * 1.6 - 2.5];
+    const onPath = new Set(mark.path ?? []);
+    return [
+      ...state.filter(value => nodes.get(value).parent !== null).map(value => ({
+        id: 'edge-' + value, arrow: true, directed: false, from: posOf(nodes.get(value).parent), to: posOf(value),
+        color: onPath.has(value) && onPath.has(nodes.get(value).parent) ? LAB_COLOR.hot : '#8396aa',
+      })),
+      ...state.map(value => {
+        const [x, z] = posOf(value);
+        return { id: 'b-' + value, node: true, x, z, val: String(value), color: onPath.has(value) ? LAB_COLOR.hot : LAB_COLOR.base };
+      }),
+    ];
+  },
+};
+
+// ---------- 그래프(인접 리스트) ----------
+const GRAPH_NODES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+const GRAPH_POS = { A: [-4, -1], B: [-2, -2.4], C: [-2, .6], D: [0, -.9], E: [2, -2.4], F: [2, .8], G: [4.2, -.6] };
+
+function adjacency(edges) {
+  const graph = Object.fromEntries(GRAPH_NODES.map(node => [node, []]));
+  for (const [a, b] of edges) { graph[a].push(b); graph[b].push(a); }
+  for (const node of GRAPH_NODES) graph[node].sort();
+  return graph;
+}
+
+function bfsFrom(edges, start) {
+  const graph = adjacency(edges);
+  const dist = { [start]: 0 };
+  const order = [start];
+  for (let k = 0; k < order.length; k += 1) {
+    for (const next of graph[order[k]]) if (dist[next] === undefined) { dist[next] = dist[order[k]] + 1; order.push(next); }
+  }
+  return { dist, order };
+}
+
+const graph = {
+  id: 'graph',
+  tool: 'bfs',
+  title: '그래프',
+  about: '점(노드)과 잇는 선(간선)이에요. 점마다 "나와 이어진 점" 목록(인접 리스트)을 두면 이웃을 바로 꺼내요. 간선을 한 list에 몰아 두면 이웃을 찾을 때마다 간선 전체를 훑어야 해요.',
+  web: '친구 추천(친구의 친구), 지하철 경로, 페이지 링크, 패키지 의존 관계, 권한 상속이 그래프예요.',
+  valueHint: `${GRAPH_NODES.join('·')} 중 하나를 적어 주세요. 선을 이을 때는 A-G처럼 두 글자를 적어요.`,
+  initial: () => ({ edges: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D'], ['D', 'E'], ['E', 'F']] }),
+  ops: [
+    { id: 'neighbors', label: '이웃 보기', needsValue: true },
+    { id: 'bfs', label: 'BFS (가까운 순서로 퍼지기)', needsValue: true },
+    { id: 'connect', label: '선 잇기 (예: F-G)', needsValue: true },
+  ],
+  suggest(state, count, op) {
+    if (op === 'connect') {
+      const has = new Set(state.edges.map(([a, b]) => a + b));
+      for (const [a, b] of [['F', 'G'], ['C', 'F'], ['B', 'E'], ['A', 'G'], ['C', 'E']]) if (!has.has(a + b)) return a + '-' + b;
+      return 'A-D';
+    }
+    return GRAPH_NODES[count % 4];
+  },
+  parse(raw, op) {
+    const text = raw.toUpperCase().replace(/\s/g, '');
+    if (op === 'connect') {
+      const match = /^([A-G])[-,]?([A-G])$/.exec(text);
+      if (!match || match[1] === match[2]) return null;
+      return [match[1], match[2]].sort().join('-');
+    }
+    return GRAPH_NODES.includes(text) ? text : null;
+  },
+  apply(state, op, value) {
+    const edges = state.edges;
+    const E = edges.length;
+    const graphMap = adjacency(edges);
+    if (op === 'connect') {
+      const [a, b] = String(value).split('-');
+      if (!b) return { error: '선을 이을 두 점을 A-G처럼 적어 주세요.' };
+      if (graphMap[a].includes(b)) return { state, result: '이미 있음', cost: 1 + graphMap[a].length, listCost: E, path: [a, b], py: `graph[${q(a)}].append(${q(b)})`, java: `graph.get(${q(a)}).add(${q(b)});`, note: `${a}와 ${b}는 이미 이어져 있어요.` };
+      return { state: { edges: [...edges, [a, b]] }, result: null, cost: 2, listCost: 1, path: [a, b],
+        py: `graph[${q(a)}].append(${q(b)}); graph[${q(b)}].append(${q(a)})`, java: `graph.get(${q(a)}).add(${q(b)}); graph.get(${q(b)}).add(${q(a)});`,
+        note: `${a}–${b} 선을 이었어요. 인접 리스트는 양쪽 목록에 하나씩 적어 2걸음, 간선 list는 끝에 붙여 1걸음이에요. 차이는 찾을 때 나요.` };
+    }
+    const start = value;
+    if (op === 'neighbors') {
+      const list = graphMap[start];
+      return { state, result: list.join(' ') || '없음', cost: Math.max(1, list.length), listCost: Math.max(1, E), path: [start, ...list],
+        py: `graph[${q(start)}]`, java: `graph.get(${q(start)});`,
+        note: `${start}의 이웃은 ${list.join(', ') || '없음'}이에요. 인접 리스트는 그 목록만 읽어요. 간선 ${E}개를 한 list에 두었다면 ${E}개를 다 훑어야 해요.` };
+    }
+    const { dist, order } = bfsFrom(edges, start);
+    const far = Math.max(...Object.values(dist));
+    const V = order.length;
+    const lost = GRAPH_NODES.filter(node => dist[node] === undefined);
+    return { state, result: order.join(' '), cost: V + order.reduce((sum, node) => sum + graphMap[node].length, 0), listCost: V * Math.max(1, E) + V, path: order, dist,
+      py: `bfs(graph, ${q(start)})`, java: `bfs(graph, ${q(start)});`,
+      note: `${start}에서 가까운 순서로 ${order.join(' → ')}를 방문했어요. 가장 먼 곳은 ${far}단계예요.` + (lost.length ? ` ${lost.join(', ')}는 이어지지 않아 못 가요.` : '') + ` 방문한 점마다 이웃 목록만 읽어 걸음이 적어요. 간선 list라면 점마다 간선 ${E}개를 다 훑어요.` };
+  },
+  predict(state, op, value) {
+    if (op === 'connect') return null;
+    const graphMap = adjacency(state.edges);
+    if (op === 'neighbors') {
+      const count = graphMap[value].length;
+      return { q: `${value}와(과) 바로 이어진 점은 몇 개일까요?`, options: choices(count, [count + 1, count - 1 < 0 ? undefined : count - 1, state.edges.length], k => k + '개') };
+    }
+    const { dist } = bfsFrom(state.edges, value);
+    const far = Math.max(...Object.values(dist));
+    return { q: `${value}에서 BFS로 퍼지면, 가장 먼 점은 몇 단계 떨어져 있을까요?`, options: choices(far, [far + 1, far > 0 ? far - 1 : undefined, far + 2], k => k + '단계') };
+  },
+  items(state, mark = {}) {
+    const onPath = new Set(mark.path ?? []);
+    return [
+      ...state.edges.map(([a, b]) => ({ id: 'edge-' + a + b, arrow: true, directed: false, from: GRAPH_POS[a], to: GRAPH_POS[b],
+        color: onPath.has(a) && onPath.has(b) ? LAB_COLOR.hot : '#8396aa' })),
+      ...GRAPH_NODES.map(node => ({ id: 'g-' + node, node: true, x: GRAPH_POS[node][0], z: GRAPH_POS[node][1],
+        val: mark.dist && mark.dist[node] !== undefined ? `${node}·${mark.dist[node]}` : node,
+        color: onPath.has(node) ? (mark.path[0] === node ? LAB_COLOR.ok : LAB_COLOR.hot) : LAB_COLOR.base })),
+    ];
+  },
+};
+
+export const LABS = [stack, queue, hash, heap, bst, graph];
 export const labById = id => LABS.find(lab => lab.id === id) ?? null;
 export const labFor = tool => LABS.find(lab => lab.tool === tool) ?? null;
 
 // 넣을 값의 기본값: 숫자 자료구조는 아직 없는 작은 수, 해시는 예시 이름 중 하나.
 const NAMES = ['choi', 'jung', 'kang', 'yoon', 'han', 'lim', 'oh', 'seo', 'shin', 'kwon'];
-export function suggestValue(lab, state, count) {
+export function suggestValue(lab, state, count, op) {
+  if (lab.suggest) return lab.suggest(state, count, op);
   if (lab.id === 'hash') return NAMES[count % NAMES.length];
   const used = new Set(state);
   for (let value = 1 + (count % 9); ; value += 1) if (!used.has(value)) return value;
 }
 
-export function parseValue(lab, text) {
+export function parseValue(lab, text, op) {
   const raw = String(text).trim();
   if (!raw) return null;
+  if (lab.parse) return lab.parse(raw, op);
   if (lab.id === 'hash') return raw.slice(0, 12);
   const value = Number(raw);
   return Number.isInteger(value) && Math.abs(value) < 1000 ? value : null;

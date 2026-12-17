@@ -51,7 +51,7 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
           onRace={id => document.getElementById('race-' + id)?.scrollIntoView({ behavior: 'smooth' })} />
       </ul>
       {lab && (
-        <p className="lab-link"><a className="pn-link" href={labHref(lab.id)}>자료구조 실험실에서 {lab.title} 직접 넣고 빼 보기 ▶</a></p>
+        <p className="lab-link"><a className="pn-link" href={labHref(lab.id)}>자료구조 실험실에서 {lab.title} 직접 해 보기 ▶</a></p>
       )}
       {races.map(race => (
         <div key={race.id} id={'race-' + race.id}>

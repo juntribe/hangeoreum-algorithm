@@ -62,9 +62,9 @@ export default function DataLab({ initial, onChoose }) {
 
   function valueFor() {
     if (!op.needsValue) return { value: undefined };
-    const text = valueText.trim() || String(suggestValue(lab, latest.state, run.history.length));
-    const value = parseValue(lab, text);
-    if (value === null) return { error: lab.id === 'hash' ? '넣을 이름을 적어 주세요.' : '-999부터 999 사이의 정수를 적어 주세요.' };
+    const text = valueText.trim() || String(suggestValue(lab, latest.state, run.history.length, op.id));
+    const value = parseValue(lab, text, op.id);
+    if (value === null) return { error: lab.valueHint ?? (lab.id === 'hash' ? '넣을 이름을 적어 주세요.' : '-999부터 999 사이의 정수를 적어 주세요.') };
     return { value };
   }
 
@@ -72,7 +72,7 @@ export default function DataLab({ initial, onChoose }) {
     const result = lab.apply(latest.state, op.id, value);
     if (result.error) { setMessage(result.error); setIsError(true); return; }
     const entry = { op: op.id, value, ...result };
-    const history = [...run.history.slice(0, run.cursor + 1), { state: result.state, mark: { touched: result.touched, slot: result.slot }, entry }];
+    const history = [...run.history.slice(0, run.cursor + 1), { state: result.state, mark: { touched: result.touched, slot: result.slot, path: result.path, dist: result.dist }, entry }];
     save({ history, cursor: history.length - 1 });
     setMessage(result.note);
     setIsError(false);
@@ -123,7 +123,7 @@ export default function DataLab({ initial, onChoose }) {
           {op.needsValue && (
             <label className="lab-value">값
               <input value={valueText} onChange={event => setValueText(event.target.value)} maxLength={12}
-                placeholder={String(suggestValue(lab, latest.state, run.history.length))} aria-label="넣거나 찾을 값"
+                placeholder={String(suggestValue(lab, latest.state, run.history.length, op.id))} aria-label="넣거나 찾을 값"
                 onKeyDown={event => { if (event.key === 'Enter') start(); }} />
             </label>
           )}
