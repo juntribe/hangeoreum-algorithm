@@ -30,14 +30,20 @@ test('The list side always takes more steps, and the gap grows with N', () => {
   }
 });
 
-test('Race bars grow at the same pace and turn green when each side finishes', () => {
+test('Race bars grow at the same pace, keep their own color and say when each side finishes', () => {
   const counts = { list: 1000, ds: 10 };
-  const first = raceFrame(counts, 1).items;
-  assert.equal(first.find(item => item.id === 'ds').color, '#00a862', 'the short side finishes early');
-  assert.notEqual(first.find(item => item.id === 'list').color, '#00a862');
-  const last = raceFrame(counts, RACE_FRAMES).items;
-  assert.ok(last.every(item => item.color === '#00a862'));
+  const bars = frame => raceFrame(counts, frame).items.filter(item => item.bar);
+  const first = bars(1);
+  assert.ok(first.find(item => item.id === 'ds').done, 'the short side finishes early');
+  assert.ok(!first.find(item => item.id === 'list').done);
+  assert.match(first.find(item => item.id === 'ds').val, /^끝/);
+  const last = bars(RACE_FRAMES);
+  assert.ok(last.every(item => item.done));
+  assert.equal(last.find(item => item.id === 'list').color, '#f08a24', 'finished bars keep their color so list and ds stay apart');
+  assert.equal(last.find(item => item.id === 'ds').color, '#2f6fed');
   assert.ok(last.find(item => item.id === 'list').h > last.find(item => item.id === 'ds').h);
+  const names = raceFrame(counts, 1, { list: 'list.pop(0)', ds: 'deque.popleft()' }).items.filter(item => item.tag).map(item => item.tag);
+  assert.deepEqual(names, ['list.pop(0)', 'deque.popleft()'], 'each bar has a name tag in front');
   assert.match(verdict(5e9), /시간 초과/);
   assert.match(verdict(5e9, 400), /아슬아슬 \(시간 기준\)/, 'a measured time wins over the step estimate');
   assert.match(verdict(1000), /여유/);

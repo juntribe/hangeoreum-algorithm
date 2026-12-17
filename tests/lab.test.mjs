@@ -164,3 +164,11 @@ test('실험실 주소', () => {
   assert.deepEqual(parseRoute('#/learn/lab'), { page: 'learn', sub: 'lab', id: null });
   assert.deepEqual(parseRoute('#/learn/lab/hash'), { page: 'learn', sub: 'lab', id: 'hash' });
 });
+
+test('실험실마다 3D 읽는 법(색 범례·이름표 설명)이 있다', () => {
+  for (const lab of LABS) {
+    assert.ok(Array.isArray(lab.legend) && lab.legend.length >= 2, lab.id);
+    for (const [color, text] of lab.legend) assert.ok(/^#[0-9a-f]{6}$/i.test(color) && text, lab.id);
+    assert.ok(lab.reading && lab.reading.length > 20, lab.id);
+  }
+});

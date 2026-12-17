@@ -45,7 +45,7 @@ export default function DataLab({ initial, onChoose }) {
   useEffect(() => { if (initial && initial !== labId && labById(initial)) choose(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
 
   useEffect(() => {
-    if (sceneState) scene.current?.set(lab.items(shown.state, shown.mark), { focus: null, act: shown.entry ? 'read' : 'idle' });
+    if (sceneState) scene.current?.set(lab.items(shown.state, shown.mark), { focus: null, act: shown.entry ? 'read' : 'idle', plain: true });
   }, [sceneState, lab, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function choose(id) {
@@ -151,8 +151,15 @@ export default function DataLab({ initial, onChoose }) {
       <div className="stage race-stage" ref={host}>
         <canvas ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
         {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 기록으로 따라갈 수 있어요.</p>}
-        <span className="count">{run.cursor} / {run.history.length - 1}</span>
+        <span className="count lab-now" title="실행 기록에서 지금 보고 있는 위치">
+          {shown.entry ? <>{run.cursor}번째 연산 <code>{shown.entry[lang]}</code>{shown.entry.result != null && <> → {String(shown.entry.result)}</>}</> : '처음 상태'}
+          {run.history.length > 1 && <small> ({run.cursor} / {run.history.length - 1})</small>}
+        </span>
       </div>
+      <div className="race-legend lab-legend" aria-label="3D 화면 읽는 법">
+        {lab.legend.map(([color, text]) => <span key={text}><i style={{ background: color }} />{text}</span>)}
+      </div>
+      <p className="mute lab-reading">{lab.reading}</p>
       <div className={'msg' + (isError ? ' err' : '')} aria-live="polite">
         {run.cursor === run.history.length - 1 ? message || '연산을 고르고 실행해 보세요.' : (shown.entry?.note ?? '처음 상태예요.')}
       </div>
