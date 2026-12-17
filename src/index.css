@@ -10,8 +10,6 @@ nav{display:flex;gap:6px;flex-wrap:wrap}
 nav a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 nav a[aria-current]{background:var(--bg);color:#fff}
 nav select{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:#fff;max-width:100%}
-nav .pn{color:#fff;background:transparent;border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;font:600 15px sans-serif;cursor:pointer}
-nav .pn:disabled{opacity:.4;cursor:default}
 a:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 main{max-width:1400px;margin:auto;padding:24px 20px 60px;display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px;align-items:start}
 .right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-bottom:12px}
@@ -321,9 +319,6 @@ main[hidden],.page-wrap[hidden]{display:none}
 .site-status{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:#dce6ef;font:13px "Noto Sans KR",sans-serif;text-decoration:none;cursor:pointer;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip:hover{border-color:var(--acc2)}
-.problem-bar{background:#16222d;border-bottom:1px solid var(--line)}
-.problem-bar nav{max-width:1400px;margin:auto;padding:8px 20px;align-items:center}
-.problem-bar .back{color:var(--acc2);text-decoration:none;display:inline-flex;align-items:center;padding:0 12px}
 .page-wrap{max-width:1180px;margin:auto;padding:20px 20px 60px}
 .lesson-dialog.lesson-page{display:block;width:auto;max-width:none;max-height:none;overflow:visible;margin:0}
 .learn-tabs{margin-bottom:14px}
@@ -386,19 +381,13 @@ main[hidden],.page-wrap[hidden]{display:none}
 .tk-note{flex-basis:100%;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk details[open] .tk-note{display:none}
 .tk-go{border-style:dashed}
-.pb-count{color:var(--mute);font-size:14px;margin-inline-start:6px}
 .guide-intro{font-size:14px}
-/* 문제 띠 제목 (103개 드롭다운 대신) */
-.pb-title{display:inline-flex;align-items:center;gap:4px;padding:0 8px;font-size:15px;color:var(--ink)}
-.pb-title small{color:var(--mute);font-weight:400}
 /* 휴대폰: 상단 메뉴 4개를 화면 아래 탭 막대로 */
 @media(max-width:600px){
   body{padding-bottom:64px}
   .site-menu{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:var(--top);border-top:1px solid var(--line)}
   .site-menu a{justify-content:center;padding:6px 4px;font-size:15px}
   .bar{gap:8px 12px}
-  .problem-bar nav{gap:6px}.pb-title{flex-basis:100%;order:-1;padding:0}
-  .pb-count{margin-inline-start:auto}
 }
 /* 자료구조 실험실 */
 .lab-controls{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;display:grid;gap:10px}
