@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LABS } from '../src/learning/lab/labs.js';
-import { heapView, viewFor } from '../src/learning/lab/labViews.js';
+import { RACES, RACE_FRAMES } from '../src/learning/race/races.js';
+import { heapView, raceView, viewFor } from '../src/learning/lab/labViews.js';
 
 // 3D 무대 설명이 상태와 맞는지: 값마다 블록 하나, 관은 있는 블록끼리, 주황은 방금 다룬 값 하나뿐.
-function checkView(view, values) {
+function checkView(view, values, { manyHot = false } = {}) {
   const ids = view.blocks.map(block => block.id);
   assert.equal(new Set(ids).size, ids.length, '블록 id가 겹치지 않는다');
   assert.deepEqual(view.blocks.map(block => block.text).sort(), values.map(String).sort());
+  assert.ok(view.platforms.length >= 1 && view.robot && view.bounds);
   for (const pipe of view.pipes) assert.ok(ids.includes(pipe.from) && ids.includes(pipe.to), pipe.id);
-  assert.ok(view.blocks.filter(block => block.hot).length <= 1, '주황 블록은 많아야 하나');
+  if (!manyHot) assert.ok(view.blocks.filter(block => block.hot).length <= 1, '주황 블록은 많아야 하나');
   for (const block of view.blocks) assert.ok(Number.isFinite(block.x + block.y + block.z) && block.tip, block.id);
   const b = view.bounds;
   for (const block of view.blocks) assert.ok(block.x >= b.minX && block.x <= b.maxX && block.z >= b.minZ && block.z <= b.maxZ, block.id + ' 전체 보기 안');
@@ -42,4 +44,58 @@ test('힙 실험실 대본을 따라가도 무대가 늘 상태와 맞다', () =
     state = result.state;
     checkView(viewFor('heap')(state, { touched: result.touched }), state);
   }
+});
+
+// 모든 실험실이 새 무대를 가지고, 대본을 따라가며 상태와 맞는 그림을 낸다.
+const SCRIPT = {
+  stack: [['push', 5], ['peek'], ['pop'], ['pop'], ['pop']],
+  queue: [['append', 7], ['popleft'], ['appendleft', 1], ['pop'], ['popleft'], ['popleft'], ['popleft']],
+  hash: [['add', 'choi'], ['add', 'kim'], ['has', 'lee'], ['remove', 'park']],
+  bst: [['find', 60], ['insert', 65], ['insert', 90], ['insert', 95], ['insert', 99], ['find', 99]],
+  graph: [['neighbors', 'D'], ['bfs', 'A'], ['connect', 'F-G'], ['bfs', 'G']],
+};
+const valuesOf = (lab, state) => (lab.id === 'hash' ? state.order : lab.id === 'graph' ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : state);
+
+test('모든 실험실에 무대가 있다', () => {
+  for (const lab of LABS) assert.equal(typeof viewFor(lab.id), 'function', lab.id);
+});
+
+test('스택·큐·해시·BST·그래프 무대가 대본을 따라가도 상태와 맞다', () => {
+  for (const [id, steps] of Object.entries(SCRIPT)) {
+    const lab = LABS.find(item => item.id === id);
+    const view = viewFor(id);
+    let state = lab.initial();
+    const check = (st, mark) => {
+      const v = view(st, mark);
+      const expected = id === 'graph' ? valuesOf(lab, st) : valuesOf(lab, st);
+      const shown = id === 'graph' ? { ...v, blocks: v.blocks.map(b => ({ ...b, text: b.text.split('·')[0] })) } : v;
+      checkView(shown, expected, { manyHot: id === 'bst' || id === 'graph' });
+      return v;
+    };
+    check(state, {});
+    for (const [op, value] of steps) {
+      const result = lab.apply(state, op, value);
+      if (result.error) continue;
+      state = result.state;
+      check(state, { touched: result.touched, slot: result.slot, path: result.path, dist: result.dist });
+    }
+  }
+});
+
+test('BST 무대: 비교한 길만 주황이고 관도 길을 따라 주황이다', () => {
+  const lab = LABS.find(item => item.id === 'bst');
+  const result = lab.apply(lab.initial(), 'find', 60);
+  const view = viewFor('bst')(lab.initial(), { path: result.path });
+  assert.deepEqual(view.blocks.filter(b => b.hot).map(b => b.text).sort(), result.path.map(String).sort());
+  assert.equal(view.pipes.filter(p => p.hot).length, result.path.length - 1);
+});
+
+test('경주 무대: 막대는 프레임마다 자라고 다 자라면 끝이 붙는다', () => {
+  const counts = { list: 5000, ds: 100 };
+  const names = { list: 'list', ds: 'set' };
+  const early = raceView(counts, 2, names), late = raceView(counts, RACE_FRAMES, names);
+  assert.ok(late.bars[0].h > early.bars[0].h);
+  assert.ok(late.bars[0].text.startsWith('끝') && late.bars[1].text.startsWith('끝'));
+  assert.ok(late.bars[1].h < late.bars[0].h);
+  for (const race of RACES) assert.ok(raceView(race.run(10), 5, { list: race.listName, ds: race.dsName }).bars.length === 2);
 });

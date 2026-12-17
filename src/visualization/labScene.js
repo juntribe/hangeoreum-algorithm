@@ -12,7 +12,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
     plates:    [{ id, text, x, y, z }]          단 옆에 비스듬히 선 이름판 (예: "0층 · 맨 위")
     marks:     [{ id, text, x, y, z }]          앞을 보는 작은 글자판 (예: 칸 번호 "[3]")
     blocks:    [{ id, text, x, y, z, hot, tip }] 값 블록. y는 블록 바닥 높이, hot이면 주황
-    pipes:     [{ id, from, to, hot }]          두 블록(id)을 잇는 관
+    pipes:     [{ id, from, to, hot, arch }]    두 블록(id)을 잇는 관. arch만큼 가운데를 들어 올려 다른 블록 위로 넘긴다
+    bars:      [{ id, x, z, w, d, h, color, text, name }] 높이가 자라는 막대(경주). text는 막대 위, name은 막대 앞
     robot:     { x, y, z } | null               로봇이 설 자리
     focus:     { x, y, z } | null               카메라 따라가기가 다가갈 곳
     bounds:    { minX, maxX, minZ, maxZ, maxY }  전체 보기에 담을 범위
@@ -183,6 +184,39 @@ export function createLabScene(host, canvas) {
     for (const [k, o] of blocks) if (!want.has(k)) { blocks.delete(k); o.leave = 0; o.body.userData.block = null; leaving.push(o); }
   }
 
+  /* ---------- 막대(경주) ---------- */
+  const barGeo = shared(new RoundedBoxGeometry(1, 1, 1, 4, .06));
+  const bars = new Map();
+  function syncBars(list = []) {
+    const want = new Set();
+    for (const b of list) {
+      want.add(b.id);
+      let o = bars.get(b.id);
+      if (!o) {
+        const m = new T.Mesh(barGeo, new T.MeshStandardMaterial({ roughness: .45 })); m.castShadow = true; m.receiveShadow = true;
+        m.scale.set(b.w, .01, b.d); m.position.set(b.x, .005, b.z); world.add(m);
+        o = { node: m, h: .01, text: null, name: null, val: null, color: null };
+        bars.set(b.id, o);
+      }
+      if (o.color !== b.color) { o.node.material.color.copy(lin(b.color)); o.color = b.color; }
+      if (o.name !== b.name) {
+        if (o.nameNode) dispose(o.nameNode);
+        const { t, a } = chipTex(b.name, { font: 64, mono: false, bg: 'rgba(255,255,255,.92)' });
+        const n = new T.Mesh(new T.PlaneGeometry(.8 * a, .8), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+        n.position.set(b.x, .55, b.z + b.d / 2 + .6); world.add(n); o.nameNode = n; o.name = b.name;
+      }
+      if (o.text !== b.text) {
+        if (o.valNode) dispose(o.valNode);
+        const { t, a } = chipTex(b.text, { font: 64, mono: false, bg: 'rgba(255,255,255,.95)' });
+        const n = new T.Mesh(new T.PlaneGeometry(.8 * a, .8), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+        world.add(n); o.valNode = n; o.text = b.text;
+      }
+      o.target = b.h; o.x = b.x; o.z = b.z; o.w = b.w; o.d = b.d;
+      if (reduce) o.h = b.h;
+    }
+    for (const [k, o] of bars) if (!want.has(k)) { dispose(o.node); if (o.nameNode) dispose(o.nameNode); if (o.valNode) dispose(o.valNode); bars.delete(k); }
+  }
+
   /* ---------- 관 ---------- */
   const pipeMat = new T.MeshStandardMaterial({ color: lin(PIPE), roughness: .45, metalness: .15 });
   const pipeHot = new T.MeshStandardMaterial({ color: lin(0xff7a45), roughness: .45, metalness: .1 });
@@ -195,7 +229,8 @@ export function createLabScene(host, canvas) {
       const a = anchor(p.from), b = anchor(p.to);
       if (!a || !b) continue;
       want.add(p.id);
-      const pts = [a, new T.Vector3(a.x + (b.x - a.x) * .35, a.y, a.z + (b.z - a.z) * .35), new T.Vector3(b.x - (b.x - a.x) * .35, b.y + .15, b.z - (b.z - a.z) * .3), b];
+      const up = p.arch ?? 0;
+      const pts = [a, new T.Vector3(a.x + (b.x - a.x) * .35, a.y + up, a.z + (b.z - a.z) * .35), new T.Vector3(b.x - (b.x - a.x) * .35, b.y + .15 + up, b.z - (b.z - a.z) * .3), b];
       const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 32, .12, 10);
       let m = pipeNodes.get(p.id);
       if (!m) { m = new T.Mesh(geo, pipeMat); m.castShadow = true; m.receiveShadow = true; world.add(m); pipeNodes.set(p.id, m); }
@@ -258,13 +293,13 @@ export function createLabScene(host, canvas) {
 
   /* ---------- 카메라 ---------- */
   const OFF = new T.Vector3(0, .62, 1).normalize();
-  let follow = true, fly = null, view = null;
+  let follow = true, fly = null, view = null, userMoved = false;
   const fov = () => T.MathUtils.degToRad(cam.fov / 2);
   function overviewPose() {
     const b = view?.bounds ?? { minX: -6, maxX: 6, minZ: -4, maxZ: 4, maxY: 3 };
     const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
     const halfW = (b.maxX - b.minX) / 2 + 1.5, halfD = (b.maxZ - b.minZ) / 2 + 2;
-    const dist = Math.max(halfW / (Math.tan(fov()) * cam.aspect), (halfD + b.maxY * .6) / Math.tan(fov()) * .9, 12);
+    const dist = Math.max(halfW / (Math.tan(fov()) * cam.aspect) * .92, (halfD * .6 + b.maxY * .55) / Math.tan(fov()), 10);
     const target = new T.Vector3(cx, b.maxY * .35, cz + .4);
     return { target, pos: target.clone().addScaledVector(OFF, dist) };
   }
@@ -277,8 +312,8 @@ export function createLabScene(host, canvas) {
     const target = new T.Vector3(f.x, f.y + .4, f.z + 1.2);
     return { target, pos: target.clone().addScaledVector(OFF, 20 * narrow) };
   }
-  function aim(instant) { if (!view) return; flyTo(follow && view.focus ? focusPose(view.focus) : overviewPose(), instant); }
-  controls.addEventListener('start', () => { fly = null; });
+  function aim(instant) { if (!view) return; userMoved = false; flyTo(follow && view.focus ? focusPose(view.focus) : overviewPose(), instant); }
+  controls.addEventListener('start', () => { fly = null; userMoved = true; });
 
   /* ---------- 호버 말풍선 ---------- */
   const tip = document.createElement('div'); tip.className = 'lab3d-tip'; tip.hidden = true; host.append(tip);
@@ -310,7 +345,7 @@ export function createLabScene(host, canvas) {
   let first = true;
   function set(v) {
     view = v;
-    syncPlatforms(v.platforms); syncPlates(v.plates); syncMarks(v.marks); syncBlocks(v.blocks);
+    syncPlatforms(v.platforms); syncPlates(v.plates); syncMarks(v.marks); syncBlocks(v.blocks); syncBars(v.bars);
     pipeList = v.pipes ?? []; pipesDirty = true;
     moveRobot(v.robot);
     const b = v.bounds;
@@ -349,6 +384,12 @@ export function createLabScene(host, canvas) {
         moving = true;
       } else o.node.position.copy(o.to);
       o.lift += (o.liftT - o.lift) * Math.min(1, dt * 10); o.node.position.y += o.lift;
+    }
+    for (const o of bars.values()) {
+      o.h += (o.target - o.h) * Math.min(1, dt * 9); if (Math.abs(o.target - o.h) < .005) o.h = o.target;
+      const h = Math.max(.01, o.h); // 막대는 단(높이 .35) 위에 선다
+      o.node.scale.set(o.w, h, o.d); o.node.position.set(o.x, .35 + h / 2, o.z);
+      o.valNode.position.set(o.x, .35 + h + .75, o.z + o.d / 2 + .1);
     }
     for (let i = leaving.length - 1; i >= 0; i--) {
       const o = leaving[i]; o.leave += dt * 2.2;
@@ -392,7 +433,7 @@ export function createLabScene(host, canvas) {
   }
 
   const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-  const ro = new ResizeObserver(() => { fit(); }); ro.observe(host); fit();
+  const ro = new ResizeObserver(() => { fit(); if (view && !userMoved) aim(true); }); ro.observe(host); fit();
   let io = null;
   if (typeof IntersectionObserver === 'function') {
     io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }); io.observe(host);
