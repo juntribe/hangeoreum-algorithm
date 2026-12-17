@@ -233,7 +233,7 @@ export default function DataLab({ initial, onChoose }) {
         {cells.length ? (
           <div className="lab-arr" onPointerLeave={() => setHoverSlots([])}>
             {cells.map(cell => (
-              <div key={cell.label} tabIndex={0} className={'cell' + (cell.hot ? ' new' : '') + (cell.empty ? ' empty' : '') + (touches(cell.slots) ? ' hl' : '')}
+              <div key={cell.label} tabIndex={0} className={'cell' + (cell.hot ? ' new' : '') + (cell.empty ? ' empty' : '') + (touches(cell.slots) ? ' linked' : '')}
                 onPointerEnter={() => setHoverSlots(cell.slots)} onFocus={() => setHoverSlots(cell.slots)} onBlur={() => setHoverSlots([])}>
                 <i>{cell.label}</i><b>{cell.text}</b>
               </div>
@@ -251,7 +251,7 @@ export default function DataLab({ initial, onChoose }) {
               <thead><tr><th scope="col">단계</th><th scope="col">하는 일</th>{meta.cols.map(col => <th scope="col" key={col}>{col}</th>)}</tr></thead>
               <tbody>
                 {frames.map((frameRow, n) => (
-                  <tr key={n} tabIndex={0} className={(n === fi ? 'cur' : n > fi ? 'later' : '') + (touches(frameRow.slots) ? ' hl' : '')}
+                  <tr key={n} tabIndex={0} className={(n === fi ? 'cur' : n > fi ? 'later' : '') + (touches(frameRow.slots) ? ' linked' : '')}
                     onPointerEnter={() => setHoverSlots(frameRow.slots)} onPointerLeave={() => setHoverSlots([])}
                     onFocus={() => setHoverSlots(frameRow.slots)} onBlur={() => setHoverSlots([])}
                     onClick={() => { setAuto(false); save({ ...run, frame: n }); }}
