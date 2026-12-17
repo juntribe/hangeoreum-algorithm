@@ -761,5 +761,9 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     for (const [id, event] of [["qnext","onclick"],["predict","onchange"],["hintMore","onclick"],["pseudoCheck","onclick"],["toCode","onclick"],["handGo","onclick"],["pknext","onclick"],["gwhich","onchange"],["run","onclick"],["which","onchange"],["reset","onclick"],["lang","onchange"]]) $(id)[event] = null;
   }
 
-  return {setProblem, selectMode, jump, next, play, changeSpeed, syncEditor, dispose};
+  return {
+    setProblem, selectMode, jump, next, play, changeSpeed, syncEditor, dispose,
+    overview: () => scene?.overview(),
+    setFollow: on => scene?.setFollow(on),
+  };
 }

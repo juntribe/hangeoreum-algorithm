@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { canvasTex, createEnvironment, createRobot, createStage, createStageTip, faceTex, lin } from './stage3d.js';
 
 /*
-  자료구조 실험실 전용 3D 장면. 문제 풀이 화면의 scene.js와 따로 둔다.
+  자료구조 실험실과 경주의 도형 및 애니메이션.
   밝은 무대 위에 값이 새겨진 입체 블록, 굵은 관, 층 단, 큰 로봇을 그린다.
   무엇을 어디에 둘지는 실험실마다 view 함수(src/learning/lab/labViews.js)가 정하고, 여기서는 그 설명대로 그리고 움직이기만 한다.
 
@@ -21,50 +21,16 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 */
 
 export const BLOCK = { w: 1.75, h: 1.15 };
-const HOT = 0xff5a1f, CREAM = 0xf6f0e4, PIPE = 0x3f5f66, INK = '#26323a';
+const HOT = 0xff5a1f, CREAM = 0xf6f0e4, PIPE = 0x3f5f66;
 const FONT = '"Noto Sans KR", "Jua", system-ui, sans-serif';
-// three 0.128은 색 값을 선형으로 받는다. 화면 출력은 sRGB이므로 sRGB 색을 선형으로 바꿔 넣어야 디자인한 색 그대로 보인다.
-const lin = c => new T.Color(c).convertSRGBToLinear();
 
 export function createLabScene(host, canvas) {
   const controller = new AbortController();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  R.setPixelRatio(Math.min(devicePixelRatio, 2));
-  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-  R.outputEncoding = T.sRGBEncoding;
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .95;
-
-  const sc = new T.Scene();
-  sc.fog = new T.Fog(lin(0x22384f), 60, 140); // 사이트 3D와 같은 어두운 남색 하늘(바탕은 CSS 그라데이션)
-  const cam = new T.PerspectiveCamera(36, 1, .1, 400);
-  const controls = new OrbitControls(cam, canvas);
-  controls.enableDamping = true; controls.minDistance = 6; controls.maxDistance = 90; controls.maxPolarAngle = 1.38;
-
-  sc.add(new T.HemisphereLight(0xeaf4ff, 0xc9b99a, .8));
-  const sun = new T.DirectionalLight(0xfff3e2, 1.05);
-  sun.position.set(-9, 22, 14); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
-  sc.add(sun); sc.add(sun.target);
-  const fill = new T.DirectionalLight(0xd6ecff, .28); fill.position.set(12, 8, -6); sc.add(fill);
+  const { R, sc, cam, controls, sun } = createStage(canvas);
 
 
   /* ---------- 글자 텍스처 ---------- */
-  function canvasTex(w, h, draw) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
-    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t;
-  }
-  // 블록 앞면: 새긴 듯한 숫자. 앞면 비율(가로 > 세로)에 맞춰 그린다.
-  function faceTex(text, hot) {
-    return canvasTex(300, 200, (g, w, h) => {
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      const s = String(text);
-      g.font = `700 ${s.length > 3 ? 104 : s.length > 2 ? 124 : 150}px ${FONT}`;
-      g.fillStyle = hot ? 'rgba(120,30,0,.45)' : 'rgba(255,255,255,.9)'; g.fillText(s, w / 2 + 3, h / 2 + 10);
-      g.fillStyle = hot ? '#ffffff' : INK; g.fillText(s, w / 2, h / 2 + 6);
-    });
-  }
   function chipTex(text, { bg = 'rgba(255,255,255,.88)', fg = '#24363a', font = 60, mono = true } = {}) {
     const probe = document.createElement('canvas').getContext('2d');
     const f = `${mono ? 600 : 700} ${font}px ${mono ? 'ui-monospace, Menlo, Consolas, monospace' : FONT}`;
@@ -92,37 +58,7 @@ export function createLabScene(host, canvas) {
   const world = new T.Group(); sc.add(world);
 
   /* ---------- 사이트 3D와 같은 배경: 떠 있는 풀 섬, 나무와 돌, 구름 ---------- */
-  const std = (c, o = {}) => new T.MeshStandardMaterial({ color: lin(c), roughness: .62, metalness: .02, ...o });
-  const lump = (g, m, shadow = true) => { const o = new T.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; return o; };
-  let island = null, islandSig = '';
-  function tree(x, z, k) {
-    const g = new T.Group();
-    const trunk = lump(new T.CylinderGeometry(.09 * k, .13 * k, .7 * k, 6), std(0x9a6b47)); trunk.position.y = .35 * k; g.add(trunk);
-    const c1 = lump(new T.IcosahedronGeometry(.55 * k, 0), std(0x5fbf72, { flatShading: true })); c1.position.y = k; g.add(c1);
-    const c2 = lump(new T.IcosahedronGeometry(.38 * k, 0), std(0x77cf84, { flatShading: true })); c2.position.set(.22 * k, 1.35 * k, .1 * k); g.add(c2);
-    g.position.set(x, 0, z); return g;
-  }
-  function buildIsland(w, d) {
-    const sig = w.toFixed(0) + 'x' + d.toFixed(0);
-    if (island && sig === islandSig) return;
-    if (island) dispose(island);
-    islandSig = sig; island = new T.Group();
-    const top = lump(new RoundedBoxGeometry(w, .5, d, 4, .24), std(0x9fdc8c)); top.position.y = -.25; island.add(top);
-    const soil = lump(new RoundedBoxGeometry(w - .3, .9, d - .3, 4, .3), std(0xc79a6a)); soil.position.y = -.85; island.add(soil);
-    const rock = lump(new T.ConeGeometry(Math.min(w, d) * .48, 3.2, 7, 1), std(0x9c8a7a, { flatShading: true }));
-    rock.scale.set(w / Math.min(w, d), 1, d / Math.min(w, d)); rock.rotation.x = Math.PI; rock.position.y = -2.85; island.add(rock);
-    for (const [x, z, k] of [[-w / 2 + .9, -d / 2 + .9, 1], [w / 2 - .9, -d / 2 + 1.1, .8], [w / 2 - .7, d / 2 - .8, .6], [-w / 2 + .8, d / 2 - .9, .7]]) island.add(tree(x, z, k));
-    for (const [x, z] of [[-w / 2 + .6, d / 2 - .6 - 1.4], [w / 2 - 1.6, -d / 2 + .5], [-w / 2 + 1.8, -d / 2 + .4]]) { const b = lump(new T.DodecahedronGeometry(.28, 0), std(0xb8b2a8, { flatShading: true })); b.position.set(x, .12, z); island.add(b); }
-    for (let i = 0; i < 9; i++) { const f = lump(new T.SphereGeometry(.07, 6, 4), std([0xffd36e, 0xff9fb2, 0xffffff][i % 3]), false); f.position.set((i * 1.37 % 1 - .5) * (w - 1), .03, (i % 2 ? 1 : -1) * (d / 2 - .35)); island.add(f); }
-    world.add(island);
-  }
-  const clouds = [];
-  for (let i = 0; i < 5; i++) {
-    const c = new T.Group(), m = std(0xffffff, { roughness: 1 });
-    for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.SphereGeometry(.7 + (k % 2) * .35, 10, 8), m); b.position.set(k * .8 - 1.2, (k % 2) * .25, (k % 3) * .2); c.add(b); }
-    c.position.set(-26 + i * 13, 7 + (i % 3) * 2.4, -20 - (i % 2) * 6); c.scale.setScalar(1.1 + (i % 3) * .3);
-    sc.add(c); clouds.push(c);
-  }
+  const environment = createEnvironment(sc, world, dispose);
   const platforms = new Map(), plates = new Map(), marks = new Map();
   function syncPlatforms(list = []) {
     const want = new Set();
@@ -273,40 +209,8 @@ export function createLabScene(host, canvas) {
   }
 
   /* ---------- 로봇 ---------- */
-  const robot = new T.Group(); sc.add(robot);
-  const white = new T.MeshStandardMaterial({ color: lin(0xfbfbf8), roughness: .28, metalness: .05 });
-  const teal = new T.MeshStandardMaterial({ color: lin(0x0f8b97), roughness: .4, metalness: .1 });
-  const visor = new T.MeshStandardMaterial({ color: lin(0x11161c), roughness: .15, metalness: .3 });
-  const eyeMat = new T.MeshBasicMaterial({ color: lin(0x8ff4ff) });
-  const coreMat = new T.MeshStandardMaterial({ color: lin(0xff6a2b), emissive: lin(0xff5a1f), emissiveIntensity: 1.1 });
-  const part = (geo, m, x, y, z, parent) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-  // 캡슐: 원기둥 + 양 끝 반구
-  function capsule(r, len, m, parent, y) {
-    const g = new T.Group(); g.position.y = y; parent.add(g);
-    part(new T.CylinderGeometry(r, r, len, 14), m, 0, 0, 0, g);
-    part(new T.SphereGeometry(r, 14, 10), m, 0, len / 2, 0, g);
-    part(new T.SphereGeometry(r, 14, 10), m, 0, -len / 2, 0, g);
-    return g;
-  }
-  const body = new T.Group(); robot.add(body);
-  part(new RoundedBoxGeometry(1.15, 1.0, .85, 4, .3), white, 0, 1.25, 0, body);
-  part(new RoundedBoxGeometry(.6, .42, .08, 3, .08), teal, 0, 1.28, .43, body);
-  part(new T.SphereGeometry(.11, 20, 16), coreMat, 0, 1.28, .48, body);
-  part(new T.CylinderGeometry(.22, .26, .16, 20), teal, 0, 1.82, 0, body);
-  const head = new T.Group(); head.position.y = 2.32; body.add(head);
-  part(new RoundedBoxGeometry(1.5, 1.05, 1.15, 5, .38), white, 0, 0, 0, head);
-  part(new RoundedBoxGeometry(1.22, .72, .2, 4, .16), visor, 0, -.02, .52, head);
-  const eyes = [-.27, .27].map(x => { const e = capsule(.085, .14, eyeMat, head, .03); e.position.x = x; e.position.z = .63; return e; });
-  const mouth = part(new T.TorusGeometry(.1, .025, 8, 24, Math.PI), eyeMat, 0, -.2, .63, head); mouth.rotation.z = Math.PI;
-  [-.8, .8].forEach(x => { part(new T.CylinderGeometry(.17, .17, .16, 24), teal, x, 0, 0, head).rotation.z = Math.PI / 2; });
-  part(new T.CylinderGeometry(.035, .035, .42, 10), visor, 0, .72, 0, head);
-  part(new T.SphereGeometry(.13, 20, 16), coreMat, 0, .98, 0, head);
-  const limb = (x, y, len, r) => { const piv = new T.Group(); piv.position.set(x, y, 0); body.add(piv); capsule(r, len, white, piv, -len / 2 - r); return piv; };
-  const armL = limb(-.72, 1.6, .55, .14), armR = limb(.72, 1.6, .55, .14);
-  [armL, armR].forEach(a => part(new T.SphereGeometry(.2, 18, 16), teal, 0, -.95, 0, a));
-  const legL = limb(-.3, .78, .3, .17), legR = limb(.3, .78, .3, .17);
-  [legL, legR].forEach(l => part(new RoundedBoxGeometry(.38, .18, .5, 3, .07), teal, 0, -.68, .07, l));
-  robot.scale.setScalar(1.15);
+  const { robot, body, head, eyes, coreMat, arms: [armL, armR], legs: [legL, legR] } = createRobot();
+  sc.add(robot);
   const halo = new T.Mesh(new T.RingGeometry(.7, .86, 48), new T.MeshBasicMaterial({ color: lin(0x0f8b97), transparent: true, opacity: .55 }));
   halo.rotation.x = -Math.PI / 2; sc.add(halo);
   const B = { from: new T.Vector3(), to: new T.Vector3(), t: 1, jump: 0, dur: 1, phase: 0, yaw: 0, wave: 0, blink: 2, blinkT: -1 };
@@ -348,7 +252,7 @@ export function createLabScene(host, canvas) {
   controls.addEventListener('start', () => { fly = null; userMoved = true; });
 
   /* ---------- 호버 말풍선 ---------- */
-  const tip = document.createElement('div'); tip.className = 'lab3d-tip'; tip.hidden = true; host.append(tip);
+  const tip = createStageTip(host, canvas);
   const ray = new T.Raycaster(), mouse = new T.Vector2();
   // 마우스가 올라간 블록 하나와, 밖(변수 표·배열)에서 알려 준 칸 번호들을 같은 방식으로 들어 올려 빛낸다.
   let hovered = null, glow = new Set(), onHover = null;
@@ -372,13 +276,9 @@ export function createLabScene(host, canvas) {
     const hit = ray.intersectObjects([...blocks.values()].map(o => o.body), false)[0];
     const o = hit && blocks.get(hit.object.userData.block);
     setHovered(o || null);
-    if (!o || !o.tip) { tip.hidden = true; return; }
-    tip.textContent = ''; o.tip.split('\n').forEach((line, i) => { const el = document.createElement(i ? 'span' : 'b'); el.textContent = line; tip.append(el); });
-    tip.hidden = false;
-    tip.style.left = Math.min(e.clientX - r.left + 16, r.width - tip.offsetWidth - 8) + 'px';
-    tip.style.top = Math.max(8, e.clientY - r.top - tip.offsetHeight - 12) + 'px';
+    tip.show(o?.tip, e);
   });
-  listen(canvas, 'pointerleave', () => { setHovered(null); tip.hidden = true; });
+  listen(canvas, 'pointerleave', () => { setHovered(null); tip.hide(); });
 
   /* ---------- set ---------- */
   let first = true;
@@ -390,7 +290,7 @@ export function createLabScene(host, canvas) {
     const b = v.bounds;
     if (b) {
       const iw = Math.max(14, b.maxX - b.minX + 4), id = Math.max(10, b.maxZ - b.minZ + 4);
-      buildIsland(iw, id); island.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+      environment.fit(iw, id, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2);
       const s = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2 + 6;
       Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 120 }); sun.shadow.camera.updateProjectionMatrix();
       const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
@@ -432,7 +332,7 @@ export function createLabScene(host, canvas) {
       o.node.scale.set(o.w, h, o.d); o.node.position.set(o.x, .35 + h / 2, o.z);
       o.valNode.position.set(o.x, .35 + h + .75, o.z + o.d / 2 + .1);
     }
-    if (!reduce) for (const c of clouds) { c.position.x += dt * .35; if (c.position.x > 40) c.position.x = -40; }
+    if (!reduce) environment.moveClouds(dt);
     for (let i = leaving.length - 1; i >= 0; i--) {
       const o = leaving[i]; o.leave += dt * 2.2;
       o.node.position.y += dt * 4; o.node.scale.setScalar(Math.max(.01, 1 - o.leave));
