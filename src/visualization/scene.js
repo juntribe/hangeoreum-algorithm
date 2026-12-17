@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createEnvironment, createRobot, createStage, createStageTip, faceTex, lin } from './stage3d.js';
-import { cleanFocus, faceAngle, guideSpot } from './focus.js';
+import { cleanFocus, extentOf, faceAngle, faceLabels, islandOf, robotSpot, union } from './focus.js';
 
 /* ---------- three.js 장면: 떠 있는 섬과 도우미 로봇 ---------- */
 export function createScene(host, canvas){
@@ -42,7 +42,7 @@ export function createScene(host, canvas){
   /* 섬 */
   const world = new T.Group(); sc.add(world);
   const environment = createEnvironment(sc, world, removeNode);
-  let islandW = 9, islandD = 7.2;
+  let islandW = 9, islandD = 7.2, fixedExtent = null;
 
   /* 글자 배지 */
   const tex = new Map();
@@ -83,6 +83,9 @@ export function createScene(host, canvas){
         face.rotation.x = -Math.PI / 2;
         face.position.y = .183;
         face.scale.set(.76, .54, 1);
+      } else if (object.kind === 'cube') {
+        face.rotation.x = -Math.PI / 2;
+        face.position.y = .465;
       } else {
         face.position.z = .463;
         face.scale.set(.8, .72, 1);
@@ -109,13 +112,15 @@ export function createScene(host, canvas){
   const tileGeo = rbox(1.2, .16, 1.2, .07), tileMats = new Map();
   const tileMat = c => { if (!tileMats.has(c)) tileMats.set(c, mat(c)); return tileMats.get(c); };
   const BASE = '#9aa5ae';
-  let pickIds = null, onPick = null, hovered = null;
-  function setPick(ids, cb){ pickIds = ids ? new Set(ids) : null; onPick = cb || null; for (const [id, o] of objs) o.pk = !!(pickIds && pickIds.has(id)); host.classList.toggle('picking', !!pickIds); }
+  let pickIds = null, onPick = null, hovered = null, hoverCache = null;
+  function setPick(ids, cb){ pickIds = ids ? new Set(ids) : null; onPick = cb || null; for (const [id, o] of objs) o.pk = !!(pickIds && pickIds.has(id)); host.classList.toggle('picking', !!pickIds); hoverCache = null; wake(); }
   function nope(){ B.shake = 1; }
 
   const CREAM = 0xf6f0e4;
   function set(items, meta = {}){
     hovered = null;
+    hoverCache = null;
+    wake();
     tip.hide();
     const keep = new Set(), slots = new Map();
     let minX = 0, maxX = 0, minZ = 0, maxZ = 0, topY = 2, barTop = 0;
@@ -127,7 +132,10 @@ export function createScene(host, canvas){
       if (!it.tag && !it.bar) colTop.set(key(it.x), Math.max(colTop.get(key(it.x)) || TILE, TILE + (idxOf(it) + 1) * CUBE));
       if (it.bar) { colTop.set(key(it.x), Math.max(colTop.get(key(it.x)) || 0, it.h + TILE)); barTop = Math.max(barTop, it.h + TILE); }
     }
+    /* 격자 칸(납작한 블록)과 같은 자리에 뜬 짧은 이름표는 칸 윗면 숫자로 옮겨 이름표가 겹치지 않게 한다 */
+    const { topText, onFace } = faceLabels(items);
     for (const it of items) {
+      if (onFace.has(it)) continue;
       keep.add(it.id);
       if (!it.arrow) { minX = Math.min(minX, it.x); maxX = Math.max(maxX, it.x); }
       const iz = it.z || 0; minZ = Math.min(minZ, iz); maxZ = Math.max(maxZ, iz);
@@ -170,6 +178,11 @@ export function createScene(host, canvas){
         slots.set(it.x.toFixed(2), {x:it.x, c:it.color});
         topY = Math.max(topY, it.h);
       }
+      if (kind === 'cube') {
+        o.val = topText.get(it.id);
+        setValueFace(o, o.val, lin(it.color));
+        if (o.face) { const fw = Math.min(.88 * (it.sx || 1), .88 * (it.sz || 1) * 1.5) * .86; o.face.scale.set(fw / (it.sx || 1), fw / 1.5 / (it.sz || 1), 1); }
+      }
       if (kind === 'cube' && it.free) { o.tc = lin(it.color); if (!it.notile && !it.z) slots.set(it.x.toFixed(2), {x:it.x, c:BASE}); topY = Math.max(topY, it.y + (it.sy || 1) * .88); }
       else if (kind === 'cube') { o.tc = lin(it.color); slots.set(it.x.toFixed(2), {x:it.x, c:BASE}); topY = Math.max(topY, TILE + (idxOf(it) + 1) * CUBE); }
     }
@@ -185,26 +198,18 @@ export function createScene(host, canvas){
     /* 로봇은 배열이나 그래프 앞을 가리지 않도록 옆에서 안내한다. */
     const act = meta.act || 'idle';
     const focus = cleanFocus(meta.focus);
-    const spot = meta.aside ? guideSpot(focus, items) : null;
-    if (spot) {
-      B.tx = spot.x; B.tz = spot.z; B.look = spot.look;
-    } else if (focus && typeof focus === 'object') {
-      B.tx = focus.x; B.tz = focus.z; B.look = focus;
-    } else {
-      B.tx = focus != null ? focus : Math.min(maxX + 1.65, Math.max(8, 2 * Math.max(Math.abs(minX), Math.abs(maxX)) + 4.5) / 2 - 1);
-      B.tz = Math.min(maxZ + (focus != null ? 2.6 : 1.65), Math.max(7.2, 2 * Math.max(Math.abs(minZ), Math.abs(maxZ)) + 4.2) / 2 - .8);
-      B.look = focus != null ? focus : null;
-    }
-    /* 섬은 물체와 로봇이 모두 올라가도록 넓힌다 */
-    islandW = Math.max(8, 2 * Math.max(Math.abs(minX), Math.abs(maxX)) + 4.5, 2 * Math.abs(B.tx) + 2.4);
-    islandD = Math.max(7.2, 2 * Math.max(Math.abs(minZ), Math.abs(maxZ)) + 4.2, 2 * Math.abs(B.tz) + 2.4);
+    const spot = robotSpot(items, meta, { minX, maxX, minZ, maxZ, topY });
+    B.tx = spot.x; B.tz = spot.z; B.look = spot.look;
+    /* 섬과 전체 보기 범위: 문제 전체 단계 범위(setExtent)가 있으면 그것으로 고정해 단계마다 흔들리지 않게 한다 */
+    const here = union({ minX, maxX, minZ, maxZ, topY }, { minX: B.tx - .7, maxX: B.tx + .7, minZ: B.tz - .65, maxZ: B.tz + .65, topY: 2.85 });
+    const frameExt = fixedExtent ? union(fixedExtent, here) : here;
+    ({ w: islandW, d: islandD } = islandOf(frameExt, { x: B.tx, z: B.tz }));
     environment.fit(islandW, islandD);
     const shadowSize = Math.max(islandW, islandD) / 2 + 3;
     Object.assign(sun.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: 100 });
     sun.shadow.camera.updateProjectionMatrix();
 
-    bounds = { minX: Math.min(minX, B.tx - .7), maxX: Math.max(maxX, B.tx + .7),
-      minZ: Math.min(minZ, B.tz - .65), maxZ: Math.max(maxZ, B.tz + .65), maxY: Math.max(topY, 2.85) };
+    bounds = { minX: frameExt.minX, maxX: frameExt.maxX, minZ: frameExt.minZ, maxZ: frameExt.maxZ, maxY: Math.max(frameExt.topY, 2.85) };
     cameraFocus = spot ? spot.look : typeof focus === 'number' ? { x: focus, z: 0 } : focus;
     if (!cameraMoved) aim();
     B.act = act; B.actT = 0;
@@ -296,12 +301,14 @@ export function createScene(host, canvas){
     const base = mesh(new T.CylinderGeometry(.12, .15, .08, 10), mat(0x7a5a3a)); base.position.y = .04; g.add(base);
     return g;
   }
+  /* 꽃가루 조각은 지오메트리 하나와 색 다섯 개를 함께 쓴다 */
+  const confettiGeo = new T.BoxGeometry(.12, .04, .2);
+  const confettiMats = [0x00a862, 0x2f6fed, 0xf08a24, 0xffd66b, 0xff93b8].map(color => new T.MeshBasicMaterial({color}));
   function celebrate(){
     if (reduce) return;
     B.vy = 4.2; B.spin = 1;
-    const cols = [0x00a862, 0x2f6fed, 0xf08a24, 0xffd66b, 0xff93b8];
     for (let i = 0; i < 70; i++) {
-      const m = new T.Mesh(new T.BoxGeometry(.12, .04, .2), new T.MeshBasicMaterial({color:cols[i % cols.length]}));
+      const m = new T.Mesh(confettiGeo, confettiMats[i % confettiMats.length]);
       m.position.set((Math.random() - .5) * 2, 3 + Math.random(), (Math.random() - .5) * 2);
       m.userData.v = new T.Vector3((Math.random() - .5) * 7, 4 + Math.random() * 4, (Math.random() - .5) * 5);
       m.userData.r = new T.Vector3(Math.random() * 8, Math.random() * 8, 0); m.userData.life = 2.6;
@@ -322,11 +329,12 @@ export function createScene(host, canvas){
     }
   }
   function clear(){
+    fixedExtent = null;
     objs.forEach(removeEntry);
     objs.clear();
     for (const tile of tiles.values()) world.remove(tile);
     tiles.clear();
-    confetti.forEach(removeNode);
+    confetti.forEach(m => sc.remove(m));
     confetti.length = 0;
     pruneCaches();
   }
@@ -368,11 +376,17 @@ export function createScene(host, canvas){
   function overview() {
     cameraMoved = false;
     aim(false, true);
+    wake();
   }
   function setFollow(enabled) {
     follow = enabled;
     cameraMoved = false;
     aim();
+    wake();
+  }
+  /* 문제 전체 단계([{items, meta}])로 섬·카메라 범위를 한 번 정한다. null이면 단계마다 계산 */
+  function setExtent(frames) {
+    fixedExtent = frames?.length ? extentOf(frames) : null;
   }
   function setView(v) {
     const width = Math.max(4, (v?.r ?? 14) * .28);
@@ -380,6 +394,7 @@ export function createScene(host, canvas){
     cameraFocus = null;
     cameraMoved = false;
     aim(false, true);
+    wake();
   }
   function stopTracking() {
     cameraMoved = true;
@@ -390,7 +405,13 @@ export function createScene(host, canvas){
   const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2) ** 3 / 2;
   let last = null, time = 0, pressed = null, animationFrame = null;
   let inViewport = typeof IntersectionObserver !== "function";
-  const canRender = () => inViewport && !document.hidden && !controller.signal.aborted;
+  /* 바뀔 때만 그린다: 단계·카메라·마우스 변화가 있으면 잠깐 깨어 있고, 움직임이 끝나면 멈춘다 */
+  let awakeUntil = 0;
+  const canRender = () => inViewport && !document.hidden && !controller.signal.aborted && performance.now() < awakeUntil;
+  function wake(seconds = 2.5){
+    awakeUntil = Math.max(awakeUntil, performance.now() + seconds * 1000);
+    syncVisibility();
+  }
   function syncVisibility(){
     if (canRender()) {
       if (animationFrame === null) animationFrame = requestAnimationFrame(frame);
@@ -484,7 +505,7 @@ export function createScene(host, canvas){
     for (let i = confetti.length - 1; i >= 0; i--) {
       const m = confetti[i], u = m.userData; u.life -= dt;
       u.v.y -= 9 * dt; u.v.multiplyScalar(.985); m.position.addScaledVector(u.v, dt); m.rotation.x += u.r.x * dt; m.rotation.y += u.r.y * dt;
-      if (u.life < 0 || m.position.y < -3) { removeNode(m); confetti.splice(i, 1); }
+      if (u.life < 0 || m.position.y < -3) { sc.remove(m); confetti.splice(i, 1); }
     }
     if (!reduce) environment.moveClouds(dt);
     if (destination) {
@@ -495,6 +516,9 @@ export function createScene(host, canvas){
     }
     controls.update();
     R.render(sc, cam);
+    const busy = pickIds || confetti.length || destination || dist > .02 || B.y > 0 || B.spin > 0 || B.shake > 0
+      || [...objs.values()].some(o => o.to && o.t < 1);
+    if (busy) awakeUntil = Math.max(awakeUntil, performance.now() + 600);
     syncVisibility();
   }
   const fit = () => {
@@ -505,27 +529,37 @@ export function createScene(host, canvas){
     cam.fov = w / h < 1 ? 46 : 36;
     cam.updateProjectionMatrix();
     if (!cameraMoved) aim(follow, true);
+    wake(.5);
   };
   const ro = new ResizeObserver(fit); ro.observe(host); fit();
   const cv = R.domElement;
   const listen = (target, name, fn) => target.addEventListener(name, fn, { signal: controller.signal });
   listen(cv, 'wheel', stopTracking);
+  controls.addEventListener('change', () => wake(1));
   listen(cv, 'pointerdown', e => {
     if (!e.isPrimary) { pressed = null; stopTracking(); return; }
     pressed = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY };
   });
   const tip = createStageTip(host, canvas);
   const ray = new T.Raycaster(), ndc = new T.Vector2();
+  let lastHover = -Infinity;
+  /* 광선 검사 후보는 장면이 바뀔 때만 다시 모은다(set·setPick에서 비움) */
+  function hoverTargets(candidates){
+    if (hoverCache && hoverCache.key === candidates) return hoverCache.list;
+    const list = [];
+    for (const [id, o] of objs) {
+      if (candidates ? !candidates.has(id) : o.val == null && !o.text) continue;
+      for (const n of [o.node, o.lab]) if (n) { n.traverse(c => { c.userData.pid = id; }); list.push(n); }
+    }
+    hoverCache = { key: candidates, list };
+    return list;
+  }
   function hitId(e, candidates = null){
     const r = cv.getBoundingClientRect();
     if (!r.width || !r.height) return null;
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, cam);
-    const cands = [];
-    for (const [id, o] of objs) {
-      if (candidates ? !candidates.has(id) : o.val == null && !o.text) continue;
-      for (const n of [o.node, o.lab]) if (n?.visible) { n.traverse(c => { c.userData.pid = id; }); cands.push(n); }
-    }
+    const cands = hoverTargets(candidates).filter(n => n.visible);
     const h = ray.intersectObjects(cands, true).find(hit => hit.object.visible);
     return h ? h.object.userData.pid : null;
   }
@@ -540,18 +574,22 @@ export function createScene(host, canvas){
       stopTracking();
     }
     if (e.buttons) { hovered = null; tip.hide(); return; }
+    if (e.timeStamp - lastHover < 40) return; // 마우스 이동마다가 아니라 0.04초에 한 번만 검사
+    lastHover = e.timeStamp;
     const id = hitId(e, pickIds);
-    hovered = objs.get(id) ?? null;
+    const now = objs.get(id) ?? null;
+    if (now !== hovered) wake(1);
+    hovered = now;
     cv.style.cursor = pickIds && id != null ? 'pointer' : 'grab';
     const value = hovered?.val ?? hovered?.text;
     tip.show(value == null ? null : String(value), e);
   });
   listen(cv, 'pointercancel', () => { pressed = null; });
   listen(cv, 'pointerleave', () => { pressed = null; hovered = null; tip.hide(); });
-  listen(document, 'visibilitychange', syncVisibility);
+  listen(document, 'visibilitychange', () => wake(1));
   const intersection = inViewport ? null : new IntersectionObserver(([entry]) => {
     inViewport = Boolean(entry?.isIntersecting && entry.intersectionRatio > 0);
-    syncVisibility();
+    wake(1);
   });
   intersection?.observe(host);
   environment.fit(islandW, islandD);
@@ -571,11 +609,13 @@ export function createScene(host, canvas){
       for (const entry of [].concat(material || [])) materials.add(entry);
     });
     tileMats.forEach(material => materials.add(material));
+    geometries.add(confettiGeo);
+    confettiMats.forEach(material => materials.add(material));
     geometries.forEach(geometry => geometry.dispose());
     materials.forEach(material => material.dispose());
     tex.forEach(({t: texture}) => texture.dispose());
     sun.shadow.dispose?.();
     R.dispose();
   }
-  return {set, clear, view:setView, setPick, nope, overview, setFollow, dispose};
+  return {set, clear, view:setView, setExtent, setPick, nope, overview, setFollow, dispose};
 }

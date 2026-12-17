@@ -410,7 +410,7 @@ main[hidden],.page-wrap[hidden]{display:none}
 .stage.s0-stage.orbit-stage{height:clamp(300px,44vh,420px)}
 .stage.lab3d .count,.stage.orbit-stage .count{left:auto;right:12px;top:12px}
 .stage.orbit-stage .lab3d-hud{max-width:calc(100% - 95px)}
-.stage.orbit-stage .hint{color:#d7e6f2;background:rgba(12,21,28,.65);padding:3px 10px;border-radius:99px}
+.stage.orbit-stage .hint{color:#d7e6f2;background:rgba(12,21,28,.65);padding:3px 10px;border-radius:99px;top:60px;bottom:auto;right:12px}
 .lab3d-hud{position:absolute;left:12px;top:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px}
 .lab3d-hud button,.lab3d-hud label{font:600 14px "Noto Sans KR",sans-serif;background:rgba(255,255,255,.92);color:#15171a;border:0;border-radius:999px;padding:8px 14px;min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .lab3d-legend{position:absolute;left:12px;bottom:10px;right:12px;z-index:1;display:flex;flex-wrap:wrap;gap:6px 8px;pointer-events:none;max-width:calc(100% - 24px)}

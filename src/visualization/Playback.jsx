@@ -1,15 +1,23 @@
+import { useState } from 'react';
 import CameraControls from './CameraControls.jsx';
 
 export default function Playback({step, locked, playing, scene, session, hidden}) {
+  const [follow, setFollow] = useState(false);
+  const changeFollow = on => { setFollow(on); session.current?.setFollow(on); };
   return (
     <div className="viz" hidden={hidden}>
       <div className="stage orbit-stage" id="stage">
         <canvas id="sceneCanvas" aria-label="알고리즘 실행을 보여주는 3D 장면" hidden={scene === false} />
-        {scene && <CameraControls overview={() => session.current?.overview()} changeFollow={on => session.current?.setFollow(on)} />}
+        {scene && <CameraControls overview={() => session.current?.overview()} changeFollow={changeFollow} follow={follow} />}
         {!!step.count && <span className="count">{step.current + 1} / {step.count}</span>}
         {scene === false ?
           <p>이 브라우저에서 3D 화면을 열 수 없습니다. 단계 설명, 변수 표, 코드 실행은 그대로 쓸 수 있습니다.</p> :
           <span className="hint">{scene ? "드래그: 회전 · 휠: 확대/축소" : "3D 화면 불러오는 중…"}</span>}
+        {scene && !!step.legend?.length && (
+          <div className="lab3d-legend" aria-label="3D 색의 뜻">
+            {step.legend.map(({color, label}) => <span key={color}><i style={{background: color}} />{label}</span>)}
+          </div>
+        )}
       </div>
       <div className={"msg" + (step.error ? " err" : "")} aria-live="polite">{step.message}</div>
       <div className="quiz" id="quiz" hidden>

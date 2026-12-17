@@ -64,3 +64,49 @@ test('로봇이 바라보는 방향은 로봇 자리에서 초점까지의 방�
   assert.ok(Math.abs(faceAngle({ x: 5, z: 0 }, { x: 0, z: 0 }) + Math.PI / 2) < 1e-9);
   assert.equal(faceAngle({ x: 1, z: 1 }, { x: 1.1, z: 1 }), null);
 });
+
+import { extentOf, faceLabels, measure, robotSpot } from '../src/visualization/focus.js';
+import { legendOf } from '../src/visualization/legend.js';
+
+// 문제 화면(session.js)이 장면에 넘기는 meta와 같게 만든다.
+const metaFor = step => ({ ...(step.meta || {}), focus: step.meta ? cleanFocus(step.meta.focus) : autoFocus(step.items, colors).focus, aside: true });
+
+test('문제 전체 단계 범위(카메라·섬)는 유한하고, 모든 단계의 물체와 로봇 자리를 담는다', () => {
+  for (const problem of all) {
+    let steps;
+    try { steps = problem.steps(problem.parse(problem.ex[0][0])); } catch { continue; }
+    const frames = steps.map(step => ({ items: step.items || [], meta: metaFor(step) }));
+    const ext = extentOf(frames);
+    for (const value of Object.values(ext)) assert.ok(Number.isFinite(value), `${problem.id} 범위에 ${value}`);
+    for (const [index, { items, meta }] of frames.entries()) {
+      const step = measure(items), spot = robotSpot(items, meta, step);
+      const where = `${problem.id} ${index}번째 단계`;
+      assert.ok(step.minX >= ext.minX && step.maxX <= ext.maxX && step.minZ >= ext.minZ && step.maxZ <= ext.maxZ && step.topY <= ext.topY, `${where}: 물체가 범위를 벗어난다`);
+      assert.ok(spot.x >= ext.minX && spot.x <= ext.maxX && spot.z >= ext.minZ && spot.z <= ext.maxZ, `${where}: 로봇이 범위를 벗어난다`);
+    }
+  }
+});
+
+test('범례는 지금 단계에 보이는 색만, 문제의 legend가 공통 뜻을 덮어쓴다', () => {
+  const items = [{ id: 'a', x: 0, color: '#2F6FED' }, { id: 'b', x: 1, color: '#9aa5ae' }, { id: 't', tag: '이름', x: 0, color: '#00a862' }];
+  assert.deepEqual(legendOf(items), [{ color: '#2f6fed', label: '지금 보는 곳' }]);
+  assert.deepEqual(legendOf(items, { '#2f6fed': 'A 블록' }), [{ color: '#2f6fed', label: 'A 블록' }]);
+  const bracket = all.find(problem => problem.id === 'bracket');
+  const labels = bracket.steps(bracket.parse(bracket.ex[0][0])).flatMap(step => legendOf(step.items, bracket.legend).map(entry => entry.label));
+  assert.ok(labels.includes('지금 읽는 글자 · 스택의 ('), '괄호 문제는 파랑의 뜻을 따로 보여 준다');
+});
+
+test('격자 칸 위 짧은 이름표는 칸 윗면 숫자로 옮겨 이름표가 겹치지 않는다', () => {
+  const items = [
+    { id: 'c', free: true, x: 1.35, y: .5, z: -1.35, sy: .24, color: '#e2ecf7' },
+    { id: 'c:label', free: true, tag: '물', x: 1.35, y: 1.05, z: -1.35 },
+    { id: 'far', free: true, tag: '12345', x: 0, y: 1, z: 0 },
+  ];
+  const { topText, onFace } = faceLabels(items);
+  assert.equal(topText.get('c'), '물');
+  assert.deepEqual([...onFace].map(item => item.id), ['c:label']);
+  const grid = all.find(problem => problem.id === 'island-count');
+  const step = grid.steps(grid.parse(grid.ex[0][0]))[0];
+  const tags = step.items.filter(item => item.tag && item.free).length;
+  assert.ok(tags > 0 && faceLabels(step.items).onFace.size === tags, '섬 개수 문제의 칸 이름표는 모두 윗면으로 간다');
+});
