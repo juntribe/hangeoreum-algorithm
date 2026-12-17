@@ -87,26 +87,6 @@ function SiteNav({ page, resume, drillOpen, levelMenu }) {
   );
 }
 
-// 문제 화면에서만 보이는 문제 이동 띠.
-function ProblemBar({ problem, masked, onSelect }) {
-  const index = problems.indexOf(problem);
-  const sameStage = problems.filter(item => item.stage === problem.stage);
-  const stageName = masked ? problem.stage.split('.')[0] + '단계' : problem.stage;
-  return (
-    <div className="problem-bar">
-      <nav aria-label="문제 탐색">
-        <a className="pn back" href="#/problems">← {stageName} 목록</a>
-        <button className="pn" aria-label="이전 문제" disabled={index === 0}
-          onClick={() => onSelect(problems[index - 1].id)}>◀</button>
-        <b className="pb-title">{displayTitle(problem, masked)} <small>· {problem.level}</small></b>
-        <button className="pn" aria-label="다음 문제" disabled={index === problems.length - 1}
-          onClick={() => onSelect(problems[index + 1].id)}>▶</button>
-        <span className="pb-count">{stageName} {sameStage.indexOf(problem) + 1}/{sameStage.length}</span>
-      </nav>
-    </div>
-  );
-}
-
 function ProblemStatement({ problem, revealSolution }) {
   const sources = courseReferences.get(problem.id) ?? [];
   return (
@@ -353,7 +333,6 @@ export default function App() {
       <div className="page-wrap" hidden={route.page !== 'drill'}>
         <JudgmentDrill active={route.page === 'drill'} onSelect={selectProblem} level={level} learned={learned} skipLock={skipLock} onLocked={openPath} />
       </div>
-      {route.page === 'problem' && <ProblemBar problem={problem} masked={!revealSolution} onSelect={selectProblem} />}
       <main hidden={route.page !== 'problem'}>
         <section className="left" aria-label="문제와 실행 화면">
           <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
