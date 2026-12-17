@@ -447,11 +447,11 @@ main[hidden],.page-wrap[hidden]{display:none}
 .lab-arr .cell b{font-size:17px}
 .lab-arr .cell.new{background:#ff5a1f;border-color:#ff5a1f;color:#fff}.lab-arr .cell.new i{color:#ffe3d8}
 .lab-arr .cell.empty b{color:var(--mute)}
-.lab-arr .cell.hl{background:var(--hl);outline:2px solid var(--acc2)}
-.lab-arr .cell.new.hl{background:#ff5a1f}
+.lab-arr .cell.linked{background:var(--hl);outline:2px solid var(--acc2)}
+.lab-arr .cell.new.linked{background:#ff5a1f}
 .lab-vars .race-table tbody tr{cursor:pointer}
 .lab-vars .race-table tr.cur td{font-weight:700}
 .lab-vars .race-table tr.cur td:first-child{box-shadow:inset 4px 0 #ff5a1f}
 .lab-vars .race-table tr.later td{color:var(--mute)}
-.lab-vars .race-table tr.hl td{background:var(--hl)}
+.lab-vars .race-table tr.linked td{background:var(--hl)}
 .lab-vars .race-table td{white-space:nowrap}
