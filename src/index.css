@@ -414,15 +414,44 @@ main[hidden],.page-wrap[hidden]{display:none}
   .lab-total{margin-inline-start:0;flex-basis:100%}
   .lab-log{overflow-x:auto}
 }
-/* 실험실 새 3D 무대(labScene.js): 밝은 무대, 넓은 화면 */
-.stage.lab3d{height:clamp(380px,62vh,680px);background:linear-gradient(180deg,#cfe6f2 0%,#efeadf 70%);border-color:rgba(0,0,0,.08)}
-.stage.lab3d .count{background:rgba(255,255,255,.9);color:#15171a;left:auto;right:12px;top:12px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* 실험실·경주 3D 무대(labScene.js): 바탕은 사이트 .stage의 남색 하늘 그대로 */
+.stage.lab3d{height:clamp(380px,62vh,680px)}
+.stage.lab3d .count{left:auto;right:12px;top:12px}
 .lab3d-hud{position:absolute;left:12px;top:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px}
-.lab3d-hud button,.lab3d-hud label{font:600 14px "Noto Sans KR",sans-serif;background:rgba(255,255,255,.9);color:#15171a;border:0;border-radius:999px;padding:8px 14px;min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.lab3d-hint{position:absolute;right:12px;bottom:10px;z-index:1;font-size:12px;color:#3d464e;background:rgba(255,255,255,.75);border-radius:999px;padding:3px 10px;pointer-events:none}
+.lab3d-hud button,.lab3d-hud label{font:600 14px "Noto Sans KR",sans-serif;background:rgba(255,255,255,.92);color:#15171a;border:0;border-radius:999px;padding:8px 14px;min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.lab3d-legend{position:absolute;left:12px;bottom:10px;right:12px;z-index:1;display:flex;flex-wrap:wrap;gap:6px 8px;pointer-events:none;max-width:calc(100% - 24px)}
+.lab3d-legend span{display:inline-flex;align-items:center;font-size:13px;font-weight:600;color:#15171a;background:rgba(255,255,255,.9);border-radius:999px;padding:3px 10px}
+.lab3d-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;border:1px solid rgba(0,0,0,.25)}
+.lab3d-hint{position:absolute;right:12px;top:48px;z-index:1;font-size:12px;color:#d7e6f2;background:rgba(12,21,28,.6);border-radius:999px;padding:3px 10px;pointer-events:none}
 .lab3d-tip{position:absolute;z-index:3;pointer-events:none;background:rgba(21,23,26,.94);color:#fff;border-radius:10px;padding:8px 11px;font-size:14px;line-height:1.45;white-space:nowrap;display:flex;flex-direction:column}
 .lab3d-tip b{color:#ffb08f}
 .lab3d-tip[hidden]{display:none}
 @media(max-width:700px){.lab3d-hint{display:none}}
 .race-dialog .stage.lab3d{height:clamp(320px,52vh,540px)}
-.stage.lab3d .hint{color:#3d464e;background:rgba(255,255,255,.75);padding:3px 10px;border-radius:99px;left:50%;right:auto;bottom:12px;transform:translateX(-50%);white-space:nowrap}
+.stage.lab3d .hint{color:#d7e6f2;background:rgba(12,21,28,.6);padding:3px 10px;border-radius:99px;left:50%;right:auto;bottom:12px;transform:translateX(-50%);white-space:nowrap}
+/* 실험실 단계 패널: 단계 설명·버튼 / 코드 / 배열 / 변수 표 */
+.lab-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start;margin:12px 0}
+@media(max-width:860px){.lab-panel{grid-template-columns:minmax(0,1fr)}}
+.lab-say{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.lab-say .n{font-size:13px;color:var(--mute)}
+.lab-say p{margin:4px 0 0;font-size:18px;font-weight:600;line-height:1.45}
+.lab-ctrl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.lab-ctrl button{min-height:46px;font-weight:600}
+.lab-code{margin:0;background:#101a22;border:1px solid var(--line);border-radius:12px;padding:10px 0;font:500 13.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#cfd8e0}
+.lab-code span{display:block;padding:0 14px;white-space:pre}
+.lab-code span.on{background:rgba(255,90,31,.22);color:#fff;box-shadow:inset 3px 0 #ff5a1f}
+.lab-arr-box h3,.lab-vars h3{font-size:17px;margin:14px 0 6px}
+.lab-arr{display:flex;flex-wrap:wrap;gap:6px}
+.lab-arr .cell{min-width:58px;border:1px solid var(--line);border-radius:8px;text-align:center;padding:6px 10px;background:var(--box);transition:background .15s}
+.lab-arr .cell i{display:block;font:500 12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);font-style:normal}
+.lab-arr .cell b{font-size:17px}
+.lab-arr .cell.new{background:#ff5a1f;border-color:#ff5a1f;color:#fff}.lab-arr .cell.new i{color:#ffe3d8}
+.lab-arr .cell.empty b{color:var(--mute)}
+.lab-arr .cell.hl{background:var(--hl);outline:2px solid var(--acc2)}
+.lab-arr .cell.new.hl{background:#ff5a1f}
+.lab-vars .race-table tbody tr{cursor:pointer}
+.lab-vars .race-table tr.cur td{font-weight:700}
+.lab-vars .race-table tr.cur td:first-child{box-shadow:inset 4px 0 #ff5a1f}
+.lab-vars .race-table tr.later td{color:var(--mute)}
+.lab-vars .race-table tr.hl td{background:var(--hl)}
+.lab-vars .race-table td{white-space:nowrap}

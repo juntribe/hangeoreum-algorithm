@@ -1,28 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LABS, labById, parseValue, suggestValue } from './labs.js';
 import { viewFor } from './labViews.js';
+import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from './labTraces.js';
 
-// mode 'stage'는 새 실험실 무대(labScene.js), 'old'는 예전 섬 장면(scene.js). 바뀌면 장면을 새로 만든다.
-function useScene(host, canvas, mode) {
+function useScene(host, canvas) {
   const scene = useRef(null);
   const [state, setState] = useState(null);
   useEffect(() => {
     let cancelled = false;
-    setState(null); // eslint-disable-line react-hooks/set-state-in-effect
-    const load = mode === 'stage'
-      ? import('../../visualization/labScene.js').then(({ createLabScene }) => createLabScene)
-      : import('../../visualization/scene.js').then(({ createScene }) => createScene);
-    load.then(create => {
+    import('../../visualization/labScene.js').then(({ createLabScene }) => {
       if (cancelled || !canvas.current) return;
-      scene.current = create(host.current, canvas.current);
-      setState(mode);
+      scene.current = createLabScene(host.current, canvas.current);
+      setState(true);
     }).catch(() => { if (!cancelled) setState(false); });
     return () => { cancelled = true; scene.current?.dispose(); scene.current = null; };
-  }, [host, canvas, mode]);
+  }, [host, canvas]);
   return [scene, state];
 }
 
-const fresh = lab => ({ history: [{ state: lab.initial(), mark: {}, entry: null }], cursor: 0 });
+const fresh = lab => ({ history: [{ state: lab.initial(), mark: {}, entry: null }], cursor: 0, frame: 0 });
+const START = state => ({ state, mark: {}, say: '처음 상태예요. 연산을 고르고 실행하면 단계마다 여기서 따라가요.', lines: [], row: null, slots: [] });
 
 // 실험실 한 판: 연산 고르기 → (예측) → 실행 → 3D와 걸음 수, 코드 한 줄. 지난 상태로 앞뒤 이동할 수 있다.
 export default function DataLab({ initial, onChoose }) {
@@ -30,9 +27,10 @@ export default function DataLab({ initial, onChoose }) {
   const canvas = useRef(null);
   const [labId, setLabId] = useState(() => (labById(initial) ? initial : LABS[0].id));
   const toView = viewFor(labId);
-  const mode = toView ? 'stage' : 'old';
-  const [scene, sceneState] = useScene(host, canvas, mode);
+  const [scene, sceneState] = useScene(host, canvas);
   const [follow, setFollow] = useState(true);
+  const [hoverSlots, setHoverSlots] = useState([]);
+  const [auto, setAuto] = useState(false);
   const [runs, setRuns] = useState({});
   const [opId, setOpId] = useState(null);
   const [valueText, setValueText] = useState('');
@@ -43,24 +41,54 @@ export default function DataLab({ initial, onChoose }) {
   const [isError, setIsError] = useState(false);
 
   const lab = labById(labId);
-  const run = runs[labId] ?? fresh(lab);
-  const shown = run.history[run.cursor];
-  const latest = run.history[run.history.length - 1];
+  const blank = useMemo(() => fresh(lab), [lab]);
+  const run = runs[labId] ?? blank;
+  const cur = run.history[run.cursor];
   const op = lab.ops.find(item => item.id === opId) ?? lab.ops[0];
+  // 지금 보는 연산을 단계(프레임)로 쪼갠 것. 단계 하나가 3D·코드 줄·배열·변수 표를 한꺼번에 정한다.
+  const frames = useMemo(() => cur.entry?.trace ?? [START(cur.state)], [cur]);
+  const fi = Math.min(run.frame ?? 0, frames.length - 1);
+  const f = frames[fi];
+  const meta = traceMeta(lab.id, cur.entry?.op ?? op.id);
+  const cells = arrayCells(lab.id, f.state, f.mark);
+  const hot = new Set(hoverSlots);
+  const touches = slots => slots?.some(slot => hot.has(slot));
+  const hasNext = fi < frames.length - 1 || run.cursor < run.history.length - 1;
+  const hasPrev = fi > 0 || run.cursor > 0;
   const entries = run.history.slice(1, run.cursor + 1).map(item => item.entry);
   const total = entries.reduce((sum, entry) => ({ cost: sum.cost + entry.cost, listCost: sum.listCost + entry.listCost }), { cost: 0, listCost: 0 });
 
   // 주소(#/learn/lab/<id>)가 바뀌면 그 실험실로 바꾼다.
   useEffect(() => { if (initial && initial !== labId && labById(initial)) choose(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
 
+  useEffect(() => { if (sceneState) scene.current?.set(toView(f.state, f.mark)); }, [sceneState, lab, f]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sceneState) scene.current?.setFollow(follow); }, [sceneState, follow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sceneState) scene.current?.setSlots(hoverSlots); }, [sceneState, hoverSlots]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (sceneState !== mode) return;
-    if (mode === 'stage') scene.current?.set(toView(shown.state, shown.mark));
-    else scene.current?.set(lab.items(shown.state, shown.mark), { focus: null, act: shown.entry ? 'read' : 'idle', plain: true });
-  }, [sceneState, lab, shown]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (sceneState === 'stage') scene.current?.setFollow(follow); }, [sceneState, follow]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!sceneState) return undefined;
+    const current = scene.current;
+    current.setOnHover(slot => setHoverSlots(slot == null ? [] : [slot]));
+    return () => current.setOnHover(null);
+  }, [sceneState]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 자동: 1.3초마다 한 단계씩, 끝나면 멈춘다.
+  useEffect(() => {
+    if (!auto) return undefined;
+    if (!hasNext) { setAuto(false); return undefined; } // eslint-disable-line react-hooks/set-state-in-effect
+    const timer = setTimeout(forward, 1300);
+    return () => clearTimeout(timer);
+  }, [auto, run, hasNext]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function forward() {
+    if (fi < frames.length - 1) save({ ...run, frame: fi + 1 });
+    else if (run.cursor < run.history.length - 1) save({ ...run, cursor: run.cursor + 1, frame: 0 });
+  }
+  function backward() {
+    if (fi > 0) save({ ...run, frame: fi - 1 });
+    else if (run.cursor > 0) { const before = run.history[run.cursor - 1].entry?.trace; save({ ...run, cursor: run.cursor - 1, frame: before ? before.length - 1 : 0 }); }
+  }
 
   function choose(id) {
+    setAuto(false);
     setLabId(id);
     setOpId(null);
     setQuestion(null);
@@ -74,18 +102,20 @@ export default function DataLab({ initial, onChoose }) {
 
   function valueFor() {
     if (!op.needsValue) return { value: undefined };
-    const text = valueText.trim() || String(suggestValue(lab, latest.state, run.history.length, op.id));
+    const text = valueText.trim() || String(suggestValue(lab, cur.state, run.history.length, op.id));
     const value = parseValue(lab, text, op.id);
     if (value === null) return { error: lab.valueHint ?? (lab.id === 'hash' ? '넣을 이름을 적어 주세요.' : '-999부터 999 사이의 정수를 적어 주세요.') };
     return { value };
   }
 
   function apply(value) {
-    const result = lab.apply(latest.state, op.id, value);
+    const base = run.history[run.cursor].state;
+    const result = lab.apply(base, op.id, value);
     if (result.error) { setMessage(result.error); setIsError(true); return; }
-    const entry = { op: op.id, value, ...result };
+    const entry = { op: op.id, value, ...result, trace: traceFrames(lab, base, op.id, value, result) };
     const history = [...run.history.slice(0, run.cursor + 1), { state: result.state, mark: { touched: result.touched, slot: result.slot, path: result.path, dist: result.dist }, entry }];
-    save({ history, cursor: history.length - 1 });
+    save({ history, cursor: history.length - 1, frame: 0 });
+    setAuto(false);
     setMessage(result.note);
     setIsError(false);
     setValueText('');
@@ -96,7 +126,7 @@ export default function DataLab({ initial, onChoose }) {
     if (run.cursor !== run.history.length - 1) save({ ...run, history: run.history.slice(0, run.cursor + 1) });
     const { value, error } = valueFor();
     if (error) { setMessage(error); setIsError(true); return; }
-    const ask = asking && lab.predict(shown.state, op.id, value);
+    const ask = asking && lab.predict(cur.state, op.id, value);
     if (ask) setQuestion({ ...ask, value, picked: null });
     else apply(value);
   }
@@ -135,7 +165,7 @@ export default function DataLab({ initial, onChoose }) {
           {op.needsValue && (
             <label className="lab-value">값
               <input value={valueText} onChange={event => setValueText(event.target.value)} maxLength={12}
-                placeholder={String(suggestValue(lab, latest.state, run.history.length, op.id))} aria-label="넣거나 찾을 값"
+                placeholder={String(suggestValue(lab, cur.state, run.history.length, op.id))} aria-label="넣거나 찾을 값"
                 onKeyDown={event => { if (event.key === 'Enter') start(); }} />
             </label>
           )}
@@ -160,31 +190,86 @@ export default function DataLab({ initial, onChoose }) {
         </div>
       )}
 
-      <div className={'stage race-stage' + (mode === 'stage' ? ' lab3d' : '')} ref={host}>
-        <canvas key={mode} ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
-        {mode === 'stage' && sceneState === 'stage' && (
+      <div className="stage race-stage lab3d" ref={host}>
+        <canvas ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
+        {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 단계 표로 따라갈 수 있어요.</p>}
+        {sceneState && (
           <div className="lab3d-hud">
             <button type="button" onClick={() => scene.current?.overview()}>전체 보기</button>
             <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} /> 카메라 따라가기</label>
           </div>
         )}
-        {mode === 'stage' && <span className="lab3d-hint">휠: 확대 · 드래그: 회전 · 오른쪽 드래그: 이동 · 블록에 마우스를 올리면 설명</span>}
-        {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 기록으로 따라갈 수 있어요.</p>}
         <span className="count lab-now" title="실행 기록에서 지금 보고 있는 위치">
-          {shown.entry ? <>{run.cursor}번째 연산 <code>{shown.entry[lang]}</code>{shown.entry.result != null && <> → {String(shown.entry.result)}</>}</> : '처음 상태'}
+          {cur.entry ? <>{run.cursor}번째 연산 <code>{cur.entry[lang]}</code>{cur.entry.result != null && <> → {String(cur.entry.result)}</>}</> : '처음 상태'}
           {run.history.length > 1 && <small> ({run.cursor} / {run.history.length - 1})</small>}
         </span>
+        <div className="lab3d-legend" aria-label="3D 화면 읽는 법">
+          {(lab.legend3d ?? lab.legend).map(([color, text]) => <span key={text}><i style={{ background: color }} />{text}</span>)}
+        </div>
+        <span className="lab3d-hint">휠: 확대 · 드래그: 회전 · 오른쪽 드래그: 이동 · 블록에 마우스를 올리면 설명</span>
       </div>
-      <div className="race-legend lab-legend" aria-label="3D 화면 읽는 법">
-        {(toView && lab.legend3d ? lab.legend3d : lab.legend).map(([color, text]) => <span key={text}><i style={{ background: color }} />{text}</span>)}
+      <p className="mute lab-reading">{lab.reading3d ?? lab.reading}</p>
+
+      <div className="lab-panel">
+        <div>
+          <div className="lab-say" aria-live="polite">
+            <div className="n">{cur.entry ? `${fi + 1} / ${frames.length}단계` : '준비'}</div>
+            <p>{f.say}</p>
+          </div>
+          <div className="lab-ctrl" role="group" aria-label="단계 이동">
+            <button type="button" disabled={fi === 0} onClick={() => { setAuto(false); save({ ...run, frame: 0 }); }}>처음</button>
+            <button type="button" disabled={!hasPrev} onClick={() => { setAuto(false); backward(); }}>이전</button>
+            <button type="button" className="go" disabled={!hasNext} onClick={() => { setAuto(false); forward(); }}>다음</button>
+            <button type="button" disabled={!hasNext && !auto} onClick={() => setAuto(on => !on)}>{auto ? '멈춤' : '자동'}</button>
+          </div>
+        </div>
+        <pre className="lab-code" aria-label={`${lab.title} ${cur.entry?.op ?? op.id} 코드`}>
+          {meta.code.map((line, i) => <span key={i} className={f.lines.includes(i) ? 'on' : undefined}>{line || ' '}</span>)}
+        </pre>
       </div>
-      <p className="mute lab-reading">{toView && lab.reading3d ? lab.reading3d : lab.reading}</p>
+
+      <section className="lab-arr-box">
+        <h3>{ARRAY_TITLE[lab.id]}</h3>
+        {cells.length ? (
+          <div className="lab-arr" onPointerLeave={() => setHoverSlots([])}>
+            {cells.map(cell => (
+              <div key={cell.label} tabIndex={0} className={'cell' + (cell.hot ? ' new' : '') + (cell.empty ? ' empty' : '') + (touches(cell.slots) ? ' hl' : '')}
+                onPointerEnter={() => setHoverSlots(cell.slots)} onFocus={() => setHoverSlots(cell.slots)} onBlur={() => setHoverSlots([])}>
+                <i>{cell.label}</i><b>{cell.text}</b>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mute">비어 있어요.</p>}
+      </section>
+
+      <section className="lab-vars">
+        <h3>변수 표</h3>
+        <p className="mute">줄에 마우스를 올리면 3D에서 그 자리 블록이 떠오르고, 3D 블록이나 배열 칸에 올리면 이 표의 줄이 빛나요. 줄을 누르면 그 단계로 가요.</p>
+        {cur.entry ? (
+          <div className="scroll">
+            <table className="race-table">
+              <thead><tr><th scope="col">단계</th><th scope="col">하는 일</th>{meta.cols.map(col => <th scope="col" key={col}>{col}</th>)}</tr></thead>
+              <tbody>
+                {frames.map((frameRow, n) => (
+                  <tr key={n} tabIndex={0} className={(n === fi ? 'cur' : n > fi ? 'later' : '') + (touches(frameRow.slots) ? ' hl' : '')}
+                    onPointerEnter={() => setHoverSlots(frameRow.slots)} onPointerLeave={() => setHoverSlots([])}
+                    onFocus={() => setHoverSlots(frameRow.slots)} onBlur={() => setHoverSlots([])}
+                    onClick={() => { setAuto(false); save({ ...run, frame: n }); }}
+                    onKeyDown={event => { if (event.key === 'Enter') { setAuto(false); save({ ...run, frame: n }); } }}>
+                    <td>{n + 1}</td>
+                    {frameRow.row.map((cell, k) => <td key={k}>{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="mute">연산을 실행하면 단계마다 변수가 이 표에 쌓여요.</p>}
+      </section>
+
       <div className={'msg' + (isError ? ' err' : '')} aria-live="polite">
-        {run.cursor === run.history.length - 1 ? message || '연산을 고르고 실행해 보세요.' : (shown.entry?.note ?? '처음 상태예요.')}
+        {run.cursor === run.history.length - 1 ? message || '연산을 고르고 실행해 보세요.' : (cur.entry?.note ?? '처음 상태예요.')}
       </div>
       <div className="runbar lab-steps">
-        <button type="button" aria-label="이전 상태" disabled={run.cursor === 0} onClick={() => save({ ...run, cursor: run.cursor - 1 })}>◀ 이전</button>
-        <button type="button" aria-label="다음 상태" disabled={run.cursor === run.history.length - 1} onClick={() => save({ ...run, cursor: run.cursor + 1 })}>다음 ▶</button>
         <span className="lab-total">지금까지 걸음 <b>{lab.title} {total.cost}</b> · 같은 일을 list로 하면 <b>{total.listCost}</b></span>
       </div>
 

@@ -57,7 +57,7 @@ export function heapView(state, mark = {}) {
     const p = posOf(i);
     const parent = i ? `부모 heap[${(i - 1) >> 1}] = ${state[(i - 1) >> 1]}` : '맨 위 (가장 작은 값 자리)';
     const kids = childText(i);
-    return { id: ids[i], text: String(value), ...p, hot: i === mark.touched, tip: `heap[${i}] = ${value} · ${depthOf(i)}층\n${parent}\n${kids ? '자식 ' + kids : '자식 없음 (잎)'}` };
+    return { id: ids[i], slot: i, text: String(value), ...p, hot: i === mark.touched, tip: `heap[${i}] = ${value} · ${depthOf(i)}층\n${parent}\n${kids ? '자식 ' + kids : '자식 없음 (잎)'}` };
   });
   const marks = state.map((_, i) => {
     const d = depthOf(i), p = posOf(i), riser = d === levels - 1 ? BASE : RISE;
@@ -82,7 +82,7 @@ export function stackView(state, mark = {}) {
   const n = state.length, base = .5, step = 1.2;
   const ids = occurrenceIds(state, 's-');
   const blocks = state.map((value, i) => ({
-    id: ids[i], text: String(value), x: 0, y: base + i * step, z: 0, hot: i === mark.touched,
+    id: ids[i], slot: i, text: String(value), x: 0, y: base + i * step, z: 0, hot: i === mark.touched,
     tip: `${i + 1}번째로 쌓은 값 ${value}\n` + (i === n - 1 ? '맨 위: 여기서만 넣고 뺄 수 있어요' : '위에 값이 더 있어서 지금은 못 꺼내요'),
   }));
   const topY = base + Math.max(0, n - 1) * step;
@@ -101,7 +101,7 @@ export function queueView(state, mark = {}) {
   const seen = new Map();
   const ids = state.map(value => { const k = seen.get(value) ?? 0; seen.set(value, k + 1); return 'q-' + value + '#' + k; });
   const blocks = state.map((value, i) => ({
-    id: ids[i], text: String(value), x: xOf(i), y: base, z: 0, hot: i === mark.touched,
+    id: ids[i], slot: i, text: String(value), x: xOf(i), y: base, z: 0, hot: i === mark.touched,
     tip: `줄 ${i + 1}번째 값 ${value}\n` + (n === 1 ? '앞이자 뒤' : i === 0 ? '맨 앞: popleft로 여기서 나가요' : i === n - 1 ? '맨 뒤: append로 여기에 서요' : '줄 가운데'),
   }));
   const halfW = Math.max(3, (n * gap) / 2 + 1.8);
@@ -125,7 +125,7 @@ export function hashView(state, mark = {}) {
   const platforms = drawers.map((_, i) => slab('drawer-' + i, xOf(i), 0, w, w, base, i === mark.slot ? '#ffb08f' : '#dbe8dd'));
   const marks = drawers.map((_, i) => ({ id: 'slot-' + i, text: i + '번', x: xOf(i), y: .24, z: w / 2 + .02 }));
   const blocks = drawers.flatMap((drawer, i) => drawer.map((key, k) => ({
-    id: 'key-' + key, text: key, x: xOf(i), y: base + k * step, z: 0, hot: false,
+    id: 'key-' + key, slot: i, text: key, x: xOf(i), y: base + k * step, z: 0, hot: false,
     tip: `"${key}" → ${i}번 서랍\n서랍 안 ${k + 1}번째` + (drawer.length > 1 ? ' (같은 서랍에 ' + drawer.length + '개: 충돌)' : ''),
   })));
   const slot = mark.slot;
@@ -148,7 +148,7 @@ export function bstView(state, mark = {}) {
   const posOf = value => { const d = nodes.get(value).depth; return { x: (ranked.indexOf(value) - (ranked.length - 1) / 2) * gap, y: stage.top(d), z: stage.zOf(d) }; };
   const blocks = state.map(value => {
     const node = nodes.get(value), p = posOf(value);
-    return { id: 'b-' + value, text: String(value), ...p, hot: onPath.has(value),
+    return { id: 'b-' + value, slot: state.indexOf(value), text: String(value), ...p, hot: onPath.has(value),
       tip: `값 ${value} · ${node.depth}층\n` + (node.parent === null ? '맨 위(루트)' : `부모 ${node.parent}`) + `\n왼쪽 ${node.left?.value ?? '없음'} · 오른쪽 ${node.right?.value ?? '없음'}` };
   });
   const pipes = state.filter(v => nodes.get(v).parent !== null).map(v => ({ id: 'pipe-' + v, from: 'b-' + nodes.get(v).parent, to: 'b-' + v, hot: onPath.has(v) && onPath.has(nodes.get(v).parent) }));
@@ -167,7 +167,7 @@ export function graphView(state, mark = {}) {
   const at = node => ({ x: GRAPH_POS[node][0] * GSX, z: GRAPH_POS[node][1] * GSZ });
   const adj = adjacency(state.edges);
   const blocks = GRAPH_NODES.map(node => ({
-    id: 'g-' + node, text: mark.dist && mark.dist[node] !== undefined ? `${node}·${mark.dist[node]}` : node, ...at(node), y: base, hot: onPath.has(node),
+    id: 'g-' + node, slot: GRAPH_NODES.indexOf(node), text: mark.dist && mark.dist[node] !== undefined ? `${node}·${mark.dist[node]}` : node, ...at(node), y: base, hot: onPath.has(node),
     tip: `점 ${node}\n이웃 ${adj[node].join(', ') || '없음'}` + (mark.dist && mark.dist[node] !== undefined ? `\n시작점에서 ${mark.dist[node]}단계` : ''),
   }));
   const pipes = state.edges.map(([a, b]) => {

@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { LABS } from '../src/learning/lab/labs.js';
+import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from '../src/learning/lab/labTraces.js';
+import { viewFor } from '../src/learning/lab/labViews.js';
+
+const SCRIPT = {
+  stack: [['push', 5], ['peek'], ['pop'], ['pop'], ['pop']],
+  queue: [['append', 7], ['popleft'], ['appendleft', 1], ['pop'], ['popleft']],
+  hash: [['add', 'choi'], ['add', 'kim'], ['has', 'lee'], ['has', 'kim'], ['remove', 'park'], ['remove', 'park']],
+  heap: [['push', 1], ['push', 6], ['push', 0], ['peek'], ['pop'], ['pop'], ['push', 2], ['pop'], ['pop'], ['pop'], ['pop'], ['pop'], ['pop'], ['pop'], ['pop']],
+  bst: [['find', 60], ['find', 65], ['insert', 65], ['insert', 65], ['find', 65], ['insert', 90], ['insert', 95], ['insert', 99]],
+  graph: [['neighbors', 'D'], ['bfs', 'A'], ['bfs', 'G'], ['connect', 'F-G'], ['connect', 'F-G'], ['bfs', 'A']],
+};
+
+test('연산을 단계로 쪼개도 마지막 단계는 실제 결과 상태와 같고, 코드 줄·표·칸 번호가 맞는다', () => {
+  for (const lab of LABS) {
+    const view = viewFor(lab.id);
+    let state = lab.initial();
+    for (const [op, value] of SCRIPT[lab.id]) {
+      const result = lab.apply(state, op, value);
+      if (result.error) continue;
+      const frames = traceFrames(lab, state, op, value, result);
+      const meta = traceMeta(lab.id, op);
+      const where = `${lab.id} ${op} ${value ?? ''}`;
+      assert.ok(frames.length >= 1 && meta.code.length && meta.cols.length, where);
+      assert.deepEqual(frames[frames.length - 1].state, result.state, where + ' 마지막 단계 = 결과 상태');
+      for (const f of frames) {
+        assert.ok(f.say, where);
+        assert.ok(f.lines.every(line => Number.isInteger(line) && line >= 0 && line < meta.code.length), where + ' 코드 줄');
+        assert.equal(f.row.length, meta.cols.length + 1, where + ' 표 칸 수');
+        assert.ok(f.slots.every(Number.isInteger), where);
+        assert.ok(view(f.state, f.mark).blocks.every(b => b.slot != null), where + ' 3D 블록 칸 번호');
+        const cells = arrayCells(lab.id, f.state, f.mark);
+        for (const slot of f.slots) assert.ok(cells.some(cell => cell.slots.includes(slot)), `${where} 칸 ${slot}`);
+      }
+      state = result.state;
+    }
+  }
+});
+
+test('힙 push는 시안과 같은 단계로 풀린다 (5를 넣는 예)', () => {
+  const lab = LABS.find(item => item.id === 'heap');
+  const state = [8, 12, 10, 20, 15, 14, 18, 30, 25, 22, 17, 16];
+  const frames = traceFrames(lab, state, 'push', 5, lab.apply(state, 'push', 5));
+  assert.equal(frames.length, 8); // 넣기 + (비교·바꾸기) × 3 + 마지막 비교 + 끝
+  assert.equal(frames[0].state[12], 5);
+  assert.equal(frames[frames.length - 1].state[0], 5);
+});
+
+test('배열로 보기는 실험실마다 제목과 칸이 있다', () => {
+  for (const lab of LABS) {
+    assert.ok(ARRAY_TITLE[lab.id]);
+    assert.ok(arrayCells(lab.id, lab.initial(), {}).length > 0, lab.id);
+  }
+});
