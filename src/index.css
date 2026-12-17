@@ -424,3 +424,5 @@ main[hidden],.page-wrap[hidden]{display:none}
 .lab3d-tip b{color:#ffb08f}
 .lab3d-tip[hidden]{display:none}
 @media(max-width:700px){.lab3d-hint{display:none}}
+.race-dialog .stage.lab3d{height:clamp(320px,52vh,540px)}
+.stage.lab3d .hint{color:#3d464e;background:rgba(255,255,255,.75);padding:3px 10px;border-radius:99px;left:50%;right:auto;bottom:12px;transform:translateX(-50%);white-space:nowrap}
