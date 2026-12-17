@@ -234,9 +234,15 @@ export function createLabScene(host, canvas) {
   function overviewPose() {
     const b = view?.bounds ?? { minX: -6, maxX: 6, minZ: -4, maxZ: 4, maxY: 3 };
     const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-    const halfW = (b.maxX - b.minX) / 2 + 1.5, halfD = (b.maxZ - b.minZ) / 2 + 2;
-    const dist = Math.max(halfW / (Math.tan(fov()) * cam.aspect) * .92, (halfD * .6 + b.maxY * .55) / Math.tan(fov()), 10);
     const target = new T.Vector3(cx, b.maxY * .35, cz + .4);
+    // 범위 상자의 모서리 8개가 모두 화면 안에 들어오는 거리. 앞쪽(카메라 가까이) 모서리는 크게 보이므로 원근을 따져 잰다.
+    const side = new T.Vector3().crossVectors(cam.up, OFF).normalize(), upper = new T.Vector3().crossVectors(OFF, side);
+    const tan = Math.tan(fov()) * .9, point = new T.Vector3();
+    let dist = 10;
+    for (const x of [b.minX - .6, b.maxX + .6]) for (const y of [-.4, b.maxY]) for (const z of [b.minZ - .6, b.maxZ + .6]) {
+      point.set(x, y, z).sub(target);
+      dist = Math.max(dist, point.dot(OFF) + Math.max(Math.abs(point.dot(side)) / cam.aspect, Math.abs(point.dot(upper))) / tan);
+    }
     return { target, pos: target.clone().addScaledVector(OFF, dist) };
   }
   function flyTo(pose, instant = false) {

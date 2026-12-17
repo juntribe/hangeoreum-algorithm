@@ -20,7 +20,7 @@ import { LEVELS, drillLocked } from './learning/onboarding.js';
 const stages = [...new Set(problems.map(problem => problem.stage))];
 const initialStep = {
   count: 0, current: 0, message: '불러오는 중…',
-  input: '', output: '', stats: [], variables: [],
+  input: '', output: '', stats: [], variables: [], legend: [],
 };
 
 function subscribeToHash(callback) {

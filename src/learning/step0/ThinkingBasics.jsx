@@ -116,6 +116,7 @@ export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTr
   const canvas = useRef(null);
   const [index, setIndex] = useState(() => nextProblemIndex(solved, level));
   const [scene, sceneState] = useScene(host, canvas, true);
+  const [follow, setFollow] = useState(false);
   const problem = STEP0[index];
   const chapter = CHAPTERS.find(item => item.id === problem.chapter);
   const lastOfChapter = STEP0[index + 1]?.chapter !== problem.chapter;
@@ -166,7 +167,7 @@ export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTr
             <div className="stage s0-stage orbit-stage" ref={host}>
               <canvas ref={canvas} aria-label="내 답대로 움직이는 로봇 비트의 3D 장면" hidden={sceneState === false} />
               {sceneState && <>
-                <CameraControls overview={() => scene.current?.overview()} changeFollow={on => scene.current?.setFollow(on)} />
+                <CameraControls overview={() => scene.current?.overview()} changeFollow={on => { setFollow(on); scene.current?.setFollow(on); }} follow={follow} />
                 <span className="hint">드래그: 회전 · 휠: 확대/축소</span>
               </>}
               {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 설명 글로 따라갈 수 있어요.</p>}

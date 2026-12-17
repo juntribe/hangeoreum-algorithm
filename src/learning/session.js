@@ -1,6 +1,7 @@
 import { colors as C, javaSolutions as JSOL, pythonSolutions as PSOL } from '../problems.js';
 import { modelPseudo } from './pseudoCards.js';
 import { autoFocus, cleanFocus } from '../visualization/focus.js';
+import { legendOf } from '../visualization/legend.js';
 import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { problemCases } from './cases.js';
@@ -414,7 +415,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   }
 
   /* ---------- 단계 재생 ---------- */
-  let answered = new Map(), pending = null, score = {ok:0, all:0};
+  let answered = new Map(), pending = null, score = {ok:0, all:0}, extentSteps = null;
   function load(st, message){
     stop(); closeQuiz(); steps = st; cur = 0;
     answered = new Map(); score = {ok:0, all:0}; showScore();
@@ -437,6 +438,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
       output: step?.out || "",
       input, read,
       stats: Object.entries(step?.stats || {}),
+      legend: legendOf(step?.items, prob?.legend),
       variables: Object.entries(step?.vars || {}).map(([name, value]) => ({
         name, value: formatValue(value),
         changed: cur > 0 && JSON.stringify(previous[name]) !== JSON.stringify(value),
@@ -445,6 +447,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     [...$("code").children].forEach((el, index) => el.classList.toggle("on", mode === "guide" && index === step?.line));
     if (mode === "code" && step?.line) revealLine(step.line);
     placeHL();
+    if (scene && extentSteps !== steps) { extentSteps = steps; scene.setExtent(steps.map(s => ({items: s.items || [], meta: metaOf(s)}))); }
     if (scene) scene.set(step?.items || [], step ? metaOf(step) : {});
   }
   function metaOf(s){
@@ -737,6 +740,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     scene = createScene($("stage"), $("sceneCanvas"));
     if (prob) scene.view(prob.view);
     const step = steps[cur];
+    extentSteps = steps; scene.setExtent(steps.map(s => ({items: s.items || [], meta: metaOf(s)})));
     if (step) scene.set(step.items, metaOf(step));
     if (scenePick) scene.setPick(scenePick.candidates, scenePick.choose);
     onScene(true);
@@ -750,7 +754,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     prob = problem;
     stdinShown = problem.ex[0][0];
     loadProblemEditor(problem);
-    if (scene) { scene.clear(); scene.view(problem.view); }
+    if (scene) { scene.clear(); extentSteps = null; scene.view(problem.view); }
     startThink();
   }
 
