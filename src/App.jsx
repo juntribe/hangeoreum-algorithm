@@ -79,7 +79,7 @@ function SiteNav({ page, resume, drillOpen, levelMenu }) {
           ))}
         </nav>
         <div className="site-status">
-          {resume && <button className="chip" onClick={resume.onClick} title="마지막으로 풀던 문제로">이어서 풀기 ▸ {resume.title}</button>}
+          {resume && <button className="chip" onClick={resume.onClick}>{resume.label} ▸ {resume.title}</button>}
           <LevelMenu {...levelMenu} />
         </div>
       </div>
@@ -87,7 +87,7 @@ function SiteNav({ page, resume, drillOpen, levelMenu }) {
   );
 }
 
-function ProblemStatement({ problem, revealSolution }) {
+function ProblemStatement({ problem, revealSolution, reviewing }) {
   const sources = courseReferences.get(problem.id) ?? [];
   return (
     <div id="doc">
@@ -102,7 +102,7 @@ function ProblemStatement({ problem, revealSolution }) {
           <span>공간 복잡도<b>{problem.complexity.space}</b></span>
         </div>
       )}
-      <details className="prob" open>
+      <details className="prob" open={!reviewing}>
         <summary>문제 · 입력 · 출력 (눌러서 접기)</summary>
         <h2><b>문제</b></h2><p>{displayStatement(problem, !revealSolution)}</p>
         <h2><b>입력</b></h2><p>{problem.input}</p>
@@ -171,8 +171,11 @@ export default function App() {
   if (route.page === 'problem' && route.id !== shownId) setShownId(route.id);
   const problem = problems.find(candidate => candidate.id === shownId) ?? problems[0];
   const root = useRef(null);
+  const problemWorkspace = useRef(null);
   const session = useRef(null);
   const resume = useRef(null);
+  const directoryPositionRef = useRef(0);
+  const [directoryFilters, setDirectoryFilters] = useState({ query: '', stage: '', section: '', level: '', status: '' });
   const [progress, setProgress] = useState(() => {
     const previous = readProgress(problems);
     const linkedId = readProblemId();
@@ -201,9 +204,20 @@ export default function App() {
   useEffect(() => { writeProgress(progress); }, [progress]);
 
   useLayoutEffect(() => {
+    if (route.page !== 'problems') return undefined;
+    window.scrollTo(0, directoryPositionRef.current);
+    function rememberScroll() {
+      if (parseRoute(window.location.hash).page === 'problems') directoryPositionRef.current = window.scrollY;
+    }
+    window.addEventListener('scroll', rememberScroll, { passive: true });
+    return () => window.removeEventListener('scroll', rememberScroll);
+  }, [route.page]);
+
+  useLayoutEffect(() => {
     const learning = mountLearningSession(root.current, {
       onMode: setMode, onStep: setStep, onLock: setLocked, onPlaying: setPlaying, onScene: setScene,
       onActivity: (id, mode, event) => setProgress(previous => recordProgress(previous, id, mode, event)),
+      onApproachComplete: id => setApproaches(previous => previous[id] === undefined ? { ...previous, [id]: '' } : previous),
     });
     session.current = learning;
     return () => {
@@ -237,9 +251,13 @@ export default function App() {
 
   useLayoutEffect(() => {
     if (mode === 'code') session.current?.syncEditor();
-  }, [mode]);
+    if (mode === 'guide' && route.page === 'problem' && problemWorkspace.current.getBoundingClientRect().top < 0) {
+      problemWorkspace.current.scrollIntoView({ block: 'start' });
+    }
+  }, [mode, route.page]);
 
   function selectProblem(nextId) {
+    if (route.page === 'problems') directoryPositionRef.current = window.scrollY;
     setProgress(previous => recordProgress(previous, nextId));
     go('#' + nextId);
   }
@@ -298,11 +316,13 @@ export default function App() {
   const levelMenu = { level, onLevel: chooseLevel, learned, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock };
   const titleOf = id => displayTitle(problems.find(item => item.id === id), !approaches[id]);
   const recent = problems.find(item => item.id === progress.lastId);
+  const recentSolved = progress.records[progress.lastId]?.status === 'solved';
+  const recentProblem = recent && { title: titleOf(recent.id), label: recentSolved ? '복습하기' : '이어서 풀기', onClick: resumeProblem };
 
   function resumeProblem() {
     const nextId = progress.lastId;
     if (!nextId) return;
-    const nextMode = progress.records[nextId]?.mode ?? "think";
+    const nextMode = recentSolved ? 'guide' : progress.records[nextId]?.mode ?? 'think';
     if (nextId === problem.id) session.current?.selectMode(nextMode);
     else resume.current = { id: nextId, mode: nextMode };
     selectProblem(nextId);
@@ -311,11 +331,11 @@ export default function App() {
   return (
     <div ref={root}>
       <SiteNav page={route.page} levelMenu={levelMenu} drillOpen={!drillLocked(level, learned, skipLock)}
-        resume={recent && !(route.page === 'problem' && recent.id === problem.id) ? { title: titleOf(recent.id), onClick: resumeProblem } : null} />
+        resume={recent && !(route.page === 'problem' && recent.id === problem.id) ? recentProblem : null} />
       {route.page === 'home' && (
         <div className="page-wrap">
           <HomeGuide level={level} onLevel={chooseLevel} learned={learned} skipLock={skipLock} step0Solved={step0Solved}
-            problems={problems} progress={progress} titleOf={titleOf} onTry={tryTool} onSelect={selectProblem} onResume={resumeProblem}
+            problems={problems} progress={progress} titleOf={titleOf} recentProblem={recentProblem} onTry={tryTool} onSelect={selectProblem} onResume={resumeProblem}
             onTools={openPath} go={go} />
         </div>
       )}
@@ -327,15 +347,16 @@ export default function App() {
       )}
       {route.page === 'problems' && (
         <div className="page-wrap">
-          <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={selectProblem} onResume={resumeProblem} />
+          <ProblemDirectory current={problem} problems={problems} stages={stages} progress={progress} onSelect={selectProblem}
+            recentProblem={recentProblem} filters={directoryFilters} onFilters={setDirectoryFilters} />
         </div>
       )}
       <div className="page-wrap" hidden={route.page !== 'drill'}>
         <JudgmentDrill active={route.page === 'drill'} onSelect={selectProblem} level={level} learned={learned} skipLock={skipLock} onLocked={openPath} />
       </div>
-      <main hidden={route.page !== 'problem'}>
+      <main ref={problemWorkspace} className={mode === 'guide' ? 'guide-workspace' : undefined} hidden={route.page !== 'problem'}>
         <section className="left" aria-label="문제와 실행 화면">
-          <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} />
+          <ProblemStatement key={'statement-' + problem.id} problem={problem} revealSolution={revealSolution} reviewing={mode === 'guide'} />
           <Playback step={step} locked={locked} playing={playing} scene={scene} session={session} hidden={!revealSolution} />
           <ProblemExamples key={'examples-' + problem.id} problem={problem} revealSolution={revealSolution} />
         </section>

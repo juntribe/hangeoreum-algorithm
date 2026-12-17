@@ -5,7 +5,7 @@ import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { problemCases } from './cases.js';
 
-export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity }) {
+export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity, onApproachComplete }) {
   /* ---------- 화면 ---------- */
   const $ = id => root.querySelector("#" + id);
   const controller = new AbortController();
@@ -611,7 +611,9 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     fb.className = 'fb ' + (o.ok ? 'ok' : 'no');
     fb.textContent = (o.ok ? '좋아요. ' : '다시 생각해 봐요. ') + (o.why || '');
     if (o.ok) box.querySelectorAll('button').forEach(x => x.disabled = true);
-    $('tk1').classList.toggle('done', [...$('tkAsk').querySelectorAll('.apq')].every(q => q.querySelector('button.right')));
+    const complete = [...$('tkAsk').querySelectorAll('.apq')].every(q => q.querySelector('button.right'));
+    $('tk1').classList.toggle('done', complete);
+    if (complete) onApproachComplete(prob.id);
   });
   $('handGo').onclick = () => {
     if (cur >= steps.length - 1) { closePick(); go(0); hand = {ok:0, all:0}; $('handScore').textContent = ''; answered = new Map(); }

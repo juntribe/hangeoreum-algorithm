@@ -70,25 +70,39 @@ test('Retrying a tool check moves every option, so the right answer cannot be me
 });
 
 test('Guided steps give 3 to 4 distinct choices with the model answer exactly once', () => {
-  assert.equal(guidedSteps(byId.get('add-two')), null);
+  assert.equal(guidedSteps(byId.get('handshake')), null);
   for (const id of Object.keys(JUDGMENTS)) {
     const problem = byId.get(id);
     const steps = guidedSteps(problem);
-    assert.deepEqual(steps.map(step => step.field), ['conditions', 'naive', 'cost', 'tool']);
-    assert.equal(guidedSteps(problem, { withTool: false }).length, 3);
+    const warmup = problem.stage.startsWith('1.');
+    const fields = ['conditions', 'naive', 'cost', 'tool'];
+    if (warmup) fields.unshift('prediction');
+    assert.deepEqual(steps.map(step => step.field), fields);
+    assert.deepEqual(guidedSteps(problem, { withTool: false }).map(step => step.field), fields.slice(0, -1));
     for (const step of steps) {
       assert.ok(step.opts.length >= 3 && step.opts.length <= 4, id + ' ' + step.field + ' has ' + step.opts.length + ' choices');
       assert.equal(new Set(step.opts.map(option => option.t)).size, step.opts.length, id + ' ' + step.field + ' repeats a choice');
       assert.ok(step.hint.trim());
       for (const option of step.opts.filter(option => !option.ok)) assert.ok(option.why?.trim(), id + ' ' + step.field + ' wrong choice needs why');
     }
-    const [conditions, naive, cost, tool] = steps;
+    const [conditions, naive, cost, tool] = warmup ? steps.slice(1) : steps;
     assert.equal(conditions.opts.filter(option => option.ok).map(option => option.t)[0], JUDGMENTS[id].conditions[0]);
     assert.equal(naive.opts.filter(option => option.ok).length, 1);
     assert.equal(cost.opts.filter(option => option.ok).length, 1);
     assert.ok(tool.opts.some(option => option.ok && option.tool === JUDGMENTS[id].tool), id + ' tool step misses the model tool');
     for (const option of tool.opts) assert.ok(option.plain, id + ' tool choice needs a plain description');
     assert.ok(reasonExample(problem).trim());
+  }
+});
+
+test('워밍업 문제마다 실제 실행 결과와 일치하는 출력 예측이 있다', () => {
+  for (const problem of problems.filter(item => item.stage.startsWith('1.'))) {
+    const prediction = guidedSteps(problem, { withTool: false })?.[0];
+    assert.equal(prediction?.field, 'prediction', problem.id);
+    const parsed = problem.parse(prediction.input);
+    assert.equal(typeof parsed, 'object', problem.id);
+    const expected = problem.steps(parsed).at(-1).out.trimEnd();
+    assert.deepEqual(prediction.opts.filter(option => option.ok).map(option => option.t), [expected], problem.id);
   }
 });
 

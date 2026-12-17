@@ -3,6 +3,18 @@ import CameraControls from './CameraControls.jsx';
 export default function Playback({step, locked, playing, scene, session, hidden}) {
   return (
     <div className="viz" hidden={hidden}>
+      <div className="ctrl">
+        <button aria-label="처음으로" disabled={step.current === 0} onClick={() => session.current?.jump(0)}>⏮</button>
+        <button aria-label="이전 단계" disabled={step.current === 0} onClick={() => session.current?.jump(step.current - 1)}>◀ 이전</button>
+        <button className="go" disabled={locked || !step.count} onClick={() => session.current?.play()}>{playing ? "⏸ 정지" : "▶ 재생"}</button>
+        <button aria-label="다음 단계" disabled={locked || step.current + 1 >= step.count} onClick={() => session.current?.next()}>다음 ▶</button>
+        <input type="range" min="0" max={Math.max(0, step.count - 1)} value={step.current} aria-label="단계 이동"
+          onChange={event => session.current?.jump(Number(event.target.value))} />
+        <select id="speed" aria-label="재생 속도" defaultValue="800" onChange={() => session.current?.changeSpeed()}>
+          <option value="1400">느리게</option><option value="800">보통</option>
+          <option value="350">빠르게</option><option value="120">아주 빠르게</option>
+        </select>
+      </div>
       <div className="stage orbit-stage" id="stage">
         <canvas id="sceneCanvas" aria-label="알고리즘 실행을 보여주는 3D 장면" hidden={scene === false} />
         {scene && <CameraControls overview={() => session.current?.overview()} changeFollow={on => session.current?.setFollow(on)} />}
@@ -26,18 +38,6 @@ export default function Playback({step, locked, playing, scene, session, hidden}
         <p className="tip" id="pktip">3D 화면에서 물체를 직접 누르거나, 아래 단추를 눌러도 돼요.</p>
         <p className="qf" id="pkf" aria-live="polite"></p>
         <button className="go" id="pknext" hidden>계속 ▶</button>
-      </div>
-      <div className="ctrl">
-        <button aria-label="처음으로" disabled={step.current === 0} onClick={() => session.current?.jump(0)}>⏮</button>
-        <button aria-label="이전 단계" disabled={step.current === 0} onClick={() => session.current?.jump(step.current - 1)}>◀ 이전</button>
-        <button className="go" disabled={locked || !step.count} onClick={() => session.current?.play()}>{playing ? "⏸ 정지" : "▶ 재생"}</button>
-        <button aria-label="다음 단계" disabled={locked || step.current + 1 >= step.count} onClick={() => session.current?.next()}>다음 ▶</button>
-        <input type="range" min="0" max={Math.max(0, step.count - 1)} value={step.current} aria-label="단계 이동"
-          onChange={event => session.current?.jump(Number(event.target.value))} />
-        <select id="speed" aria-label="재생 속도" defaultValue="800" onChange={() => session.current?.changeSpeed()}>
-          <option value="1400">느리게</option><option value="800">보통</option>
-          <option value="350">빠르게</option><option value="120">아주 빠르게</option>
-        </select>
       </div>
       <div className="twin">
         <div className="panel">
