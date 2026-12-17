@@ -1,7 +1,7 @@
 import StrategyExercise, { StrategyReview } from './StrategyExercise.jsx';
 import { ToolCheck } from './BeginnerPath.jsx';
-import { TOOL_GUIDE, guidedSteps, starterFor } from './onboarding.js';
-import { toolLabel } from './judgments.js';
+import { TOOL_GUIDE, starterFor } from './onboarding.js';
+import { judgmentOf, toolLabel } from './judgments.js';
 import PseudoStep from './PseudoCards.jsx';
 import ThinkStep from './ThinkStep.jsx';
 
@@ -18,9 +18,10 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
   const beforeReview = approach === undefined;
   // 접근 점검(객관식)은 판단 세우기와 같은 질문을 다시 묻는다. 처음이에요는 안내형 판단에 이미 객관식이 있으니 숨기고
   // (안내형이 없는 문제만 보임), 익숙해요는 접어 둔 '빠른 확인'으로 둔다.
-  const skipCheck = level === 'beginner' && Boolean(guidedSteps(problem));
+  const skipCheck = level === 'beginner' && Boolean(judgmentOf(problemId));
   const quickCheck = level !== 'beginner';
-  const num = n => (skipCheck ? n - 1 : n);
+  const checkFirst = !quickCheck && !skipCheck;
+  const num = n => (skipCheck || checkFirst ? n - 1 : n);
   return (
     <section className="right" aria-label="코드 작성">
       <div className="tabs steps" role="tablist" aria-label="풀이 단계">
@@ -34,11 +35,12 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
       </div>
       <div id="thinkPane" role="tabpanel" aria-labelledby="tabThink" hidden={mode !== "think"}>
         <ol className="think">
-          <StrategyExercise key={problemId + '-' + level} problem={problem} approach={approach} onReview={onReview}
-            level={level} learned={learned} skipLock={skipLock} onOpenPath={onOpenPath} />
-          <ThinkStep id="tk1" n={2} title={quickCheck ? '빠른 확인: 핵심 결정 맞히기 (선택)' : '접근 점검하기'} hidden={beforeReview || skipCheck}
-            open={!beforeReview && !skipCheck && !quickCheck} openKey={problemId + ':' + beforeReview}>
+          {!checkFirst && <StrategyExercise key={problemId + '-' + level} problem={problem} approach={approach} onReview={onReview}
+            level={level} learned={learned} skipLock={skipLock} onOpenPath={onOpenPath} />}
+          <ThinkStep id="tk1" n={checkFirst ? 1 : 2} title={quickCheck ? '빠른 확인: 핵심 결정 맞히기 (선택)' : '접근 점검하기'}
+            hidden={skipCheck || (quickCheck && beforeReview)} open={checkFirst} openKey={problemId}>
             <p className="goal" id="tkGoal"></p><div id="tkAsk"></div>
+            {checkFirst && beforeReview && <button type="button" onClick={() => onReview('')}>다른 풀이 단서 보기</button>}
           </ThinkStep>
           <ThinkStep id="tk3" n={num(3)} title="막히면 힌트를 하나씩" hidden={beforeReview}>
             <ol className="hints" id="tkHints"></ol><button id="hintMore"></button>

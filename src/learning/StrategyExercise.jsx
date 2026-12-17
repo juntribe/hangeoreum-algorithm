@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { emptyJudgment, readJudgment, readThinkingNote, summarizeJudgment, writeThinkingNote } from './thinking.js';
 import { TOOLS, judgeTool, modelJudgment, toolLabel, verdictText } from './judgments.js';
 import GuidedJudgment from './GuidedJudgment.jsx';
-import { UNLOCK_COUNT, guidedSteps, isUnlocked, learnedCount } from './onboarding.js';
+import { UNLOCK_COUNT, isUnlocked, learnedCount } from './onboarding.js';
 
 function ToolSelect({ id, value, onChange, label, optional }) {
   return (
@@ -143,14 +143,6 @@ export default function StrategyExercise({ problem, approach, onReview, level, l
 // 초보 수준: 도구를 충분히 익히기 전에는 단순 풀이까지만, 익힌 뒤에는 도구 고르기까지 안내형으로 판단한다.
 function BeginnerJudgment({ problem, learned, skipLock, onSubmit, onOpenPath, clue }) {
   const unlocked = isUnlocked('beginner', learned, skipLock);
-  if (!guidedSteps(problem)) {
-    return (
-      <>
-        <p>이 문제는 아직 안내형 판단이 준비되지 않았어요. 객관식 접근 점검과 힌트로 시작해 보세요.</p>
-        <div className="runbar">{clue || null}<button type="button" onClick={onOpenPath}>도구 도감 열기</button></div>
-      </>
-    );
-  }
   return (
     <>
       <p>{unlocked

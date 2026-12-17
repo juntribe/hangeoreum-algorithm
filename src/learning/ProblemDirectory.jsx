@@ -1,19 +1,15 @@
-import { useState } from 'react';
 import { courseGroups, courseReferences } from '../curriculum/inflearn-course.js';
 import { progressLabels } from './progress.js';
 
 const keyFor = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
 
-export default function ProblemDirectory({ current, problems, stages, progress, onSelect, onResume }) {
-  const [query, setQuery] = useState('');
-  const [stage, setStage] = useState('');
-  const [section, setSection] = useState('');
-  const [level, setLevel] = useState('');
-  const [status, setStatus] = useState('');
+export default function ProblemDirectory({ current, problems, stages, progress, onSelect, recentProblem, filters, onFilters }) {
+  const { query, stage, section, level, status } = filters;
+  const change = key => event => onFilters({ ...filters, [key]: event.target.value });
+
   const levels = [...new Set(problems.map(problem => problem.level))];
   const statusOf = id => progress.records[id]?.status ?? 'untouched';
   const solvedCount = problems.filter(problem => statusOf(problem.id) === 'solved').length;
-  const recent = problems.find(problem => problem.id === progress.lastId);
   const queryKey = keyFor(query);
   const matches = problems.flatMap(problem => {
     if ((stage && problem.stage !== stage) || (level && problem.level !== level) ||
@@ -49,34 +45,34 @@ export default function ProblemDirectory({ current, problems, stages, progress, 
             <p>{problems.length}문제 중 {solvedCount}문제 채점 통과</p>
           </div>
           <div className="directory-actions">
-            {recent && <button className="go" onClick={onResume} title={recent.title}>이어서 풀기: {recent.title}</button>}
+            {recentProblem && <button className="go" onClick={recentProblem.onClick}>{recentProblem.label}: {recentProblem.title}</button>}
             <button onClick={chooseMixedProblem}>다른 주제 문제 풀기</button>
           </div>
         </div>
         <div className="directory-filters">
           <label className="directory-search">검색
-            <input type="search" value={query} placeholder="제목, 알고리즘, 원문 번호" onChange={event => setQuery(event.target.value)} />
+            <input type="search" value={query} placeholder="제목, 알고리즘, 원문 번호" onChange={change('query')} />
           </label>
           <label>주제
-            <select value={stage} onChange={event => setStage(event.target.value)}>
+            <select value={stage} onChange={change('stage')}>
               <option value="">전체 주제</option>
               {stages.map(value => <option key={value}>{value}</option>)}
             </select>
           </label>
           <label>난이도
-            <select value={level} onChange={event => setLevel(event.target.value)}>
+            <select value={level} onChange={change('level')}>
               <option value="">전체 난이도</option>
               {levels.map(value => <option key={value}>{value}</option>)}
             </select>
           </label>
           <label>강의 섹션
-            <select value={section} onChange={event => setSection(event.target.value)}>
+            <select value={section} onChange={change('section')}>
               <option value="">전체 강의 섹션</option>
               {courseGroups.map(group => <option key={group.label}>{group.label}</option>)}
             </select>
           </label>
           <label>풀이 상태
-            <select value={status} onChange={event => setStatus(event.target.value)}>
+            <select value={status} onChange={change('status')}>
               <option value="">전체 상태</option>
               {Object.entries(progressLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
             </select>

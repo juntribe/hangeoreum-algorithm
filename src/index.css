@@ -28,6 +28,7 @@ p{margin:0 0 8px}
 .ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
 .ex h3{font-size:14px;margin:0 0 4px;display:flex;gap:8px;align-items:center}
 .ex pre{background:var(--box);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:42px}
+.prediction-output{white-space:pre-wrap;overflow-wrap:normal}
 details.hint summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--acc2);font-weight:600}
 button,select{font:inherit;font-size:14px;border-radius:6px;border:1px solid var(--line);background:#2f4256;color:var(--ink);cursor:pointer;min-height:44px;padding:0 14px}
 button.small{min-height:32px;padding:0 10px;font-size:13px}
@@ -68,6 +69,10 @@ textarea.mine{width:100%;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;bac
 .msg.err{border-color:var(--bad);background:var(--badbg)}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctrl input[type=range]{flex:1 1 140px;accent-color:var(--acc);min-height:44px}
+@media(min-width:981px){
+  .guide-workspace .stage.orbit-stage{height:clamp(250px,43vh,390px);min-height:0}
+  .guide-workspace .viz{gap:8px}
+}
 .twin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 @media(max-width:600px){.twin,.ex{grid-template-columns:minmax(0,1fr)}}
 .code{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:10px 0;margin:0;font:15px/24px ui-monospace,Menlo,Consolas,monospace;counter-reset:ln}
@@ -424,8 +429,15 @@ main[hidden],.page-wrap[hidden]{display:none}
 .race-dialog .stage.lab3d{height:clamp(320px,52vh,540px)}
 .stage.lab3d .hint{color:#d7e6f2;background:rgba(12,21,28,.6);padding:3px 10px;border-radius:99px;left:50%;right:auto;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 /* 실험실 단계 패널: 단계 설명·버튼 / 코드 / 배열 / 변수 표 */
-.lab-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start;margin:12px 0}
-@media(max-width:860px){.lab-panel{grid-template-columns:minmax(0,1fr)}}
+.lab-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0;scroll-margin-block:12px}
+.lab-panel{display:grid;gap:10px;align-content:start}
+.lab-visual .stage.lab3d{height:clamp(270px,44vh,390px);min-height:0}
+.lab-visual .lab3d-legend{position:static;margin:8px 0 4px}
+.lab-visual .lab-reading{margin-bottom:0}
+@media(min-width:981px){
+  .lab-workspace{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+}
+.lab-panel .lab-ctrl{margin-top:0}
 .lab-say{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .lab-say .n{font-size:13px;color:var(--mute)}
 .lab-say p{margin:4px 0 0;font-size:18px;font-weight:600;line-height:1.45}
@@ -433,6 +445,7 @@ main[hidden],.page-wrap[hidden]{display:none}
 .lab-ctrl button{min-height:46px;font-weight:600}
 .lab-code{margin:0;background:#101a22;border:1px solid var(--line);border-radius:12px;padding:10px 0;font:500 13.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#cfd8e0}
 .lab-code span{display:block;padding:0 14px;white-space:pre}
+.lab-panel .lab-code span{white-space:pre-wrap;overflow-wrap:anywhere}
 .lab-code span.on{background:rgba(255,90,31,.22);color:#fff;box-shadow:inset 3px 0 #ff5a1f}
 .lab-arr-box h3,.lab-vars h3{font-size:17px;margin:14px 0 6px}
 .lab-arr{display:flex;flex-wrap:wrap;gap:6px}

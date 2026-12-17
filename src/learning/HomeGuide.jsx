@@ -34,13 +34,12 @@ function Stop({ n, title, about, count, ratio, state, note, onOpen }) {
   );
 }
 
-export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solved, problems, progress, titleOf, onTry, onSelect, onResume, onTools, go }) {
+export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solved, problems, progress, titleOf, recentProblem, onTry, onSelect, onResume, onTools, go }) {
   if (!level) return <LevelChoice onLevel={onLevel} />;
   const next = nextStep({ level, step0Solved, learned, problems, progress });
   const count = learnedCount(learned);
   const solved = solvedCount(problems, progress);
   const unlocked = isUnlocked(level, learned, skipLock);
-  const recent = problems.find(item => item.id === progress.lastId);
 
   function runNext() {
     if (next.href) go(next.href);
@@ -80,7 +79,7 @@ export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solv
       {level === 'familiar' ? (
         <>
           <ul className="home-shortcuts">
-            <li><button type="button" disabled={!recent} onClick={onResume}><b>이어서 풀기</b><span>{recent ? titleOf(recent.id) : '아직 푼 문제가 없어요'}</span></button></li>
+            <li><button type="button" disabled={!recentProblem} onClick={onResume}><b>{recentProblem?.label ?? '이어서 풀기'}</b><span>{recentProblem?.title ?? '아직 푼 문제가 없어요'}</span></button></li>
             <li><button type="button" onClick={() => go('#/problems')}><b>주제별 문제</b><span>{solved}/{problems.length} 통과 · 검색과 필터</span></button></li>
             <li><button type="button" onClick={() => go('#/drill')}><b>빠른 판단 연습</b><span>문제만 보고 도구 고르기</span></button></li>
           </ul>

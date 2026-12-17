@@ -240,6 +240,16 @@ export function guidedSteps(problem, { withTool = true } = {}) {
     textStep(problem.id, 'cost', '그 단순 풀이는 입력이 커지면 무엇이 몇 번 반복될까요?',
       '반복문 안에 반복문이 있으면 곱해져요. 1초에 약 1억 번 연산할 수 있다고 생각하고 비교해 보세요.'),
   ];
+  if (model.prediction) {
+    const { input, answer, wrong, why } = model.prediction;
+    steps.unshift({
+      field: 'prediction', input, q: '이 입력을 받으면 무엇을 출력할까요?', hint: '문제의 출력 규칙을 이 작은 입력에 적용해 보세요.',
+      opts: shuffled([
+        { t: answer, ok: true, why },
+        ...wrong.map(t => ({ t, ok: false, why: '입력값을 첫 값부터 차례대로 확인해 보세요.' })),
+      ], problem.id + ':prediction'),
+    });
+  }
   if (!withTool) return steps;
   const tools = [model.tool, ...(model.alternatives ?? []).slice(0, 1).map(item => item.tool),
     ...(model.rejected ?? []).slice(0, 2).map(item => item.tool)];
@@ -249,7 +259,7 @@ export function guidedSteps(problem, { withTool = true } = {}) {
   }
   steps.push({
     field: 'tool',
-    q: '그 반복을 줄이려면 어떤 도구를 꺼낼까요?',
+    q: model.prediction ? '고른 풀이를 코드로 옮길 때 어떤 접근이 맞을까요?' : '그 반복을 줄이려면 어떤 도구를 꺼낼까요?',
     hint: '도구 이름 아래 설명을 읽고, 앞에서 찾은 조건과 맞는 신호를 가진 도구를 고르세요.',
     opts: shuffled(tools.slice(0, 4).map(tool => {
       const alternative = model.alternatives?.find(item => item.tool === tool);

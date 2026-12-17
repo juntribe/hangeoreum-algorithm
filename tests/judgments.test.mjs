@@ -40,7 +40,7 @@ test('Tool choices are judged against the model, alternatives and rejected candi
   assert.equal(judgeTool(fast, 'dp').kind, 'other');
   assert.equal(judgeTool(fast, '').kind, 'none');
   assert.equal(judgeTool(byId.get('two-boxes'), 'hash').kind, 'alternative');
-  assert.equal(judgeTool(byId.get('add-two'), 'math').kind, 'unverified');
+  assert.equal(judgeTool(byId.get('handshake'), 'math').kind, 'unverified');
 });
 
 test('Every problem has a model judgment to show', () => {
