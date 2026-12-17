@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRunner } from '../../runtimes/runner.js';
-import { RACES, RACE_SIZES, RACE_COLOR as COLOR, RACE_FRAMES as FRAMES, estimateMs, formatMs, formatSteps, growthQuestion, raceById, raceFrame, verdict } from './races.js';
+import { RACES, RACE_SIZES, RACE_COLOR as COLOR, RACE_FRAMES as FRAMES, estimateMs, formatMs, formatSteps, growthQuestion, raceById, verdict } from './races.js';
+import { raceView } from '../lab/labViews.js';
 
 // 실제로 돌리면 이보다 오래 걸릴 것 같은 크기는 걸음 수 비율로 어림한다.
 const RUN_LIMIT_MS = 3000;
@@ -13,9 +14,9 @@ function useScene(host, canvas, active) {
   useEffect(() => {
     if (!active || scene.current || !canvas.current) return undefined;
     let cancelled = false;
-    import('../../visualization/scene.js').then(({ createScene }) => {
+    import('../../visualization/labScene.js').then(({ createLabScene }) => {
       if (cancelled) return;
-      scene.current = createScene(host.current, canvas.current);
+      scene.current = createLabScene(host.current, canvas.current);
       setState(true);
     }).catch(() => { if (!cancelled) setState(false); });
     return () => { cancelled = true; };
@@ -79,8 +80,7 @@ export default function ListRace({ initial, onChoose, pool = RACES, title = 'lis
 
   useEffect(() => {
     if (!sceneState) return;
-    const shown = counts ? raceFrame(counts, frame, { list: race.listName, ds: race.dsName }) : { items: [], meta: {} };
-    scene.current?.set(shown.items, shown.meta);
+    scene.current?.set(raceView(counts ?? { list: 1, ds: 1 }, counts ? frame : 0, { list: race.listName, ds: race.dsName }));
   }, [sceneState, counts?.list, counts?.ds, frame]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => () => runner.current?.cancel(), []);
@@ -178,7 +178,8 @@ export default function ListRace({ initial, onChoose, pool = RACES, title = 'lis
               <button type="button" key={n} className={size === n ? 'go' : undefined} onClick={() => startRace(n)}>{formatSteps(n)}</button>
             ))}
           </div>
-          <div className="stage race-stage" ref={host}>
+          <div className="stage race-stage lab3d" ref={host}>
+            <div className="lab3d-hud"><button type="button" onClick={() => scene.current?.overview()}>전체 보기</button></div>
             <canvas ref={canvas} aria-label="두 풀이의 걸음 수를 막대로 비교하는 3D 장면" hidden={sceneState === false} />
             {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 표로 비교할 수 있어요.</p>}
             {size === null && sceneState !== false && <span className="hint">위에서 N을 골라 경주를 시작하세요</span>}

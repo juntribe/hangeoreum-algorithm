@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { LABS, labById, parseValue, suggestValue } from './labs.js';
+import { viewFor } from './labViews.js';
 
-function useScene(host, canvas) {
+// mode 'stage'는 새 실험실 무대(labScene.js), 'old'는 예전 섬 장면(scene.js). 바뀌면 장면을 새로 만든다.
+function useScene(host, canvas, mode) {
   const scene = useRef(null);
   const [state, setState] = useState(null);
   useEffect(() => {
     let cancelled = false;
-    import('../../visualization/scene.js').then(({ createScene }) => {
+    setState(null); // eslint-disable-line react-hooks/set-state-in-effect
+    const load = mode === 'stage'
+      ? import('../../visualization/labScene.js').then(({ createLabScene }) => createLabScene)
+      : import('../../visualization/scene.js').then(({ createScene }) => createScene);
+    load.then(create => {
       if (cancelled || !canvas.current) return;
-      scene.current = createScene(host.current, canvas.current);
-      setState(true);
+      scene.current = create(host.current, canvas.current);
+      setState(mode);
     }).catch(() => { if (!cancelled) setState(false); });
     return () => { cancelled = true; scene.current?.dispose(); scene.current = null; };
-  }, [host, canvas]);
+  }, [host, canvas, mode]);
   return [scene, state];
 }
 
@@ -22,8 +28,11 @@ const fresh = lab => ({ history: [{ state: lab.initial(), mark: {}, entry: null 
 export default function DataLab({ initial, onChoose }) {
   const host = useRef(null);
   const canvas = useRef(null);
-  const [scene, sceneState] = useScene(host, canvas);
   const [labId, setLabId] = useState(() => (labById(initial) ? initial : LABS[0].id));
+  const toView = viewFor(labId);
+  const mode = toView ? 'stage' : 'old';
+  const [scene, sceneState] = useScene(host, canvas, mode);
+  const [follow, setFollow] = useState(true);
   const [runs, setRuns] = useState({});
   const [opId, setOpId] = useState(null);
   const [valueText, setValueText] = useState('');
@@ -45,8 +54,11 @@ export default function DataLab({ initial, onChoose }) {
   useEffect(() => { if (initial && initial !== labId && labById(initial)) choose(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
 
   useEffect(() => {
-    if (sceneState) scene.current?.set(lab.items(shown.state, shown.mark), { focus: null, act: shown.entry ? 'read' : 'idle', plain: true });
+    if (sceneState !== mode) return;
+    if (mode === 'stage') scene.current?.set(toView(shown.state, shown.mark));
+    else scene.current?.set(lab.items(shown.state, shown.mark), { focus: null, act: shown.entry ? 'read' : 'idle', plain: true });
   }, [sceneState, lab, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sceneState === 'stage') scene.current?.setFollow(follow); }, [sceneState, follow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function choose(id) {
     setLabId(id);
@@ -148,8 +160,15 @@ export default function DataLab({ initial, onChoose }) {
         </div>
       )}
 
-      <div className="stage race-stage" ref={host}>
-        <canvas ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
+      <div className={'stage race-stage' + (mode === 'stage' ? ' lab3d' : '')} ref={host}>
+        <canvas key={mode} ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
+        {mode === 'stage' && sceneState === 'stage' && (
+          <div className="lab3d-hud">
+            <button type="button" onClick={() => scene.current?.overview()}>전체 보기</button>
+            <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} /> 카메라 따라가기</label>
+          </div>
+        )}
+        {mode === 'stage' && <span className="lab3d-hint">휠: 확대 · 드래그: 회전 · 오른쪽 드래그: 이동 · 블록에 마우스를 올리면 설명</span>}
         {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 기록으로 따라갈 수 있어요.</p>}
         <span className="count lab-now" title="실행 기록에서 지금 보고 있는 위치">
           {shown.entry ? <>{run.cursor}번째 연산 <code>{shown.entry[lang]}</code>{shown.entry.result != null && <> → {String(shown.entry.result)}</>}</> : '처음 상태'}
@@ -157,9 +176,9 @@ export default function DataLab({ initial, onChoose }) {
         </span>
       </div>
       <div className="race-legend lab-legend" aria-label="3D 화면 읽는 법">
-        {lab.legend.map(([color, text]) => <span key={text}><i style={{ background: color }} />{text}</span>)}
+        {(toView && lab.legend3d ? lab.legend3d : lab.legend).map(([color, text]) => <span key={text}><i style={{ background: color }} />{text}</span>)}
       </div>
-      <p className="mute lab-reading">{lab.reading}</p>
+      <p className="mute lab-reading">{toView && lab.reading3d ? lab.reading3d : lab.reading}</p>
       <div className={'msg' + (isError ? ' err' : '')} aria-live="polite">
         {run.cursor === run.history.length - 1 ? message || '연산을 고르고 실행해 보세요.' : (shown.entry?.note ?? '처음 상태예요.')}
       </div>
