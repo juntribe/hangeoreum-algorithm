@@ -6,7 +6,7 @@ import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { problemCases } from './cases.js';
 
-export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity, onApproachComplete }) {
+export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity, onApproachComplete, onGraded = () => {} }) {
   /* ---------- 화면 ---------- */
   const $ = id => root.querySelector("#" + id);
   const controller = new AbortController();
@@ -84,6 +84,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     $('src').value = store.get(codeKey()) ?? starter();
     runLabel();
     $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
+    onGraded(null);
     syncEditor();
   }
 
@@ -256,6 +257,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     showImports();
     load([], '코드를 실행하고 있어요.');
     $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = '';
+    onGraded(null);
     showRunStatus('예제와 경계 사례를 검사하고 있어요.');
     runLabel();
 
@@ -298,6 +300,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     const allOk = results.every(result => result.ok);
     if (allOk) {
       onActivity(prob.id, mode, 'solved');
+      onGraded({ problemId: prob.id, lang: request.lang, source: request.source, results });
       $('banner').innerHTML = '<div class="banner">예제와 경계 사례를 모두 통과했어요! 풀이 따라가기에서 예측 퀴즈로 복습해 보세요.</div>';
     }
     stdinShown = request.input;
@@ -761,6 +764,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   function setProblem(problem){
     cancelRun();
     showRunStatus('');
+    onGraded(null);
     prob = problem;
     stdinShown = problem.ex[0][0];
     loadProblemEditor(problem);

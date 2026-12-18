@@ -95,12 +95,13 @@ export default function ProblemWorkspace({ problem, initialMode = 'think', appro
   const [locked, setLocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [scene, setScene] = useState(null);
+  const [graded, setGraded] = useState(null);
   const revealSolution = mode !== 'think' || approach !== undefined;
 
   useLayoutEffect(() => {
     const learning = mountLearningSession(root.current, {
       onMode: setMode, onStep: setStep, onLock: setLocked, onPlaying: setPlaying, onScene: setScene,
-      onActivity, onApproachComplete,
+      onActivity, onApproachComplete, onGraded: setGraded,
     });
     session.current = learning;
     learning.setProblem(problem);
@@ -133,7 +134,8 @@ export default function ProblemWorkspace({ problem, initialMode = 'think', appro
       </section>
       <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
         problem={problem} approach={approach} solved={solved} onReview={plan => onReview(problem.id, plan)} onReasonSaved={() => onActivity(problem.id, mode, 'working')}
-        level={level} learned={learned} skipLock={skipLock} onLearn={onLearn} onOpenPath={onOpenPath} />
+        level={level} learned={learned} skipLock={skipLock} onLearn={onLearn} onOpenPath={onOpenPath}
+        graded={graded?.problemId === problem.id ? graded : null} />
     </div>
   );
 }
