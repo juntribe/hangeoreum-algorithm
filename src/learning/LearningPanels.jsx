@@ -66,21 +66,24 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
         </ol>
       </div>
       <div id="codePane" role="tabpanel" aria-labelledby="tabCode" hidden={mode !== "code"}>
-        <div className="ed"><div className="gut" id="gut" aria-hidden="true"></div><div className="edw"><div className="hl" id="hl"></div><pre className="sx" id="sx" aria-hidden="true"></pre><textarea id="src" spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off" aria-label="Python 코드 편집기"></textarea></div></div>
-        <p className="edtip" id="edtip">Tab은 들여쓰기, Enter는 들여쓰기를 이어 줍니다. 편집기에서 나가려면 Esc를 누른 뒤 Tab을 누르세요. Ctrl+Enter로 바로 실행할 수 있어요.</p>
-        <div className="runbar">
+        <div className="runbar editor-toolbar">
           <select id="lang" aria-label="언어"><option value="py">Python</option><option value="java">Java</option></select>
           <button className="go" id="run">▶ 실행</button>
           <button id="stopRun" hidden>실행 중지</button>
-          <select id="which" aria-label="실행할 입력"></select>
           <button id="reset">처음 코드로</button>
         </div>
-        <p className="run-status" id="runStatus" role="status" hidden></p>
-        <label className="stdlab" htmlFor="mine">입력 (stdin) · input()이나 Scanner가 여기서 읽어요. 직접 고쳐도 돼요.</label>
-        <textarea className="mine" id="mine" rows="3" spellCheck={false}></textarea>
-        <div className="judge" id="judge"></div>
-        <div id="impNote"></div>
-        <div id="banner"></div>
+        <div className="ed"><div className="gut" id="gut" aria-hidden="true"></div><div className="edw"><div className="hl" id="hl"></div><pre className="sx" id="sx" aria-hidden="true"></pre><textarea id="src" spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off" aria-label="Python 코드 편집기"></textarea></div></div>
+        <p className="edtip" id="edtip">Tab은 들여쓰기, Enter는 들여쓰기를 이어 줍니다. 편집기에서 나가려면 Esc를 누른 뒤 Tab을 누르세요. Ctrl+Enter로 바로 실행할 수 있어요.</p>
+        <section className="editor-io" aria-label="실행 입력과 결과">
+          <select id="which" aria-label="실행할 입력"></select>
+          <p className="run-status" id="runStatus" role="status" hidden></p>
+          <label className="stdlab" htmlFor="mine">입력 (stdin) · input()이나 Scanner가 여기서 읽어요. 직접 고쳐도 돼요.</label>
+          <textarea className="mine" id="mine" rows="3" spellCheck={false}></textarea>
+          <div id="runOutput" hidden><h3>실행 출력</h3><pre className="out" id="stdout"></pre></div>
+          <div className="judge" id="judge"></div>
+          <div id="impNote"></div>
+          <div id="banner"></div>
+        </section>
       </div>
       <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
         <p className="mute guide-intro">모범 풀이를 한 줄씩 따라가며 3D로 봐요. 예측 퀴즈를 켜 두면 다음 단계를 먼저 맞혀 볼 수 있어요.</p>

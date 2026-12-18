@@ -3,7 +3,7 @@ import { progressLabels } from './progress.js';
 
 const keyFor = text => text.toLocaleLowerCase('ko').replace(/\s+/g, '');
 
-export default function ProblemDirectory({ current, problems, stages, progress, onSelect, recentProblem, filters, onFilters }) {
+export default function ProblemDirectory({ current, problems, stages, progress, onSelect, recentProblem, filters, onFilters, onReset }) {
   const { query, stage, section, level, status } = filters;
   const change = key => event => onFilters({ ...filters, [key]: event.target.value });
 
@@ -78,8 +78,11 @@ export default function ProblemDirectory({ current, problems, stages, progress, 
             </select>
           </label>
         </div>
-        <p className="directory-count" role="status">{matches.length}문제</p>
-        {matches.length ? (
+        <div className="directory-results">
+          <p className="directory-count" role="status">{matches.length}문제{!matches.length && ' · 조건에 맞는 문제가 없어요.'}</p>
+          {Object.values(filters).some(Boolean) && <button type="button" className="small" onClick={onReset}>조건 모두 지우기</button>}
+        </div>
+        {matches.length > 0 && (
           <ul className="directory-list">
             {matches.map(({ problem, sources }) => (
               <li key={problem.id}>
@@ -96,7 +99,7 @@ export default function ProblemDirectory({ current, problems, stages, progress, 
               </li>
             ))}
           </ul>
-        ) : <p>조건에 맞는 문제가 없어요.</p>}
+        )}
     </section>
   );
 }

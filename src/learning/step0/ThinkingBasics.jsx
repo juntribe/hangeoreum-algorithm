@@ -114,6 +114,7 @@ function Step0Problem({ problem, solved, onSolved, onNext, nextLabel, sceneReady
 export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTry }) {
   const host = useRef(null);
   const canvas = useRef(null);
+  const taskMenu = useRef(null);
   const [index, setIndex] = useState(() => nextProblemIndex(solved, level));
   const [scene, sceneState] = useScene(host, canvas, true);
   const [follow, setFollow] = useState(false);
@@ -129,6 +130,12 @@ export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTr
   }, [scene]);
   useEffect(() => { if (sceneState && latest.current) scene.current?.set(latest.current.items, latest.current.meta); }, [sceneState, scene]);
 
+  function selectTask(i) {
+    setIndex(i);
+    taskMenu.current.open = false;
+    taskMenu.current.querySelector('summary').focus();
+  }
+
   const bridge = onTry;
   const finish = onFinish;
 
@@ -141,39 +148,41 @@ export default function ThinkingBasics({ level, solved, onSolved, onFinish, onTr
         <div className="dialog-heading">
           <div>
             <h2 id="s0Title">0단계 생각 기초</h2>
-            <p>코드 없이 순서와 값을 말로 생각해 봐요. 답을 확인하면 비트가 내 답 그대로 움직이고, 맞히면 다음 문제가 열려요.</p>
+            <p>답을 확인하면 비트가 그대로 움직여요. 맞히면 다음 문제가 열려요.</p>
           </div>
         </div>
         <div className="s0-layout">
-          <nav className="s0-list" aria-label="생각 기초 문제 목록">
-            {CHAPTERS.map(item => (
-              <div key={item.id}>
-                <h4>{item.id < CHAPTERS.length ? `${item.id}장. ${item.title}` : item.title}</h4>
-                <ol>
-                  {STEP0.map((entry, i) => entry.chapter === item.id && (
-                    <li key={entry.id}>
-                      <button type="button" className={'small' + (i === index ? ' on' : '')} aria-current={i === index ? 'step' : undefined}
-                        disabled={!isOpen(i, solved, level)} onClick={() => setIndex(i)}>
-                        {solved.includes(entry.id) ? '✓ ' : isOpen(i, solved, level) ? '' : '🔒 '}{entry.title}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-            <p className="mute">{solved.length} / {STEP0.length} 풀었어요.</p>
-          </nav>
+          <details className="s0-task-menu" ref={taskMenu}>
+            <summary>{chapter.id < CHAPTERS.length ? chapter.id + '장 · ' : ''}{chapter.title} · 과제 목록 <small>{solved.length}/{STEP0.length} 완료</small></summary>
+            <nav className="s0-list" aria-label="생각 기초 문제 목록">
+              {CHAPTERS.map(item => (
+                <details key={item.id} open={item.id === chapter.id}>
+                  <summary>{item.id < CHAPTERS.length ? `${item.id}장. ${item.title}` : item.title}</summary>
+                  <ol>
+                    {STEP0.map((entry, i) => entry.chapter === item.id && (
+                      <li key={entry.id}>
+                        <button type="button" className={'small' + (i === index ? ' on' : '')} aria-current={i === index ? 'step' : undefined}
+                          disabled={!isOpen(i, solved, level)} onClick={() => selectTask(i)}>
+                          {solved.includes(entry.id) ? '✓ ' : isOpen(i, solved, level) ? '' : '🔒 '}{entry.title}
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ))}
+            </nav>
+          </details>
           <div className="s0-main">
+            <Step0Problem key={problem.id} problem={problem} solved={solved.includes(problem.id)} sceneReady={sceneState}
+              onSolved={onSolved} showFrame={showFrame} onBridge={bridge} {...next} />
             <div className="stage s0-stage orbit-stage" ref={host}>
               <canvas ref={canvas} aria-label="내 답대로 움직이는 로봇 비트의 3D 장면" hidden={sceneState === false} />
               {sceneState && <>
                 <CameraControls overview={() => scene.current?.overview()} changeFollow={on => { setFollow(on); scene.current?.setFollow(on); }} follow={follow} />
                 <span className="hint">드래그: 회전 · 휠: 확대/축소</span>
               </>}
-              {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 설명 글로 따라갈 수 있어요.</p>}
+              {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 단계 설명으로 따라갈 수 있어요.</p>}
             </div>
-            <Step0Problem key={problem.id} problem={problem} solved={solved.includes(problem.id)} sceneReady={sceneState}
-              onSolved={onSolved} showFrame={showFrame} onBridge={bridge} {...next} />
             {lastOfChapter && solved.includes(problem.id) && <p className="s0-chapter"><b>{chapter.title}에서 배운 생각</b> {chapter.learned}</p>}
             {step0Done(solved) && index === STEP0.length - 1 && (
               <p className="mute">이제 도구 이름을 하나씩 만나 볼 차례예요. 배우기 › 도구 도감에서 도구가 움직이는 모습을 3D로 봐요.</p>

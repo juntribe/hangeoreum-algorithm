@@ -77,8 +77,7 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   } else if (tool) {
     body = <ToolPage item={tool} learned={learned} onLearn={onLearn} resets={resets} onTry={onTry} onPractice={onPractice} />;
   } else if (route.sub === 'tools') {
-    body = <BeginnerPath level={level} learned={learned} onLearn={onLearn} resets={resets} onTry={onTry} onPractice={onPractice}
-      onRace={id => go(raceHref(id))} hrefOf={toolHref} />;
+    body = <BeginnerPath level={level} learned={learned} hrefOf={toolHref} />;
   } else {
     body = <ThinkingBasics level={level} solved={step0Solved} onSolved={onSolved} onFinish={() => go(toolHref())} onTry={onTry} />;
   }

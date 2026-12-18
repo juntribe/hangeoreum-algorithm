@@ -60,28 +60,24 @@ function ToolLinks({ item, onPractice, onRace }) {
   );
 }
 
-export function ToolCard({ item, learned, onLearn, onTry, onPractice, onRace, href }) {
+export function ToolCard({ item, learned, onLearn, onTry, onPractice, onRace }) {
   const done = learned.includes(item.tool);
   const [checking, setChecking] = useState(false);
   return (
     <li className={'tool-card' + (done ? ' done' : '')}>
       <div className="tool-card-head">
-        <h4>{href ? <a href={href}>{toolLabel(item.tool)} ›</a> : toolLabel(item.tool)}</h4>
+        <h4>{toolLabel(item.tool)}</h4>
         <span className={'progress-label' + (done ? ' solved' : '')}>{done ? '익힘' : '아직'}</span>
       </div>
       <p>{TOOL_GUIDE[item.tool].plain}</p>
       <p className="mute"><b>이럴 때 꺼내요</b> {TOOL_GUIDE[item.tool].signal}</p>
       <ToolLinks item={item} onPractice={onPractice} onRace={onRace} />
-      {!done && (
-        <>
-          <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
-          <div className="runbar">
-            <button type="button" className="go" onClick={() => onTry(item.problemId)}>3D로 체험하기</button>
-            {!checking && <button type="button" onClick={() => setChecking(true)}>확인 문제 풀기</button>}
-          </div>
-          {checking && <ToolCheck tool={item.tool} learned={learned} onLearn={onLearn} />}
-        </>
-      )}
+      <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
+      <div className="runbar">
+        <button type="button" className="go" onClick={() => onTry(item.problemId)}>{done ? '3D로 다시 보기' : '3D로 체험하기'}</button>
+        {!done && !checking && <button type="button" onClick={() => setChecking(true)}>확인 문제 풀기</button>}
+      </div>
+      {checking && <ToolCheck tool={item.tool} learned={learned} onLearn={onLearn} />}
     </li>
   );
 }
@@ -101,9 +97,18 @@ export function ResetLearned({ count, onReset }) {
 }
 
 // 도구 카드 묶음. 처음이에요 = 체험 도구 7개(잠금 조건) + 더 만나 보는 도구, 익숙해요 = 접어 둔 전체 카드.
-export default function BeginnerPath({ level, learned, onLearn, resets = 0, onTry, onPractice, onRace, hrefOf }) {
+export default function BeginnerPath({ level, learned, hrefOf }) {
   const count = learnedCount(learned);
-  const card = item => <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={onTry} onPractice={onPractice} onRace={onRace} href={hrefOf?.(item.tool)} />;
+  const card = item => (
+    <li key={item.tool}>
+      <a className="tool-card tool-summary" href={hrefOf(item.tool)}>
+        <span className="tool-card-head"><b>{toolLabel(item.tool)} ›</b>
+          <span className={'progress-label' + (learned.includes(item.tool) ? ' solved' : '')}>{learned.includes(item.tool) ? '익힘' : '아직'}</span>
+        </span>
+        <span>{TOOL_GUIDE[item.tool].signal}</span>
+      </a>
+    </li>
+  );
 
   return (
     <section className="lesson-dialog lesson-page path-dialog" id="tools" aria-labelledby="pathTitle">
@@ -111,8 +116,8 @@ export default function BeginnerPath({ level, learned, onLearn, resets = 0, onTr
         <div>
           <h2 id="pathTitle">도구 도감</h2>
           <p>{level === 'familiar'
-            ? '도구가 언제 필요한지, 웹에서 어디서 이미 만나는지, 어떤 문제로 연습하면 좋은지 모아 두었어요. 이름을 누르면 도구 하나만 크게 봐요.'
-            : `도구를 3D로 체험하고 확인 문제를 맞히면 익힘으로 표시돼요. 체험 도구 ${UNLOCK_COUNT}개를 모두 익히면 빠른 판단 연습이 열려요. (지금 ${count}/${UNLOCK_COUNT}) 이름을 누르면 도구 하나만 크게 봐요.`}</p>
+            ? '도구가 언제 필요한지, 웹에서 어디서 이미 만나는지, 어떤 문제로 연습하면 좋은지 모아 두었어요. 카드를 열면 체험과 연습 문제를 볼 수 있어요.'
+            : `도구를 3D로 체험하고 확인 문제를 맞히면 익힘으로 표시돼요. 체험 도구 ${UNLOCK_COUNT}개를 모두 익히면 빠른 판단 연습이 열려요. (지금 ${count}/${UNLOCK_COUNT}) 카드를 열면 체험과 연습 문제를 볼 수 있어요.`}</p>
         </div>
       </div>
       {level === 'familiar' ? (
