@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { implementationHref, labHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
+import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
 import DynamicArrayExercise from './DynamicArrayExercise.jsx';
 import './implementation.css';
@@ -119,6 +120,17 @@ const lessons = [
     practice: 'insertAfter와 removeAfter 구현하러 가기',
     next: { href: '#circle-out', label: '원탁에서 차례로 빠지기 문제로 가기' },
     reference: '연결 리스트의 삽입과 삭제를 구현하는 단원을 참고했습니다.',
+  },
+  {
+    id: 'binary-search',
+    name: '이분 탐색',
+    title: '이분 탐색 경계 찾기',
+    traceLabel: '비교 범위 줄이기',
+    Trace: BinarySearchTrace,
+    Exercise: BinarySearchExercise,
+    practice: 'lowerBound와 upperBound 구현하러 가기',
+    next: { href: '#locker-search', label: '사물함 번호 찾기 문제로 가기' },
+    reference: '반복문으로 경계를 좁히는 이분 탐색과 lower bound, upper bound 단원을 참고했습니다.',
   },
 ];
 
