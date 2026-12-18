@@ -83,7 +83,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     $('lang').value = lang;
     $('src').value = store.get(codeKey()) ?? starter();
     runLabel();
-    $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
+    $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
     syncEditor();
   }
 
@@ -142,7 +142,8 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     syncEditor(); store.set(codeKey(), ed.value); onActivity(prob.id, mode, 'working');
   });
   listen(ed, 'scroll', syncEditor);
-  new ResizeObserver(syncEditor).observe(ed);
+  const editorObserver = new ResizeObserver(syncEditor);
+  editorObserver.observe(ed);
   let escaped = false;
   listen(ed, 'keydown', e => {
     if (e.key === 'Escape') { escaped = true; return; }
@@ -254,7 +255,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     onActivity(prob.id, mode, 'working');
     showImports();
     load([], '코드를 실행하고 있어요.');
-    $('judge').innerHTML = ''; $('banner').innerHTML = '';
+    $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = '';
     showRunStatus('예제와 경계 사례를 검사하고 있어요.');
     runLabel();
 
@@ -279,6 +280,8 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     runLabel();
 
     const { results, replay } = evaluation;
+    $('stdout').textContent = replay.err ? [replay.out, explain(replay.err)].filter(Boolean).join('\n') : replay.out || '(출력 없음)';
+    $('runOutput').hidden = false;
     const cards = results.map(result => {
       const label = esc(result.label);
       if (result.ok) return '<div class="ok">' + label + ' 통과</div>';
@@ -734,21 +737,26 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     $('solutionDialog').close();
     lang = $('lang').value; store.set('hg-lang', lang);
     ed.value = store.get(codeKey()) ?? starter(); syncEditor(); runLabel(); startCode();
-    $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
+    $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
   };
 
-  import("../visualization/scene.js").then(({createScene}) => {
-    if (controller.signal.aborted) return;
-    scene = createScene($("stage"), $("sceneCanvas"));
-    if (prob) scene.view(prob.view);
-    const step = steps[cur];
-    extentSteps = steps; scene.setExtent(steps.map(s => ({items: s.items || [], meta: metaOf(s)})));
-    if (step) scene.set(step.items, metaOf(step));
-    if (scenePick) scene.setPick(scenePick.candidates, scenePick.choose);
-    onScene(true);
-  }).catch(() => {
-    if (!controller.signal.aborted) onScene(false);
-  });
+  let sceneRequested = false;
+  function ensureScene(){
+    if (sceneRequested) return;
+    sceneRequested = true;
+    import("../visualization/scene.js").then(({createScene}) => {
+      if (controller.signal.aborted) return;
+      scene = createScene($("stage"), $("sceneCanvas"));
+      if (prob) scene.view(prob.view);
+      const step = steps[cur];
+      extentSteps = steps; scene.setExtent(steps.map(s => ({items: s.items || [], meta: metaOf(s)})));
+      if (step) scene.set(step.items, metaOf(step));
+      if (scenePick) scene.setPick(scenePick.candidates, scenePick.choose);
+      onScene(true);
+    }).catch(() => {
+      if (!controller.signal.aborted) onScene(false);
+    });
+  }
 
   function setProblem(problem){
     cancelRun();
@@ -762,6 +770,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
 
   function dispose(){
     controller.abort();
+    editorObserver.disconnect();
     activeRun = null;
     resetRunner();
     clearInterval(timer);
@@ -770,7 +779,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   }
 
   return {
-    setProblem, selectMode, jump, next, play, changeSpeed, syncEditor, dispose,
+    setProblem, selectMode, ensureScene, jump, next, play, changeSpeed, syncEditor, dispose,
     overview: () => scene?.overview(),
     setFollow: on => scene?.setFollow(on),
   };
