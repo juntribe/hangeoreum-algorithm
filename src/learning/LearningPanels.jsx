@@ -94,6 +94,7 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
         {problemId === schedulingProblemId && <a className="pn-link" href={csHref('cpu-scheduling')}>CS 실험실에서 CPU 스케줄링 살펴보기</a>}
         {problemId === 'sushi-rail' && <a className="pn-link" href={implementationHref('circular-queue')}>원형 큐 구현 실습으로 가기</a>}
         {problemId === 'circle-out' && <a className="pn-link" href={implementationHref('linked-list')}>연결 리스트 구현 실습으로 가기</a>}
+        {problemId === 'locker-search' && <a className="pn-link" href={implementationHref('binary-search')}>이분 탐색 경계 실습으로 가기</a>}
         <p className="mute guide-intro">모범 풀이를 한 줄씩 따라가며 3D로 봐요. 예측 퀴즈를 켜 두면 다음 단계를 먼저 맞혀 볼 수 있어요.</p>
         <pre className="code" id="code"></pre>
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span>
