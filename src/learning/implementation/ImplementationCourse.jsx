@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { implementationHref, labHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
+import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
 import DynamicArrayExercise from './DynamicArrayExercise.jsx';
 import './implementation.css';
 
@@ -85,48 +86,80 @@ function DynamicArrayTrace() {
   );
 }
 
+const lessons = [
+  {
+    id: null,
+    name: '동적 배열',
+    title: '동적 배열 만들기',
+    traceLabel: '확장과 복사 실험',
+    Trace: DynamicArrayTrace,
+    Exercise: DynamicArrayExercise,
+    practice: 'add와 get 구현하러 가기',
+    next: { href: implementationHref('circular-queue'), label: '원형 큐에서 배열 칸 다시 쓰기' },
+    reference: '배열 리스트 구현과 분할 상환 분석을 참고해 이 실습을 구성했습니다.',
+  },
+  {
+    id: 'circular-queue',
+    name: '원형 큐',
+    title: '원형 큐 만들기',
+    traceLabel: '배열 큐와 비교',
+    Trace: CircularQueueTrace,
+    Exercise: CircularQueueExercise,
+    practice: 'enqueue와 dequeue 구현하러 가기',
+    next: { href: '#sushi-rail', label: '회전 초밥 레일 문제로 가기' },
+    reference: '배열로 큐를 구현하고 원형으로 인덱스를 움직이는 단원을 참고했습니다.',
+  },
+  {
+    id: 'linked-list',
+    name: '연결 리스트',
+    title: '연결 리스트 만들기',
+    traceLabel: '배열과 연결 비교',
+    Trace: LinkedListTrace,
+    Exercise: LinkedListExercise,
+    practice: 'insertAfter와 removeAfter 구현하러 가기',
+    next: { href: '#circle-out', label: '원탁에서 차례로 빠지기 문제로 가기' },
+    reference: '연결 리스트의 삽입과 삭제를 구현하는 단원을 참고했습니다.',
+  },
+];
+
 export default function ImplementationCourse({ pageId, view }) {
-  const queue = pageId === 'circular-queue';
-  const coding = queue ? view === 'java' : pageId === 'java';
-  const traceHref = queue ? implementationHref('circular-queue') : implementationHref();
-  const codeHref = queue ? implementationHref('circular-queue', 'java') : implementationHref('java');
+  const lesson = lessons.find(item => item.id === pageId) ?? lessons[0];
+  const { id, Trace, Exercise } = lesson;
+  const coding = id ? view === 'java' : pageId === 'java';
+  const traceHref = implementationHref(id);
+  const codeHref = id ? implementationHref(id, 'java') : implementationHref('java');
 
   return (
     <section className="lesson-dialog lesson-page implementation-course" aria-labelledby="implementation-title">
       <div className="dialog-heading">
         <div>
           <p className="implementation-course-label">알고리즘 구현 과정</p>
-          <h2 id="implementation-title">{queue ? '원형 큐 만들기' : '동적 배열 만들기'}</h2>
+          <h2 id="implementation-title">{lesson.title}</h2>
         </div>
       </div>
       <nav className="implementation-nav" aria-label="알고리즘 구현 단원">
-        <a href={implementationHref()} aria-current={!queue ? 'page' : undefined}>동적 배열</a>
-        <a href={implementationHref('circular-queue')} aria-current={queue ? 'page' : undefined}>원형 큐</a>
+        {lessons.map(item => (
+          <a key={item.name} href={implementationHref(item.id)} aria-current={item === lesson ? 'page' : undefined}>{item.name}</a>
+        ))}
       </nav>
       <nav className="implementation-lesson-nav" aria-label="실습 단계">
-        <a href={traceHref} aria-current={!coding ? 'page' : undefined}>{queue ? '배열 큐와 비교' : '확장과 복사 실험'}</a>
+        <a href={traceHref} aria-current={!coding ? 'page' : undefined}>{lesson.traceLabel}</a>
         <a href={codeHref} aria-current={coding ? 'page' : undefined}>Java로 직접 구현</a>
       </nav>
-      {queue ? (
-        <>
-          <div hidden={coding}><CircularQueueTrace /></div>
-          <div hidden={!coding}><CircularQueueExercise /></div>
-        </>
-      ) : (
-        <>
-          <div hidden={coding}><DynamicArrayTrace /></div>
-          <div hidden={!coding}><DynamicArrayExercise /></div>
-        </>
-      )}
+      <div key={lesson.name}>
+        <div hidden={coding}><Trace /></div>
+        <div hidden={!coding}><Exercise /></div>
+      </div>
       <div className="implementation-links">
-        {!coding && <a className="pn-link" href={codeHref}>{queue ? 'enqueue와 dequeue 구현하러 가기' : 'add와 get 구현하러 가기'}</a>}
-        {queue ? <a className="pn-link" href="#sushi-rail">회전 초밥 레일 문제로 가기</a>
-          : <a className="pn-link" href={implementationHref('circular-queue')}>원형 큐에서 배열 칸 다시 쓰기</a>}
-        <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
+        {!coding && <a className="pn-link" href={codeHref}>{lesson.practice}</a>}
+        <a className="pn-link" href={lesson.next.href}>{lesson.next.label}</a>
+        {!id || id === 'circular-queue' ? (
+          <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
+        ) : null}
       </div>
       <details className="hint implementation-sources">
         <summary>참고한 강의와 교재</summary>
-        <p>{queue ? '배열로 큐를 구현하고 원형으로 인덱스를 움직이는 단원을 참고했습니다.' : '배열 리스트 구현과 분할 상환 분석을 참고해 이 실습을 구성했습니다.'}</p>
+        <p>{lesson.reference}</p>
         <ul>
           <li><a href="https://www.inflearn.com/course/algorithms-from-scra?cid=340462" target="_blank" rel="noreferrer">밑바닥부터 시작하는 알고리즘 Java편</a></li>
           <li><a href="https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/" target="_blank" rel="noreferrer">Introduction to Algorithms 4판</a></li>

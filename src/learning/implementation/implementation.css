@@ -131,3 +131,39 @@ textarea.implementation-editor {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-bottom: 8px;
 }
+.linked-subtitle {
+  margin: 6px 0 5px;
+  font-size: 14px;
+}
+
+.linked-nodes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.linked-nodes li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--box);
+  text-align: center;
+}
+
+.linked-nodes span, .linked-nodes small { color: var(--mute); font-size: 12px; }
+.linked-nodes [data-updated] { background: var(--hl); border-color: var(--acc2); }
+.linked-nodes [data-updated] small { color: var(--ink); }
+
+.linked-detached {
+  border: 1px dashed var(--acc2);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
