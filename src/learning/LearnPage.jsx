@@ -75,7 +75,7 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   const tool = route.sub === 'tools' && CARD_TOOLS.find(item => item.tool === route.id);
   let body;
   if (route.sub === 'implementation') {
-    body = <ImplementationCourse pageId={route.id} />;
+    body = <ImplementationCourse pageId={route.id} view={route.view} />;
   } else if (route.sub === 'race') {
     body = <ListRace initial={route.id} onChoose={id => go(raceHref(id))} />;
   } else if (route.sub === 'lab') {

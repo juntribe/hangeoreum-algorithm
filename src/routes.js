@@ -17,7 +17,8 @@ export function parseRoute(hash) {
   const raw = decodeURIComponent(hash.replace(/^#/, ''));
   if (raw === '' || raw === '/') return { page: 'home' };
   if (!raw.startsWith('/')) return { page: 'problem', id: raw };
-  const [page, sub, id] = raw.slice(1).split('/');
+  const [page, sub, id, view] = raw.slice(1).split('/');
+  if (page === 'learn' && sub === 'implementation' && view) return { page, sub, id, view };
   if (page === 'learn') return { page: 'learn', sub: LEARN_SUBS.includes(sub) ? sub : 'step0', id: id || null };
   if (page === 'problems' || page === 'drill') return { page };
   return { page: 'home' };
@@ -26,7 +27,7 @@ export function parseRoute(hash) {
 export const raceHref = id => '#/learn/race/' + encodeURIComponent(id);
 export const labHref = id => '#/learn/lab' + (id ? '/' + encodeURIComponent(id) : '');
 export const csHref = id => '#/learn/cs' + (id ? '/' + encodeURIComponent(id) : '');
-export const implementationHref = id => '#/learn/implementation' + (id ? '/' + encodeURIComponent(id) : '');
+export const implementationHref = (id, view) => '#/learn/implementation' + (id ? '/' + encodeURIComponent(id) : '') + (id && view ? '/' + encodeURIComponent(view) : '');
 export const toolHref = tool => '#/learn/tools' + (tool ? '/' + encodeURIComponent(tool) : '');
 
 export function go(href) {
