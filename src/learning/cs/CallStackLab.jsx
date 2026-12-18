@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { csHref } from '../../routes.js';
 import { callStackLessons } from './callStack.js';
-import './callStack.css';
 
 function CallStackExample({ example, examples }) {
   const [steps] = useState(() => example.trace());
@@ -80,18 +79,13 @@ export default function CallStackLab({ exampleId }) {
   const example = lesson.examples.find(item => item.id === exampleId) ?? lesson.examples[0];
 
   return (
-    <section className="lesson-dialog lesson-page cs-lab" aria-labelledby="cs-title">
-      <div className="dialog-heading">
-        <div>
-          <h2 id="cs-title">CS 실험실 · 호출 스택</h2>
-        </div>
-      </div>
-      <nav className="cs-lessons" aria-label="호출 스택 과제">
+    <>
+      <nav className="cs-examples" aria-label="호출 스택 과제">
         {callStackLessons.map(item => (
           <a key={item.title} href={csHref(item.examples[0].id)} aria-current={item === lesson ? 'page' : undefined}>{item.title}</a>
         ))}
       </nav>
       <CallStackExample key={example.id} example={example} examples={lesson.examples} />
-    </section>
+    </>
   );
 }

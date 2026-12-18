@@ -1,0 +1,90 @@
+.cpu-input,
+.cpu-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.cpu-input { margin-top: 12px; }
+
+.cpu-input label {
+  display: flex;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 14px;
+}
+
+.cpu-jobs {
+  padding: 0;
+  margin: 10px 0 12px;
+  list-style: none;
+  font-size: 14px;
+}
+
+.cpu-jobs li {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--box);
+}
+
+.cpu-jobs b { margin-inline-end: 4px; }
+
+.cpu-workspace { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cs-panel.cpu-policy { min-height: auto; }
+
+.cpu-timeline {
+  display: grid;
+  grid-template-columns: repeat(var(--slots), minmax(22px, 1fr));
+  gap: 4px;
+  padding: 0;
+  margin: 10px 12px;
+  list-style: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpu-timeline li span { display: block; color: var(--mute); font-size: 12px; }
+.cpu-timeline li b {
+  display: block;
+  line-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--box);
+}
+
+.cpu-timeline [data-job="A"] b { background: #25476d; color: #dbeaff; }
+.cpu-timeline [data-job="B"] b { background: #21584b; color: #dcfff3; }
+.cpu-timeline [data-job="C"] b { background: #67442a; color: #fff1da; }
+
+.cpu-policy-state {
+  margin: 0 12px 10px;
+  font-size: 14px;
+}
+
+.cpu-policy-state p { margin: 0 0 4px; }
+.cpu-policy-state b { margin-inline-end: 8px; }
+.cpu-rules { margin: 8px 0 0; font-size: 13px; }
+
+.cpu-results {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.cpu-results table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpu-results caption { text-align: start; font-weight: 700; margin-bottom: 4px; }
+.cpu-results th, .cpu-results td { text-align: center; border: 1px solid var(--line); padding: 4px 8px; }
+.cpu-results thead { background: var(--box); }
+.cpu-results p { margin-top: 4px; font-size: 13px; }
+
+@media (max-width: 980px) {
+  .cpu-workspace { grid-template-columns: 1fr; }
+}

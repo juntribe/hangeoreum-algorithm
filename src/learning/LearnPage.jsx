@@ -3,7 +3,7 @@ import BeginnerPath, { ToolCard } from './BeginnerPath.jsx';
 import ThinkingBasics from './step0/ThinkingBasics.jsx';
 import ListRace from './race/ListRace.jsx';
 import { RACES, racesFor } from './race/races.js';
-import CallStackLab from './cs/CallStackLab.jsx';
+import CsLab from './cs/CsLab.jsx';
 import DataLab from './lab/DataLab.jsx';
 import { LABS, labFor } from './lab/labs.js';
 import { STEP0 } from './step0/problems.js';
@@ -77,7 +77,7 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   } else if (route.sub === 'lab') {
     body = <DataLab initial={route.id} onChoose={id => go(labHref(id))} />;
   } else if (route.sub === 'cs') {
-    body = <CallStackLab exampleId={route.id} />;
+    body = <CsLab exampleId={route.id} />;
   } else if (tool) {
     body = <ToolPage item={tool} learned={learned} onLearn={onLearn} resets={resets} onTry={onTry} onPractice={onPractice} />;
   } else if (route.sub === 'tools') {

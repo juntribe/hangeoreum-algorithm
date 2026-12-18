@@ -4,6 +4,7 @@ import { TOOL_GUIDE, starterFor } from './onboarding.js';
 import { judgmentOf, toolLabel } from './judgments.js';
 import PseudoStep from './PseudoCards.jsx';
 import { csHref } from '../routes.js';
+import { schedulingProblemId } from './cs/cpuScheduling.js';
 import { callStackExampleFor } from './cs/callStack.js';
 import ThinkStep from './ThinkStep.jsx';
 
@@ -90,6 +91,7 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
       </div>
       <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
         {csExample && <a className="pn-link" href={csHref(csExample.id)}>CS 실험실에서 호출 스택 살펴보기</a>}
+        {problemId === schedulingProblemId && <a className="pn-link" href={csHref('cpu-scheduling')}>CS 실험실에서 CPU 스케줄링 살펴보기</a>}
         <p className="mute guide-intro">모범 풀이를 한 줄씩 따라가며 3D로 봐요. 예측 퀴즈를 켜 두면 다음 단계를 먼저 맞혀 볼 수 있어요.</p>
         <pre className="code" id="code"></pre>
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span>
