@@ -15,6 +15,22 @@ const REASON = {
   error: 'AI 답을 받지 못했어요. 잠시 뒤 다시 눌러 보세요.',
 };
 
+const KIND = {
+  efficiency: '더 빠르게',
+  robustness: '경계 사례 대비',
+  readability: '읽기 쉽게',
+  none: '다른 방법 도전',
+};
+
+// 편집기 아래 입력 칸(#mine)에 새 테스트 입력을 넣어 준다. 실행은 학습자가 직접 누른다.
+function loadInput(text) {
+  const box = document.getElementById('mine');
+  if (!box) return;
+  box.value = text;
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  box.focus({ preventScroll: false });
+}
+
 function Feedback({ review, source }) {
   const line = review.fix.line;
   const lineText = line ? source.split('\n')[line - 1] : null;
@@ -24,12 +40,21 @@ function Feedback({ review, source }) {
       {review.reason && <p className="cr-reason">{REASON[review.reason]}</p>}
       <dl>
         <dt>잘한 점</dt><dd>{review.good}</dd>
-        <dt>가장 효과가 큰 개선{line ? ` · ${line}번째 줄` : ''}</dt>
+        <dt>가장 효과가 큰 개선{review.kind && KIND[review.kind] ? ` · ${KIND[review.kind]}` : ''}{line ? ` · ${line}번째 줄` : ''}</dt>
         <dd>
           {lineText !== null && lineText !== undefined && <pre className="cr-line"><span>{line}</span>{lineText}</pre>}
           {review.fix.text}
         </dd>
-        <dt>다시 확인할 테스트</dt><dd>{review.retest}</dd>
+        <dt>다시 확인할 테스트</dt>
+        <dd>
+          {review.retest}
+          {review.retestInput && (
+            <div className="cr-retest">
+              <pre>{review.retestInput}</pre>
+              <button type="button" className="small" onClick={() => loadInput(review.retestInput)}>이 입력 불러오기</button>
+            </div>
+          )}
+        </dd>
       </dl>
       {review.code && (
         <details className="hint"><summary>고친 코드 조각 보기</summary><pre className="code">{review.code}</pre></details>
