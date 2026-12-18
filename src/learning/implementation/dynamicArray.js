@@ -1,3 +1,5 @@
+import { withJavaHarness, withOperationCount } from './javaExercise.js';
+
 const sampleValues = [7, -2, 0, 14, 3, -6, 20, 5, 11];
 
 export function traceDynamicArray(values) {
@@ -19,7 +21,6 @@ export function traceDynamicArray(values) {
 
 export const dynamicArraySteps = traceDynamicArray(sampleValues);
 
-const beforeMethods = 'import java.util.Scanner;\npublic class Main {\n';
 const harness = `
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -38,7 +39,6 @@ const harness = `
 }
 `;
 
-export const exerciseLineOffset = beforeMethods.split('\n').length - 1;
 export const dynamicArrayStarter = `static int[] data = new int[2];
 static int size = 0;
 
@@ -54,7 +54,7 @@ static int get(int index) {
 `;
 
 export function dynamicArraySource(methods) {
-  return beforeMethods + methods + '\n' + harness;
+  return withJavaHarness(methods, harness);
 }
 
 export const dynamicArrayCases = [
@@ -76,7 +76,4 @@ export const dynamicArrayCases = [
     input: ['1 10', '2 0', '1 20', '1 -3', '3', '2 2', '1 20', '1 99', '2 0', '2 3', '2 4', '3'].join('\n'),
     expected: '10\n3 4\n-3\n10\n20\n99\n5 8',
   },
-].map(testCase => ({
-  ...testCase,
-  input: testCase.input.split('\n').length + '\n' + testCase.input,
-}));
+].map(withOperationCount);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { implementationHref, labHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
+import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
 import DynamicArrayExercise from './DynamicArrayExercise.jsx';
 import './implementation.css';
 
@@ -84,30 +85,48 @@ function DynamicArrayTrace() {
   );
 }
 
-export default function ImplementationCourse({ pageId }) {
-  const coding = pageId === 'java';
+export default function ImplementationCourse({ pageId, view }) {
+  const queue = pageId === 'circular-queue';
+  const coding = queue ? view === 'java' : pageId === 'java';
+  const traceHref = queue ? implementationHref('circular-queue') : implementationHref();
+  const codeHref = queue ? implementationHref('circular-queue', 'java') : implementationHref('java');
 
   return (
     <section className="lesson-dialog lesson-page implementation-course" aria-labelledby="implementation-title">
       <div className="dialog-heading">
         <div>
           <p className="implementation-course-label">알고리즘 구현 과정</p>
-          <h2 id="implementation-title">동적 배열 만들기</h2>
+          <h2 id="implementation-title">{queue ? '원형 큐 만들기' : '동적 배열 만들기'}</h2>
         </div>
       </div>
-      <nav className="implementation-nav" aria-label="동적 배열 실습 단계">
-        <a href={implementationHref()} aria-current={!coding ? 'page' : undefined}>확장과 복사 실험</a>
-        <a href={implementationHref('java')} aria-current={coding ? 'page' : undefined}>Java로 직접 구현</a>
+      <nav className="implementation-nav" aria-label="알고리즘 구현 단원">
+        <a href={implementationHref()} aria-current={!queue ? 'page' : undefined}>동적 배열</a>
+        <a href={implementationHref('circular-queue')} aria-current={queue ? 'page' : undefined}>원형 큐</a>
       </nav>
-      <div hidden={coding}><DynamicArrayTrace /></div>
-      <div hidden={!coding}><DynamicArrayExercise /></div>
+      <nav className="implementation-lesson-nav" aria-label="실습 단계">
+        <a href={traceHref} aria-current={!coding ? 'page' : undefined}>{queue ? '배열 큐와 비교' : '확장과 복사 실험'}</a>
+        <a href={codeHref} aria-current={coding ? 'page' : undefined}>Java로 직접 구현</a>
+      </nav>
+      {queue ? (
+        <>
+          <div hidden={coding}><CircularQueueTrace /></div>
+          <div hidden={!coding}><CircularQueueExercise /></div>
+        </>
+      ) : (
+        <>
+          <div hidden={coding}><DynamicArrayTrace /></div>
+          <div hidden={!coding}><DynamicArrayExercise /></div>
+        </>
+      )}
       <div className="implementation-links">
-        {!coding && <a className="pn-link" href={implementationHref('java')}>add와 get 구현하러 가기</a>}
+        {!coding && <a className="pn-link" href={codeHref}>{queue ? 'enqueue와 dequeue 구현하러 가기' : 'add와 get 구현하러 가기'}</a>}
+        {queue ? <a className="pn-link" href="#sushi-rail">회전 초밥 레일 문제로 가기</a>
+          : <a className="pn-link" href={implementationHref('circular-queue')}>원형 큐에서 배열 칸 다시 쓰기</a>}
         <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
       </div>
       <details className="hint implementation-sources">
         <summary>참고한 강의와 교재</summary>
-        <p>배열 리스트 구현과 분할 상환 분석을 참고해 이 실습을 구성했습니다.</p>
+        <p>{queue ? '배열로 큐를 구현하고 원형으로 인덱스를 움직이는 단원을 참고했습니다.' : '배열 리스트 구현과 분할 상환 분석을 참고해 이 실습을 구성했습니다.'}</p>
         <ul>
           <li><a href="https://www.inflearn.com/course/algorithms-from-scra?cid=340462" target="_blank" rel="noreferrer">밑바닥부터 시작하는 알고리즘 Java편</a></li>
           <li><a href="https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/" target="_blank" rel="noreferrer">Introduction to Algorithms 4판</a></li>

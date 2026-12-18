@@ -105,3 +105,29 @@ textarea.implementation-editor {
 @media (max-width: 980px) {
   .implementation-workspace { grid-template-columns: 1fr; }
 }
+.implementation-lesson-nav {
+  margin-top: 8px;
+}
+
+.implementation-lesson-nav a {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.implementation-lesson-nav a[aria-current] {
+  color: var(--ink);
+  background: var(--box);
+  box-shadow: inset 0 -2px var(--acc2);
+}
+
+.circular-queue-board h4 {
+  margin: 0 0 5px;
+  font-size: 14px;
+}
+
+.circular-queue-cells {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 8px;
+}
