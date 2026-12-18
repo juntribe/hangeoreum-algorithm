@@ -3,6 +3,8 @@ import { ToolCheck } from './BeginnerPath.jsx';
 import { TOOL_GUIDE, starterFor } from './onboarding.js';
 import { judgmentOf, toolLabel } from './judgments.js';
 import PseudoStep from './PseudoCards.jsx';
+import { csHref } from '../routes.js';
+import { callStackExampleFor } from './cs/callStack.js';
 import ThinkStep from './ThinkStep.jsx';
 
 // 문제 화면 3단계: ① 생각하기 → ② 코드 쓰기 → ③ 풀이 보기. 순서를 보여 주지만 잠그지는 않는다.
@@ -14,6 +16,7 @@ const tabs = [
 
 export default function LearningPanels({mode, onMode, problem, approach, solved = false, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath}) {
   const problemId = problem.id;
+  const csExample = callStackExampleFor(problemId);
   const starter = level === 'beginner' ? starterFor(problemId) : null;
   const beforeReview = approach === undefined;
   // 접근 점검(객관식)은 판단 세우기와 같은 질문을 다시 묻는다. 처음이에요는 안내형 판단에 이미 객관식이 있으니 숨기고
@@ -86,6 +89,7 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
         </section>
       </div>
       <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
+        {csExample && <a className="pn-link" href={csHref(csExample.id)}>CS 실험실에서 호출 스택 살펴보기</a>}
         <p className="mute guide-intro">모범 풀이를 한 줄씩 따라가며 3D로 봐요. 예측 퀴즈를 켜 두면 다음 단계를 먼저 맞혀 볼 수 있어요.</p>
         <pre className="code" id="code"></pre>
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span>

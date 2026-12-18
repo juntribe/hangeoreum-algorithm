@@ -1,0 +1,139 @@
+.cs-lessons,
+.cs-examples,
+.cs-controls,
+.cs-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-lessons {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+.cs-lessons a,
+.cs-examples a {
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.cs-lessons a[aria-current],
+.cs-examples a[aria-current] {
+  color: var(--ink);
+  background: var(--hl);
+  border-color: var(--acc2);
+}
+
+.cs-examples { margin-top: 10px; }
+.cs-situation { margin: 12px 0; }
+
+.cs-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.cs-panel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 244px;
+  background: #15202b;
+  overflow: hidden;
+}
+
+.cs-panel h3 {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cs-panel h3 small { margin-inline-start: 6px; color: var(--mute); }
+
+.cs-code {
+  margin: 8px 0;
+  font: 14px/1.75 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.cs-code code { overflow-wrap: normal; }
+.cs-code code > span {
+  display: block;
+  min-height: 1.75em;
+  padding-inline: 8px;
+}
+
+.cs-line-number {
+  display: inline-block;
+  width: 3ch;
+  color: var(--mute);
+  user-select: none;
+}
+
+.cs-code [aria-current] {
+  background: var(--hl);
+  box-shadow: inset 3px 0 var(--acc2);
+}
+
+.cs-stack {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 6px 10px;
+}
+
+.cs-stack li {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 9px;
+  line-height: 1.35;
+  background: var(--box);
+  font-size: 13px;
+}
+
+.cs-stack li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+
+.cs-stack li > div code { font-weight: 700; }
+.cs-stack li p { margin: 0; }
+.cs-stack li span, .cs-stack li p { color: var(--mute); }
+.cs-stack .cs-running { border-color: var(--acc2); background: var(--hl); }
+.cs-stack .cs-running span { color: var(--ink); }
+.cs-empty { margin: 14px; }
+.cs-controls { margin: 10px 0; }
+.cs-controls .mute { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.cs-step {
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--acc2);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.cs-step p { margin: 0; }
+.cs-step b { margin-inline-end: 6px; }
+.cs-stopped { border-color: var(--bad); }
+
+.cs-question {
+  margin: 12px 0 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.cs-question legend { padding: 0 4px; font-weight: 600; }
+.cs-question p { margin: 8px 0 0; }
+.cs-question p:empty { margin: 0; }
+.cs-problem { display: inline-block; margin-top: 12px; }
+
+@media (max-width: 980px) {
+  .cs-workspace { grid-template-columns: 1fr; }
+  .cs-panel { min-height: auto; }
+}
