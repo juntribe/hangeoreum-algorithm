@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { implementationHref, labHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
+import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
 import DynamicArrayExercise from './DynamicArrayExercise.jsx';
@@ -131,6 +132,17 @@ const lessons = [
     practice: 'lowerBound와 upperBound 구현하러 가기',
     next: { href: '#locker-search', label: '사물함 번호 찾기 문제로 가기' },
     reference: '반복문으로 경계를 좁히는 이분 탐색과 lower bound, upper bound 단원을 참고했습니다.',
+  },
+  {
+    id: 'insertion-sort',
+    name: '삽입 정렬',
+    title: '삽입 정렬로 카드 정리하기',
+    traceLabel: '카드를 한 장씩 끼워 넣기',
+    Trace: InsertionSortTrace,
+    Exercise: InsertionSortExercise,
+    practice: 'insertionSort 구현하러 가기',
+    next: { href: '#insertion-cards', label: '손에 든 카드 정리 문제로 가기' },
+    reference: '기초 정렬의 삽입 정렬 단원과 정렬 구간이 유지되는 성질을 참고했습니다.',
   },
 ];
 

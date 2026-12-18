@@ -192,3 +192,17 @@ textarea.implementation-editor {
   font-size: 11px;
   overflow-wrap: anywhere;
 }
+
+.sorting-cells {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.sorting-note {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.sorting-cells li[data-state="copied"] small,
+.sorting-cells li[data-state="added"] small {
+  color: var(--ink);
+}
