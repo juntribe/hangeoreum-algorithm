@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { implementationHref, labHref } from '../../routes.js';
+import { dynamicArraySteps } from './dynamicArray.js';
+import DynamicArrayExercise from './DynamicArrayExercise.jsx';
+import './implementation.css';
+
+const resizeCosts = dynamicArraySteps.filter(step => step.copied > 0).map(step => step.copied);
+
+function DynamicArrayTrace() {
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const step = dynamicArraySteps[index];
+  const next = dynamicArraySteps[index + 1];
+  const size = step.values.length;
+  const predicting = next && size === step.capacity;
+  const answer = answers[index];
+  const correct = predicting && answer === size;
+  const options = size === 2 ? [size, 0, size * 2] : size === 4 ? [size * 2, 0, size] : [0, size, size * 2];
+
+  function reset() {
+    setIndex(0);
+    setAnswers({});
+  }
+
+  return (
+    <>
+      <div className="implementation-workspace">
+        <section className="implementation-card" aria-labelledby="array-cells">
+          <h3 id="array-cells">배열의 칸</h3>
+          <ol className="implementation-cells">
+            {Array.from({ length: step.capacity }, (_, i) => (
+              <li key={i} data-state={i < step.copied ? 'copied' : i === size - 1 ? 'added' : undefined}>
+                <span>{i}번</span>
+                <b>{i < size ? step.values[i] : '빈칸'}</b>
+                <small>{i < step.copied ? '복사' : i === size - 1 ? '추가' : '\u00a0'}</small>
+              </li>
+            ))}
+          </ol>
+          <p className="implementation-state">
+            <span>저장한 값 <b>{size}개</b></span><span>용량 <b>{step.capacity}칸</b></span>
+            <span>이번 복사 <b>{step.copied}번</b></span><span>누적 복사 <b>{step.totalCopies}번</b></span>
+          </p>
+        </section>
+        <section className="implementation-card" aria-labelledby="array-action">
+          <h3 id="array-action">값을 하나씩 추가하기</h3>
+          <p className="mute">빈칸이 있으면 바로 넣어요. 배열이 꽉 차면 두 배 크기의 배열로 기존 값을 복사하고 새 값을 넣어요.</p>
+          <p role="status" aria-atomic="true" className="implementation-message">
+            {step.copied > 0 && `${step.copied}개를 새 배열에 옮겼어요. `}
+            {size > 0 && `추가한 값은 ${step.values.at(-1)}입니다. `}
+            {next ? <>다음에 넣을 값은 <b>{next.values.at(-1)}</b>입니다.</> : '모든 값을 넣었어요.'}
+          </p>
+          <div className="runbar">
+            <button type="button" disabled={index === 0} onClick={reset}>처음부터</button>
+            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
+            <button type="button" className="go" disabled={!next || (predicting && !correct)}
+              onClick={() => setIndex(index + 1)}>값 추가</button>
+          </div>
+          {predicting && (
+            <fieldset className="implementation-quiz">
+              <legend>다음 값을 넣을 때 기존 값을 몇 개 복사할까요?</legend>
+              <div className="implementation-answers">
+                {options.map(option => (
+                  <button type="button" key={option} aria-pressed={answer === option} aria-disabled={correct || undefined}
+                    onClick={() => { if (!correct) setAnswers({ ...answers, [index]: option }); }}>{option}개</button>
+                ))}
+              </div>
+              <p role="status" className={correct ? 'fb ok' : 'fb no'}>
+                {correct ? `새 용량은 ${size * 2}칸으로 늘어나고, 기존 값 ${size}개만 복사해요.`
+                  : answer !== undefined ? '현재 배열에 들어 있는 값의 개수를 확인해 보세요.' : ''}
+              </p>
+            </fieldset>
+          )}
+        </section>
+      </div>
+      <div className="implementation-analysis">
+        <h3>추가 한 번의 비용을 어떻게 계산할까요?</h3>
+        <p>이 실험에서는 <b>기존 값 한 개 복사</b>와 <b>새 값 한 개 쓰기</b>를 각각 한 번으로 셉니다.</p>
+        {!next && (
+          <p role="status">{size}번 추가하면서 새 값 쓰기 {size}번, 복사 <b>{resizeCosts.join(' + ')} = {step.totalCopies}번</b>으로 총 <b>{size + step.totalCopies}번</b>이 들었어요.
+            용량을 두 배씩 늘리면 N번 추가할 때 누적 복사가 2N 미만이에요. 그래서 전체 비용은 <b>Θ(N)</b>, 추가 한 번당 <b>분할 상환 Θ(1)</b>입니다.</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default function ImplementationCourse({ pageId }) {
+  const coding = pageId === 'java';
+
+  return (
+    <section className="lesson-dialog lesson-page implementation-course" aria-labelledby="implementation-title">
+      <div className="dialog-heading">
+        <div>
+          <p className="implementation-course-label">알고리즘 구현 과정</p>
+          <h2 id="implementation-title">동적 배열 만들기</h2>
+        </div>
+      </div>
+      <nav className="implementation-nav" aria-label="동적 배열 실습 단계">
+        <a href={implementationHref()} aria-current={!coding ? 'page' : undefined}>확장과 복사 실험</a>
+        <a href={implementationHref('java')} aria-current={coding ? 'page' : undefined}>Java로 직접 구현</a>
+      </nav>
+      <div hidden={coding}><DynamicArrayTrace /></div>
+      <div hidden={!coding}><DynamicArrayExercise /></div>
+      <div className="implementation-links">
+        {!coding && <a className="pn-link" href={implementationHref('java')}>add와 get 구현하러 가기</a>}
+        <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
+      </div>
+      <details className="hint implementation-sources">
+        <summary>참고한 강의와 교재</summary>
+        <p>배열 리스트 구현과 분할 상환 분석을 참고해 이 실습을 구성했습니다.</p>
+        <ul>
+          <li><a href="https://www.inflearn.com/course/algorithms-from-scra?cid=340462" target="_blank" rel="noreferrer">밑바닥부터 시작하는 알고리즘 Java편</a></li>
+          <li><a href="https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/" target="_blank" rel="noreferrer">Introduction to Algorithms 4판</a></li>
+        </ul>
+      </details>
+    </section>
+  );
+}
