@@ -12,7 +12,7 @@ export function ruleReview(problem, source) {
   const config = reviewConfigFor(problem.id);
   const hit = checkRules(source);
   if (!config || !hit) return null;
-  return { from: 'rule', good: config.good, fix: hit.fix, retest: config.retest, code: hit.code, link: hit.link ?? config.link };
+  return { from: 'rule', kind: 'efficiency', good: config.good, fix: hit.fix, retest: config.retest, retestInput: config.retestInput, code: hit.code, link: hit.link ?? config.link };
 }
 
 export function basicReview(problem, reason) {
@@ -20,14 +20,14 @@ export function basicReview(problem, reason) {
   return {
     from: 'basic', reason, good: config.good,
     fix: { line: null, text: '규칙 검사에서는 눈에 띄는 개선점을 찾지 못했어요. 변수 이름이 하는 일을 잘 말해 주는지, 같은 계산을 반복하지 않는지 스스로 한 번 훑어보세요.' },
-    retest: config.retest, code: '', link: config.link,
+    retest: config.retest, retestInput: config.retestInput, code: '', link: config.link,
   };
 }
 
 export async function aiReview({ problem, source, results }, ask) {
   const config = reviewConfigFor(problem.id);
   const text = await ask(buildReviewPrompt({ problem, config, source, results }));
-  const parsed = parseReview(text, source);
+  const parsed = parseReview(text, source, results);
   if (!parsed) throw new Error('AI_BAD_FORMAT');
   return { from: 'ai', ...parsed, link: config.link };
 }

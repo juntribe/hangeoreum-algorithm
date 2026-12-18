@@ -7,6 +7,7 @@ import { DAILY_LIMIT, remainingToday, spendOne } from '../src/learning/review/qu
 import { REVIEW_PROBLEMS } from '../src/learning/review/reviewProblems.js';
 import { aiReview, basicReview, canReview, ruleReview } from '../src/learning/review/review.js';
 import { aiConfigured } from '../src/learning/review/aiClient.js';
+import { problemCases } from '../src/learning/cases.js';
 
 const byId = id => problems.find(p => p.id === id);
 
@@ -16,7 +17,15 @@ test('개선 방향 보기 문제 5개는 모두 실제 문제이고 링크가 �
   for (const id of ids) {
     assert.ok(byId(id), id);
     const c = REVIEW_PROBLEMS[id];
-    assert.ok(c.good && c.retest && c.focus && c.link.href.startsWith('#/learn/'), id);
+    assert.ok(c.good && c.retest && c.retestInput && c.focus && c.link.href.startsWith('#/learn/'), id);
+  }
+});
+
+test('기본 안내의 다시 확인할 테스트는 채점에 없는 새 입력이고 입력 형식을 지킨다', () => {
+  for (const [id, c] of Object.entries(REVIEW_PROBLEMS)) {
+    const problem = byId(id);
+    assert.ok(!problemCases(problem).some(t => t.input.trim() === c.retestInput.trim()), id);
+    if (problem.parse) assert.equal(typeof problem.parse(c.retestInput), 'object', id);
   }
 });
 
@@ -75,17 +84,22 @@ test('규칙에 걸리면 문제별 잘한 점·다시 확인할 테스트와 �
 test('AI 질문에는 문제, 줄 번호 붙은 코드, 채점 결과가 들어간다', () => {
   const prompt = buildReviewPrompt({
     problem: byId('bracket'), config: REVIEW_PROBLEMS.bracket, source: 's = input()\nprint("YES")',
-    results: [{ label: '예제 1', ok: true }],
+    results: [{ label: '예제 1', ok: true, input: '([]())' }],
   });
   assert.match(prompt, /괄호 짝 맞추기/);
   assert.match(prompt, / {2}2\| print\("YES"\)/);
-  assert.match(prompt, /예제 1: 통과/);
+  assert.match(prompt, /예제 1: 통과\n {2}입력: "\(\[\]\(\)\)"/);
+  assert.match(prompt, /deque는 슬라이싱/);
+  assert.match(prompt, /\+= 같은 복합 대입/);
 });
 
 test('AI 답을 고정 형식으로 검사한다', () => {
   const src = 'a\nb\nc';
-  const ok = parseReview(JSON.stringify({ good: '좋아요', fixLine: 2, fixText: '바꿔요', retest: '확인해요', code: '' }), src);
-  assert.deepEqual(ok, { good: '좋아요', fix: { line: 2, text: '바꿔요' }, retest: '확인해요', code: '' });
+  const ok = parseReview(JSON.stringify({ good: '좋아요', kind: 'efficiency', fixLine: 2, fixText: '바꿔요', retest: '확인해요', retestInput: '3 1', code: '' }), src);
+  assert.deepEqual(ok, { good: '좋아요', kind: 'efficiency', fix: { line: 2, text: '바꿔요' }, retest: '확인해요', retestInput: '3 1', code: '' });
+  const passed = [{ input: '2 2\n', ok: true }];
+  assert.equal(parseReview('{"good":"g","kind":"x","fixLine":1,"fixText":"f","retest":"r","retestInput":"2  2","code":""}', src, passed).retestInput, '');
+  assert.equal(parseReview('{"good":"g","kind":"x","fixLine":1,"fixText":"f","retest":"r","retestInput":"2  2","code":""}', src, passed).kind, null);
   assert.equal(parseReview('```json\n{"good":"g","fixLine":9,"fixText":"f","retest":"r","code":""}\n```', src).fix.line, null);
   assert.equal(parseReview('{"good":"g"}', src), null);
   assert.equal(parseReview('not json', src), null);
