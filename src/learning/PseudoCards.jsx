@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { MAX_DEPTH, cardPuzzle, cardsToText, gradeCards, initialCards, lockedPrefix } from './pseudoCards.js';
+import { cardPuzzle, cardsToText, gradeCards, initialCards, lockedPrefix } from './pseudoCards.js';
 
 const MODE_KEY = 'hg-pseudo-mode';
 const store = {
@@ -35,7 +35,7 @@ export default function PseudoStep({ problem, level, children }) {
           <button type="button" aria-pressed={shown === 'write'} className={shown === 'write' ? 'on' : ''} onClick={() => pick('write')}>
             ✍ 직접 적어 보기<small>빈 칸에 내 말로 처음부터</small></button>
           <button type="button" aria-pressed={shown === 'cards'} className={shown === 'cards' ? 'on' : ''} onClick={() => pick('cards')}>
-            🧩 카드로 정리하기<small>섞인 줄을 순서·들여쓰기대로</small></button>
+            🧩 카드로 정리하기<small>섞인 줄을 순서대로</small></button>
         </div>
       )}
       {puzzle && shown === 'cards' && <CardBoard key={problem.id} problem={problem} puzzle={puzzle} onBring={() => pick('write')} />}
@@ -65,8 +65,7 @@ function CardBoard({ problem, puzzle, onBring }) {
 
   const change = patch => { setResult(null); save({ ...state, ...patch }); };
   const moveTo = (from, to) => { if (to >= locked) change({ used: move(state.used, from, to) }); };
-  const indent = (index, delta) => change({ used: state.used.map((card, i) => i === index ? { ...card, depth: Math.max(0, Math.min(MAX_DEPTH, card.depth + delta)) } : card) });
-  const drop = index => change({ used: state.used.filter((_, i) => i !== index), unused: [...state.unused, { ...state.used[index], depth: 0 }] });
+  const drop = index => change({ used: state.used.filter((_, i) => i !== index), unused: [...state.unused, state.used[index]] });
   const restore = index => change({ unused: state.unused.filter((_, i) => i !== index), used: [...state.used, state.unused[index]] });
   const check = () => {
     const graded = gradeCards(puzzle, state);
@@ -86,8 +85,7 @@ function CardBoard({ problem, puzzle, onBring }) {
 
   return (
     <div className="pcards">
-      <p>모범 수도코드의 줄을 섞어 뒀어요. 위에서부터 할 일 순서대로 놓고,
-        {puzzle.indented ? ' 반복이나 조건 안에서 하는 줄은 ▶로 들여 넣으세요.' : ' 이 문제는 들여쓰기 없이 순서만 맞추면 돼요.'}
+      <p>모범 수도코드의 줄을 섞어 뒀어요. 위에서부터 할 일 순서대로 놓으면 돼요. 들여쓰기는 신경 쓰지 않아도 돼요.
         {puzzle.decoy ? ' 필요 없는 카드가 한 장 섞여 있으니 🗑로 빼 주세요.' : ''}</p>
       <ol className="pc-list" aria-label="수도코드 카드. 위에 있는 줄부터 해요.">
         {state.used.map((card, index) => {
@@ -100,15 +98,11 @@ function CardBoard({ problem, puzzle, onBring }) {
               onDrop={event => { event.preventDefault(); if (dragging !== null) moveTo(dragging, index); setDragging(null); }}
               onDragEnd={() => setDragging(null)}>
               <span className="s0-num">{index + 1}</span>
-              <span className="pc-text" style={{ paddingLeft: card.depth * 22 }}>
-                {card.depth > 0 && <span className="pc-bar" aria-hidden="true">{'│ '.repeat(card.depth)}</span>}{text(card.id)}
+              <span className="pc-text">
+                {text(card.id)}
                 {fixed && !state.solved && <span className="pc-pin" title="맞게 놓인 줄이라 고정했어요"> 📌</span>}
               </span>
               {!fixed && <>
-                {puzzle.indented && <>
-                  <button type="button" className="small" aria-label={`${text(card.id)} 바깥으로`} disabled={card.depth === 0} onClick={() => indent(index, -1)}>◀</button>
-                  <button type="button" className="small" aria-label={`${text(card.id)} 안으로 들여 넣기`} disabled={card.depth >= MAX_DEPTH} onClick={() => indent(index, 1)}>▶</button>
-                </>}
                 <button type="button" className="small" aria-label={`${text(card.id)} 위로`} disabled={index <= locked} onClick={() => moveTo(index, index - 1)}>▲</button>
                 <button type="button" className="small" aria-label={`${text(card.id)} 아래로`} disabled={index === state.used.length - 1} onClick={() => moveTo(index, index + 1)}>▼</button>
                 {puzzle.decoy && <button type="button" className="small" aria-label={`${text(card.id)} 빼기`} onClick={() => drop(index)}>🗑</button>}
