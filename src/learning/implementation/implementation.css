@@ -387,3 +387,58 @@ textarea.implementation-editor {
   background: var(--hl);
   border-color: var(--acc2);
 }
+
+.hash-buckets {
+  width: 100%;
+  margin: 8px 0 12px;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.hash-buckets th, .hash-buckets td {
+  text-align: left;
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hash-buckets thead { color: var(--mute); }
+.hash-buckets th:first-child {
+  width: 4.5rem;
+  border-inline-end: 1px solid var(--line);
+}
+
+.hash-buckets tr[data-selected] { background: var(--box); }
+.hash-buckets tr[data-selected] th { box-shadow: inset 3px 0 var(--acc2); }
+
+.hash-chain {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+}
+
+.hash-chain li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hash-chain li span { color: var(--mute); }
+.hash-chain b {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.hash-chain b[data-state="current"] {
+  background: var(--hl);
+  border-color: var(--acc2);
+}
+
+.hash-chain b[data-state="connected"] {
+  background: var(--okbg);
+  border-color: var(--ok);
+}
