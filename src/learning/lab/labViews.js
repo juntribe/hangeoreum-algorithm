@@ -118,12 +118,13 @@ export function queueView(state, mark = {}) {
 }
 
 export function hashView(state, mark = {}) {
-  const gap = 2.5, w = 2.2, base = .45, step = 1.2;
+  const gap = 2.5, w = 2.2, base = .75, step = 1.2;
   const xOf = i => (i - (HASH_SLOTS - 1) / 2) * gap;
   const drawers = Array.from({ length: HASH_SLOTS }, () => []);
   for (const key of state.order) drawers[slotOf(key)].push(key);
   const platforms = drawers.map((_, i) => slab('drawer-' + i, xOf(i), 0, w, w, base, i === mark.slot ? '#ffb08f' : '#dbe8dd'));
-  const marks = drawers.map((_, i) => ({ id: 'slot-' + i, text: i + '번', x: xOf(i), y: .24, z: w / 2 + .02 }));
+  // 서랍 번호는 서랍 앞면을 거의 채우는 크기로 붙여 멀리서도 읽히게 한다.
+  const marks = drawers.map((_, i) => ({ id: 'slot-' + i, text: i + '번', x: xOf(i), y: .55, z: w / 2 + .3, size: 1.1 }));
   const blocks = drawers.flatMap((drawer, i) => drawer.map((key, k) => ({
     id: 'key-' + key, slot: i, text: key, x: xOf(i), y: base + k * step, z: 0, hot: false,
     tip: `"${key}" → ${i}번 서랍\n서랍 안 ${k + 1}번째` + (drawer.length > 1 ? ' (같은 서랍에 ' + drawer.length + '개: 충돌)' : ''),
@@ -132,9 +133,10 @@ export function hashView(state, mark = {}) {
   const tall = Math.max(1, ...drawers.map(d => d.length));
   return {
     platforms, plates: [], marks, blocks, pipes: [],
-    robot: { x: slot != null ? xOf(slot) : xOf(HASH_SLOTS - 1) + 3.3, y: 0, z: slot != null ? -2.6 : 0 },
+    // 로봇은 서랍 뒤에 서서 서랍을 가리지 않고, 화면 폭도 넓히지 않는다.
+    robot: { x: slot != null ? xOf(slot) : xOf(HASH_SLOTS - 1), y: 0, z: -2.6 },
     focus: null,
-    bounds: { minX: xOf(0) - 2, maxX: xOf(HASH_SLOTS - 1) + 4.6, minZ: -3.6, maxZ: 2.6, maxY: base + tall * step + 1.4 },
+    bounds: { minX: xOf(0) - 1.6, maxX: xOf(HASH_SLOTS - 1) + 1.6, minZ: -3.6, maxZ: 2.4, maxY: base + tall * step + 1.4 },
   };
 }
 

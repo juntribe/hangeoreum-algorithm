@@ -349,14 +349,15 @@ export function createScene(host, canvas){
     const target = focus
       ? new T.Vector3(focus.x, 1, focus.z + .6)
       : new T.Vector3((minX + maxX) / 2, maxY * .36, (minZ + maxZ) / 2);
-    const tangent = Math.tan(T.MathUtils.degToRad(cam.fov / 2)) * .88;
-    let distance = 10;
+    const tangent = Math.tan(T.MathUtils.degToRad(cam.fov / 2)) * .96;
+    let distance = 8;
     if (focus) distance = Math.max(14, 13 / cam.aspect);
     else {
       const point = new T.Vector3();
-      for (const x of [minX - 1.45, maxX + 1.45]) {
-        for (const y of [-.75, maxY + .7]) {
-          for (const z of [minZ - 1.4, maxZ + 1.4]) {
+      /* 여백을 줄여 판과 칸 글자가 크게 보이게 한다(섬 가장자리는 조금 잘려도 된다) */
+      for (const x of [minX - .8, maxX + .8]) {
+        for (const y of [-.3, maxY + .35]) {
+          for (const z of [minZ - .8, maxZ + .8]) {
             point.set(x, y, z).sub(target);
             distance = Math.max(distance, point.dot(cameraOffset) +
               Math.max(Math.abs(point.dot(side)) / cam.aspect, Math.abs(point.dot(upper))) / tangent);
