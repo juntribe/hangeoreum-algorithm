@@ -95,7 +95,11 @@ function hashTrace(state, op, value, result) {
 function heapTrace(state, op, value, result) {
   const frames = [];
   const n = state.length;
-  const mk = (arr, touched, say, lines, row, slots) => frames.push(frame([...arr], { touched }, say, lines, row, slots));
+  const mk = (arr, touched, say, lines, row, slots, comparison) => {
+    const step = frame([...arr], { touched }, say, lines, row, slots);
+    if (comparison) step.comparison = comparison;
+    frames.push(step);
+  };
   if (op === 'peek') {
     mk(state, 0, result.note, [1], ['맨 위 보기', '0', String(state[0])], [0]);
     return frames;
@@ -106,11 +110,12 @@ function heapTrace(state, op, value, result) {
     mk(arr, i, `${value}을(를) 맨 끝 [${i}]에 붙였어요.`, [1, 2], ['맨 끝에 넣기', String(i), '–', String(value), '–', `i = ${i}`], [i]);
     while (i > 0) {
       const p = (i - 1) >> 1;
+      const comparison = { current: i, candidates: [p], chosen: p };
       if (arr[p] <= arr[i]) {
-        mk(arr, i, `부모 [${p}]의 ${arr[p]}이(가) ${arr[i]}보다 작거나 같아서 여기서 멈춰요.`, [4, 5], ['부모와 비교', String(i), String(p), String(arr[i]), String(arr[p]), `${arr[p]} ≤ ${arr[i]} → 멈춤`], [i, p]);
+        mk(arr, i, `부모 [${p}]의 ${arr[p]}이(가) ${arr[i]}보다 작거나 같아서 여기서 멈춰요.`, [4, 5], ['부모와 비교', String(i), String(p), String(arr[i]), String(arr[p]), `${arr[p]} ≤ ${arr[i]} → 멈춤`], [i, p], comparison);
         return frames;
       }
-      mk(arr, i, `부모 [${p}]의 ${arr[p]}와 비교해요. ${arr[i]} < ${arr[p]}이니 바꿔야 해요.`, [4, 5], ['부모와 비교', String(i), String(p), String(arr[i]), String(arr[p]), `${arr[i]} < ${arr[p]} → 바꾼다`], [i, p]);
+      mk(arr, i, `부모 [${p}]의 ${arr[p]}와 비교해요. ${arr[i]} < ${arr[p]}이니 바꿔야 해요.`, [4, 5], ['부모와 비교', String(i), String(p), String(arr[i]), String(arr[p]), `${arr[i]} < ${arr[p]} → 바꾼다`], [i, p], comparison);
       [arr[p], arr[i]] = [arr[i], arr[p]];
       mk(arr, p, `${arr[p]}을(를) 위 [${p}]로 올리고, ${arr[i]}은(는) [${i}]로 내려요.`, [6, 7], ['자리 바꾸기', `${i} → ${p}`, '–', '–', '–', `h[${p}] = ${arr[p]}, h[${i}] = ${arr[i]}`], [i, p]);
       i = p;
@@ -130,17 +135,19 @@ function heapTrace(state, op, value, result) {
   let i = 0;
   mk(arr, 0, `맨 끝 값 ${arr[0]}을(를) 맨 위로 옮겨요.`, [2, 3], ['맨 끝을 맨 위로', '0', '–', String(arr[0]), '–', `h[0] = ${arr[0]}`], [0]);
   for (;;) {
-    let c = null;
-    for (const child of [2 * i + 1, 2 * i + 2]) if (child < arr.length && (c === null || arr[child] < arr[c])) c = child;
-    if (c === null) {
+    const candidates = [2 * i + 1, 2 * i + 2].filter(child => child < arr.length);
+    if (!candidates.length) {
       mk(arr, i, `[${i}]에는 자식이 없어서 여기서 멈춰요.`, [5, 6, 9], ['자식 비교', String(i), '–', String(arr[i]), '–', '자식 없음 → 멈춤'], [i]);
       return frames;
     }
+    const [left, right] = candidates;
+    const c = right !== undefined && arr[right] < arr[left] ? right : left;
+    const comparison = { current: i, candidates, chosen: c };
     if (arr[i] <= arr[c]) {
-      mk(arr, i, `더 작은 자식 [${c}]의 ${arr[c]}보다 ${arr[i]}이(가) 작거나 같아서 멈춰요.`, [5, 6, 9], ['자식 비교', String(i), String(c), String(arr[i]), String(arr[c]), `${arr[i]} ≤ ${arr[c]} → 멈춤`], [i, c]);
+      mk(arr, i, `자식 [${c}]의 ${arr[c]}보다 ${arr[i]}이(가) 작거나 같아서 멈춰요.`, [5, 6, 9], ['자식 비교', String(i), String(c), String(arr[i]), String(arr[c]), `${arr[i]} ≤ ${arr[c]} → 멈춤`], [i, c], comparison);
       return frames;
     }
-    mk(arr, i, `더 작은 자식 [${c}]의 ${arr[c]}와 비교해요. ${arr[c]} < ${arr[i]}이니 바꿔야 해요.`, [5, 6], ['자식 비교', String(i), String(c), String(arr[i]), String(arr[c]), `${arr[c]} < ${arr[i]} → 바꾼다`], [i, c]);
+    mk(arr, i, `자식 [${c}]의 ${arr[c]}와 비교해요. ${arr[c]} < ${arr[i]}이니 바꿔야 해요.`, [5, 6], ['자식 비교', String(i), String(c), String(arr[i]), String(arr[c]), `${arr[c]} < ${arr[i]} → 바꾼다`], [i, c], comparison);
     [arr[i], arr[c]] = [arr[c], arr[i]];
     mk(arr, c, `${arr[i]}을(를) 위 [${i}]로 올리고, ${arr[c]}은(는) [${c}]로 내려요.`, [7, 8], ['자리 바꾸기', `${i} → ${c}`, '–', '–', '–', `h[${i}] = ${arr[i]}, h[${c}] = ${arr[c]}`], [i, c]);
     i = c;

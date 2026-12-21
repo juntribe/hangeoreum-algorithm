@@ -4,6 +4,7 @@ import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
 import { MergeSortExercise, MergeSortTrace } from './MergeSortLesson.jsx';
 import { QuickSortExercise, QuickSortTrace } from './QuickSortLesson.jsx';
+import { HeapExercise, HeapTrace } from './HeapLesson.jsx';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -168,9 +169,22 @@ const lessons = [
     Trace: QuickSortTrace,
     Exercise: QuickSortExercise,
     practice: 'partition과 quickSort 구현하러 가기',
-    next: { href: implementationHref('merge-sort'), label: '병합 정렬의 분할 기준과 비교하기' },
+    next: { href: implementationHref('heap'), label: '배열로 최소 힙 만들어 보기' },
+    previous: { href: implementationHref('merge-sort'), label: '병합 정렬의 분할 기준과 비교하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
     reference: '로무토 분할을 사용한 퀵 정렬과 피벗 선택에 따른 실행 시간 분석을 참고했습니다.',
+  },
+  {
+    id: 'heap',
+    name: '힙',
+    title: '배열로 최소 힙 만들기',
+    traceLabel: '힙에 넣고 최솟값 꺼내기',
+    Trace: HeapTrace,
+    Exercise: HeapExercise,
+    practice: 'offer와 removeMin 구현하러 가기',
+    next: { href: '#er-heap', label: '응급실 진료 순서 문제로 가기' },
+    related: { href: labHref('heap'), label: '3D 실험실에서 힙 조작하기' },
+    reference: '이진 힙의 배열 표현과 우선순위 큐의 삽입 및 최솟값 삭제를 참고했습니다.',
   },
 ];
 
