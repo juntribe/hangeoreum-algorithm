@@ -23,7 +23,7 @@ export default function Playback({step, locked, playing, scene, session, hidden}
         {scene && <CameraControls overview={() => session.current?.overview()} changeFollow={changeFollow} follow={follow} />}
         {!!step.count && <span className="count">{step.current + 1} / {step.count}</span>}
         {scene === false ?
-          <p>이 브라우저에서 3D 화면을 열 수 없습니다. 단계 설명, 변수 표, 코드 실행은 그대로 쓸 수 있습니다.</p> :
+          <p>3D 화면을 열지 못했습니다. 사이트가 방금 새로 바뀌었다면 새로고침하면 열려요. 단계 설명, 변수 표, 코드 실행은 그대로 쓸 수 있습니다. <button type="button" className="small" onClick={() => window.location.reload()}>새로고침</button></p> :
           <span className="hint">{scene ? "드래그: 회전 · 휠: 확대/축소" : "3D 화면 불러오는 중…"}</span>}
         {scene && !!step.legend?.length && (
           <div className="lab3d-legend" aria-label="3D 색의 뜻">
