@@ -80,7 +80,7 @@ export function groups(n) {
 export function defineLesson(config) {
   const {
     id, title, stage, tags, level = '보통', time, space, statement, input, output, ex,
-    approach, decision, hand = decision[0], hints, pseudo, keys, python, java, trace,
+    approach, decision, hand = decision[0], hints, pseudo, keys, python, java, trace, legend,
   } = config;
   const code = python.trim().split('\n');
   const opts = approach[1].map((text, index) => ({t:text, ok:index === approach[2], why:approach[3]}));
@@ -88,6 +88,7 @@ export function defineLesson(config) {
     id, title, stage:stages[stage], tags, level, time:'1초', mem:'128 MB',
     complexity:{time, space}, statement, input, output, ex, code,
     hint:hints[0], view:{r:14, y:3}, python, java,
+    ...(legend ? {legend} : {}),
     think:{
       goal:statement,
       ask:[{q:approach[0], opts}],
