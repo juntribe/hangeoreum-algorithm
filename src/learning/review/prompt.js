@@ -51,6 +51,7 @@ const LANG = {
       '- 이 사이트는 브라우저 안의 작은 Java 해석기로 채점한다. 제안과 code 조각은 반드시 이 해석기가 지원하는 문법 안에서만 쓴다. 지원하지 않는 것을 권하면 학습자가 고친 코드가 컴파일 오류로 끝난다.',
       '- 쓸 수 있는 것: public class Main 하나 안의 static 메서드와 static 필드, int·long·double·char·boolean·String과 배열, if·for·향상된 for·while·do-while·break·continue, 삼항 연산자, ArrayList·LinkedList·ArrayDeque·Stack·HashMap·HashSet·TreeMap·TreeSet·LinkedHashMap·LinkedHashSet·PriorityQueue(기본 순서나 Collections.reverseOrder()만), StringBuilder, Scanner·BufferedReader·StringTokenizer, Math, Integer.parseInt, Arrays.sort·fill·toString, Collections.sort·reverse·max·min.',
       '- 쓰면 안 되는 것: 람다(->)와 메서드 참조(::), 스트림(stream()), Comparator나 compareTo로 정렬 기준 만들기, switch, try·catch·throw, Main 안이나 밖의 다른 클래스·record·interface·enum, 새 클래스나 객체로 값을 묶는 도전(값을 묶을 때는 int[] 배열을 쓴다), instanceof, List.of·Map.of·Arrays.asList, merge·computeIfAbsent·forEach·removeIf, 레이블 break.',
+      '- Arrays.sort는 int[]·long[]·String[] 같은 1차원 배열에만 쓸 수 있다. 2차원 배열이나 객체 배열을 기준을 정해 정렬하는 것은 Comparator가 필요해서 안 된다(여러 기준은 한 정수로 묶어 1차원 배열로 정렬한다).',
       '- 실제로 그 자료형에 있는 메서드만 말한다. 예) ArrayDeque에는 get(i)이 없다. HashSet은 순서를 지키지 않고 LinkedHashSet은 넣은 순서를 지킨다. Stack을 ArrayDeque로 바꾸라고 할 때는 push·pop·peek을 그대로 쓸 수 있다고 말한다.',
     ],
   },
@@ -64,7 +65,7 @@ export const javaSupported = code => !JAVA_UNSUPPORTED.test(String(code).replace
 // 1) 코드에 Main 말고 다른 클래스가 없는데 '클래스 대신'처럼 말하거나, Java에서 새 클래스·객체를 만들라고 할 때 2) "X 대신"의 X가 영어 코드 이름인데 코드에 없을 때.
 const CLASS_WORD = /클래스\s*(?:를|을|는|은)?\s*(?:대신|없애|빼)|(?:만든|정의한|쓴|사용한|둔)\s*\S*\s*클래스/;
 // Java 해석기는 Main 말고 다른 클래스를 지원하지 않으므로 새 클래스·객체를 만들라는 제안도 막는다.
-const JAVA_NEW_CLASS = /(?:클래스|객체)\s*(?:를|을|로|나|이나)?\s*(?:\S+\s+)?(?:만들|만드|사용|정의|써|쓰|담)/;
+const JAVA_NEW_CLASS = /(?:클래스|객체)\s*(?:를|을|로|나|이나)?\s*(?:\S+\s+)?(?:만들|만드|사용|정의|써|쓰|담)|객체\s*배열/;
 // 코드에 글자로 안 나와도 되는 일반 자료형 이름
 const GENERIC = new Set(['list', 'dict', 'set', 'tuple', 'str', 'int', 'array', 'List', 'Array', 'String', 'for', 'while', 'if']);
 const INSTEAD = /([A-Za-z_][\w.]*)(?:\([^)]*\))?\s*(?:을|를|이나|나)?\s*대신/g;
@@ -90,12 +91,13 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
     '',
     '개선 하나를 고르는 순서(앞에서 찾으면 뒤는 보지 않는다):',
     `1. efficiency: 입력이 커질 때 반복 횟수나 시간 복잡도가 실제로 줄어드는 자료구조·알고리즘 선택(줄 수만 줄면 readability). 시간 복잡도의 차수(예: O(n²)→O(n))가 바뀔 때만 efficiency다. 반복문 두 개를 하나로 합치기, Python range(...) 안의 식처럼 이미 한 번만 계산되는 식을 변수로 빼기, 작은 값의 비교 한 번 줄이기는 차수가 같으므로 efficiency가 아니다. 아래에 "기준 시간 복잡도"가 있으면, 학습자 코드가 이미 그 차수와 같거나 더 빠를 때는 efficiency를 고르지 않는다. ${L.efficiency}`,
-    '2. robustness: 문제의 입력 제한 안에서 학습자 코드가 실제로 틀리는 경계(빈 자료구조, 최소·최대 크기, 같은 값 반복). 코드가 이미 그 경우를 처리하면 고르지 않는다.',
+    '2. robustness: 문제의 입력 제한 안에서 학습자 코드가 실제로 틀린 답을 내거나 오류가 나는 경계(빈 자료구조, 최소·최대 크기, 같은 값 반복). 고르기 전에 입력 제한의 최솟값·최댓값을 넣어 실제로 틀리는지 계산해 보고, 틀리지 않으면 고르지 않는다. 답은 맞는데 반복만 줄이는 것은 robustness가 아니다.',
     '3. readability: 위 둘이 정말 없을 때만. 이때도 흐름이 한눈에 들어오게 바꾸는 것(중복된 분기 합치기, 하는 일이 드러나는 함수·변수)만 말한다.',
     `- 다음처럼 사소한 문법 취향은 개선으로 고르지 않는다: ${L.trivial}.`,
     '- 문제 설명이 풀이 방법(예: 이중 반복문으로 세기, 정해진 mid 식, 특정 정렬 직접 구현)을 정해 두었으면 그 방법을 다른 방법으로 바꾸라는 제안은 하지 않는다.',
     '- 출력을 모으거나 찍는 방식(StringBuilder, print, join, 줄 바꿈)을 바꾸는 것은 어느 종류로도 고르지 않는다. 이런 것밖에 없으면 none이다.',
-    '- 고칠 만한 것이 정말 없으면 kind를 none, fixLine을 0으로 하고, fixText에는 이 문제를 맞게 풀 수 있는 다른 방법 하나를 도전으로 적는다(예: 최단 거리 문제에 DFS처럼 답이 틀릴 수 있는 방법은 권하지 않는다).',
+    '- 고칠 만한 것이 정말 없으면 kind를 none, fixLine을 0으로 하고, fixText에는 이 문제를 맞게 풀 수 있는 다른 방법 하나를 "도전으로, ~ 풀어 보세요"처럼 적는다. "그대로 유지하세요"나 "이 입력으로 확인해 보세요"는 도전이 아니다.',
+    '- 도전으로 고르지 않는 것: 답이 틀릴 수 있는 방법(예: 최단 거리 문제에 DFS), 지금보다 시간 복잡도가 나쁜 방법(예: 그리디·DP 문제에 완전탐색, 경로 수 세기에 BFS), 입력 읽기·출력 방식 바꾸기(Scanner→BufferedReader, sys.stdin), 람다·함수로 나누기 같은 문법·구조 바꾸기, 비트마스킹처럼 이 단계보다 지나치게 어려운 기법.',
     '- 개선이든 도전이든 학습자 코드에 실제로 있는 것만 "~ 대신"으로 말한다. 코드에 없는 클래스·함수·자료구조를 학습자가 쓴 것처럼 말하지 않는다. 도전은 "지금은 A로 했는데, B로도 풀어 보세요"처럼 지금 코드의 A를 정확히 짚는다.',
     '',
     ...L.rules,
@@ -127,6 +129,7 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
   ].join('\n');
 }
 
+const CHALLENGE_WORDS = /도전|풀어 보|풀어보|방법으로/;
 const OUTPUT_TOPIC = /StringBuilder|System\.out|print|join|출력/;
 const KINDS = new Set(['efficiency', 'robustness', 'readability', 'none']);
 const sameInput = (a, b) => String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' ');
@@ -154,6 +157,8 @@ export function parseReview(text, source = '', results = [], lang = 'py', fallba
   if (retestInput && results.some(r => r.input !== undefined && sameInput(r.input, retestInput))) retestInput = '';
   // 출력 방식만 바꾸자는 readability 제안은 사소하므로 도전 문장으로 바꾼다(프롬프트로 막아도 가끔 나온다).
   const outputOnly = kind === 'readability' && OUTPUT_TOPIC.test(fixText);
-  if (fallback && (outputOnly || mentionsAbsent(fixText, source, lang))) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
+  // none인데 다른 방법을 권하지 않고 '그대로 두세요'나 '이 입력으로 확인해 보세요'로 끝난 답도 도전 문장으로 바꾼다.
+  const noChallenge = kind === 'none' && !CHALLENGE_WORDS.test(fixText);
+  if (fallback && (outputOnly || noChallenge || mentionsAbsent(fixText, source, lang))) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
   return { good, kind, fix: { line, text: fixText }, retest, retestInput, code };
 }
