@@ -6,7 +6,7 @@ import { buildReviewPrompt, mentionsAbsent, parseReview } from '../src/learning/
 import { DAILY_LIMIT, refundOne, remainingToday, spendOne } from '../src/learning/review/quota.js';
 import { REVIEW_PROBLEMS, reviewConfigFor } from '../src/learning/review/reviewProblems.js';
 import { BASIC_TOPIC, topicFor } from '../src/learning/review/topics.js';
-import { aiReview, basicReview, canReview, isRateLimited, ruleReview } from '../src/learning/review/review.js';
+import { aiReview, basicReview, canReview, isRateLimited, makeVerifier, ruleReview } from '../src/learning/review/review.js';
 import { aiConfigured } from '../src/learning/review/aiClient.js';
 import { problemCases } from '../src/learning/cases.js';
 import { javaSolutions } from '../src/problems.js';
@@ -387,4 +387,46 @@ test('Java 질문은 Arrays.sort를 1차원 배열에만 권하게 한다', () =
   const prompt = buildReviewPrompt({ problem: byId('booth-select'), config: reviewConfigFor(byId('booth-select')), source: 'x', results: [], lang: 'java' });
   assert.match(prompt, /Arrays\.sort는 int\[\]·long\[\]·String\[\] 같은 1차원 배열에만/);
   assert.match(prompt, /도전으로 고르지 않는 것: .*시간 복잡도가 나쁜 방법/);
+});
+
+/* ---- 입력 제한 밖 경계 지적 막기 ---- */
+
+test('질문에 입력 제한과 보장, 제한 밖 경계를 지적하지 말라는 말이 들어간다', () => {
+  const problem = byId('subway-dijkstra');
+  const prompt = buildReviewPrompt({ problem, config: reviewConfigFor(problem), source: 'x', results: [], lang: 'java' });
+  assert.match(prompt, /입력 제한과 보장\(.*\): 첫 줄에 N M S T\. \(1 ≤ N ≤ 7/);
+  assert.match(prompt, /입력 제한 밖에서만 생기는 경계는 어느 종류로도 지적하지 않는다/);
+  assert.match(prompt, /robustness를 고르면 retestInput에는 제한을 지키면서 학습자 코드가 실제로 틀리는 바로 그 입력/);
+});
+
+// runner.run 대신 같은 모양의 동기 실행기
+const javaRun = async ({ source, input, cases }) => gradeSubmission(runJava, source, input + '\n', cases);
+const SUBWAY = javaSolutions['subway-dijkstra'];
+
+test('검증기: 모범 풀이와 같은 답이거나 모범 풀이도 오류 나는 입력이면 false, 실제로 틀리면 true', async () => {
+  const same = makeVerifier(javaRun, { lang: 'java', source: SUBWAY, reference: SUBWAY });
+  assert.equal(await same('7 12 1 7\n1 2 20\n2 3 20\n3 4 20\n4 5 20\n5 6 20\n6 7 20\n1 3 20\n2 4 20\n3 5 20\n4 6 20\n5 7 20\n1 7 20'), false);
+  // 정점 번호 100은 N ≤ 7을 어긴 입력이라 모범 풀이도 오류가 난다
+  assert.equal(await same('2 1 1 100\n1 100 5'), false);
+  const small = SUBWAY.replace('Arrays.fill(dist, 10000)', 'Arrays.fill(dist, 30)').replace('dist[target] == 10000', 'dist[target] == 30');
+  const buggy = makeVerifier(javaRun, { lang: 'java', source: small, reference: SUBWAY });
+  assert.equal(await buggy('3 2 1 3\n1 2 20\n2 3 20'), true);
+  assert.equal(makeVerifier(javaRun, { lang: 'java', source: SUBWAY, reference: undefined }), null);
+});
+
+test('robustness 지적은 실제로 틀리는 입력일 때만 남고, 아니면 주제 도전 문장으로 바뀐다', async () => {
+  const problem = byId('subway-dijkstra');
+  const config = reviewConfigFor(problem);
+  const answer = input => async () => JSON.stringify({ good: 'g', kind: 'robustness', fixLine: 1, fixText: '정점 번호가 100 이상이면 틀려요.', retest: 'r', retestInput: input, code: 'c' });
+  const verify = makeVerifier(javaRun, { lang: 'java', source: SUBWAY, reference: SUBWAY });
+  const off = await aiReview({ problem, source: SUBWAY, results: [], lang: 'java', verify }, answer('2 1 1 100\n1 100 5'));
+  assert.equal(off.kind, 'none');
+  assert.equal(off.fix.text, config.challenge);
+  assert.equal(off.code, '');
+  const empty = await aiReview({ problem, source: SUBWAY, results: [], lang: 'java' }, answer(''));
+  assert.equal(empty.kind, 'none');
+  const real = await aiReview({ problem, source: SUBWAY, results: [], lang: 'java', verify: async () => true }, answer('3 2 1 3\n1 2 20\n2 3 20'));
+  assert.equal(real.kind, 'robustness');
+  const broken = await aiReview({ problem, source: SUBWAY, results: [], lang: 'java', verify: async () => { throw new Error('x'); } }, answer('3 2 1 3\n1 2 20\n2 3 20'));
+  assert.equal(broken.kind, 'robustness');
 });

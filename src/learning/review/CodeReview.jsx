@@ -82,7 +82,7 @@ export default function CodeReview({ problem, graded }) {
     setBusy(true);
     setLeft(spendOne());
     try {
-      setReview(await aiReview({ problem, source: graded.source, results: graded.results, lang: graded.lang }, requestReview));
+      setReview(await aiReview({ problem, source: graded.source, results: graded.results, lang: graded.lang, verify: graded.verify }, requestReview));
     } catch (error) {
       console.warn('[code-review]', error);
       const limited = isRateLimited(error);

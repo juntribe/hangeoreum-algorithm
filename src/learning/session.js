@@ -5,6 +5,7 @@ import { legendOf } from '../visualization/legend.js';
 import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { problemCases } from './cases.js';
+import { makeVerifier } from './review/review.js';
 
 export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity, onApproachComplete, onGraded = () => {} }) {
   /* ---------- 화면 ---------- */
@@ -300,7 +301,10 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     const allOk = results.every(result => result.ok);
     if (allOk) {
       onActivity(prob.id, mode, 'solved');
-      onGraded({ problemId: prob.id, lang: request.lang, source: request.source, results });
+      // AI가 '이 입력에서 틀린다'고 하면 모범 풀이와 같은 실행기로 돌려 확인한다(review.js aiReview).
+      const reference = request.lang === 'java' ? JSOL[prob.id] : PSOL[prob.id] || prob.code.join('\n') + '\n';
+      const verify = makeVerifier(runner.run, { lang: request.lang, source: request.source, reference, aligned: Boolean(request.cases[0]?.aligned) });
+      onGraded({ problemId: prob.id, lang: request.lang, source: request.source, results, verify });
       $('banner').innerHTML = '<div class="banner">예제와 경계 사례를 모두 통과했어요! 풀이 따라가기에서 예측 퀴즈로 복습해 보세요.</div>';
     }
     stdinShown = request.input;
