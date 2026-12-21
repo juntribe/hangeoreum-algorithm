@@ -33,6 +33,7 @@ function testList(results) {
 const LANG = {
   py: {
     name: 'Python',
+    shrinking: 'len(q)',
     efficiency: '예) 리스트 앞에서 꺼내기→deque, 반복 안의 리스트 검색→set/dict, 같은 계산 반복→한 번만 계산하거나 메모.',
     trivial: '+= 같은 복합 대입, 비교 이어 쓰기(0 <= x < n), f-string, len(x) > 0 대신 x, 리스트 컴프리헨션으로 바꾸기, 변수 이름 한 글자 바꾸기',
     rules: [
@@ -42,6 +43,7 @@ const LANG = {
   },
   java: {
     name: 'Java',
+    shrinking: 'q.size()',
     efficiency: '예) ArrayList.remove(0)으로 앞에서 꺼내기→ArrayDeque.poll(), 반복 안의 list.contains·indexOf→HashSet/HashMap, 같은 계산 반복→한 번만 계산하거나 배열에 메모.',
     trivial: '+= 같은 복합 대입, 향상된 for 문으로 바꾸기, 삼항 연산자, var, 중괄호 생략 여부, 변수 이름 한 글자 바꾸기, Scanner를 BufferedReader로 바꾸기(이 문제들은 입력이 작다)',
     rules: [
@@ -75,7 +77,7 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
     '',
     ...L.rules,
     '- code의 조각은 학습자 코드의 변수 이름을 그대로 쓰고, 그대로 붙여도 문법 오류가 없어야 한다.',
-    '- 고친 코드는 이미 통과한 테스트를 똑같이 통과해야 한다. 바꾸기 전에 한 줄씩 따라가 보고, 반복하는 동안 값이 바뀌는 식(예: 꺼내는 중인 len(q))을 반복 조건에 넣지 않는다.',
+    `- 고친 코드는 이미 통과한 테스트를 똑같이 통과해야 한다. 바꾸기 전에 한 줄씩 따라가 보고, 반복하는 동안 값이 바뀌는 식(예: 꺼내는 중인 ${L.shrinking})을 반복 조건에 넣지 않는다.`,
     '',
     '다시 확인할 테스트:',
     '- 아래 "이미 통과한 테스트"와 입력이 다른 새 경우를 고른다. 고친 부분이 깨지기 쉬운 경우를 고른다.',
