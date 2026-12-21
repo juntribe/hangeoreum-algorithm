@@ -1,18 +1,32 @@
 import { csHref } from '../../routes.js';
 import CallStackLab from './CallStackLab.jsx';
 import CpuSchedulingLab from './CpuSchedulingLab.jsx';
+import DbIndexLab from './DbIndexLab.jsx';
+import HttpRequestLab from './HttpRequestLab.jsx';
+import HttpCacheLab from './HttpCacheLab.jsx';
 import './callStack.css';
+import './webLabs.css';
+
+const topics = [
+  { id: null, label: '호출 스택', Lab: CallStackLab },
+  { id: 'cpu-scheduling', label: 'CPU 스케줄링', Lab: CpuSchedulingLab },
+  { id: 'db-index', label: 'DB 인덱스', Lab: DbIndexLab },
+  { id: 'http', label: 'HTTP 요청·응답', Lab: HttpRequestLab },
+  { id: 'http-cache', label: 'HTTP 캐시', Lab: HttpCacheLab },
+];
 
 export default function CsLab({ exampleId }) {
-  const scheduling = exampleId === 'cpu-scheduling';
+  const selected = topics.find(topic => topic.id === exampleId) ?? topics[0];
+  const { Lab } = selected;
   return (
     <section className="lesson-dialog lesson-page cs-lab" aria-labelledby="cs-title">
       <div className="dialog-heading"><h2 id="cs-title">CS 실험실</h2></div>
       <nav className="cs-lessons" aria-label="CS 실험 주제">
-        <a href={csHref()} aria-current={!scheduling ? 'page' : undefined}>호출 스택</a>
-        <a href={csHref('cpu-scheduling')} aria-current={scheduling ? 'page' : undefined}>CPU 스케줄링</a>
+        {topics.map(topic => (
+          <a key={topic.label} href={csHref(topic.id)} aria-current={topic === selected ? 'page' : undefined}>{topic.label}</a>
+        ))}
       </nav>
-      {scheduling ? <CpuSchedulingLab /> : <CallStackLab exampleId={exampleId} />}
+      <Lab exampleId={exampleId} />
     </section>
   );
 }
