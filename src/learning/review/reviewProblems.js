@@ -1,6 +1,8 @@
 import { csHref, labHref, raceHref } from '../../routes.js';
+import { topicFor } from './topics.js';
 
-// '내 코드 개선 방향 보기'를 보여 주는 문제(Python·Java). 자료구조나 반복 횟수 차이가 뚜렷한 문제만 고른다.
+// '내 코드 개선 방향 보기'는 모든 문제(Python·Java)에서 보인다. 기본 설정은 문제 태그로 고른 주제(topics.js)에서 오고,
+// 아래는 자료구조나 반복 횟수 차이가 뚜렷해서 손으로 다듬은 문제별 설정이다. 여기 있는 값이 주제 값보다 앞선다.
 // good·retest·retestInput은 규칙 검사나 AI를 쓸 수 없을 때 보여 줄 기본 안내이고(retest는 채점에 없는 새 경우), focus는 AI에게 주는 관찰 포인트이고, challenge는 AI가 코드에 없는 것을 말했을 때 대신 보여 줄 도전 문장이고, focusJava가 있으면 Java 코드에는 그것을 준다.
 // link는 피드백 아래에 붙이는 3D 실험 링크다. AI가 무엇을 말하든 같은 실험으로 이어 준다.
 export const REVIEW_PROBLEMS = {
@@ -96,4 +98,25 @@ export const REVIEW_PROBLEMS = {
   },
 };
 
-export const reviewConfigFor = problemId => REVIEW_PROBLEMS[problemId] ?? null;
+const GENERIC_RETEST = '입력 제한에서 가장 작은 경우(예: 개수가 1개)와 가장 큰 경우를 직접 만들어 넣고 결과가 맞는지 확인해 보세요.';
+
+// 문제 객체를 받아 그 문제의 설정을 만든다. 문제별 설정이 없어도 주제 설정과 문제의 복잡도로 채운다.
+// retestInput이 빈 문자열이면 기본 안내에 '이 입력 불러오기'를 보여 주지 않는다(문제마다 올바른 입력을 자동으로 만들 수 없어서).
+export function reviewConfigFor(problem) {
+  if (!problem?.id) return null;
+  const topic = topicFor(problem);
+  const own = REVIEW_PROBLEMS[problem.id] ?? {};
+  return {
+    topic: topic.key,
+    good: topic.good,
+    retest: GENERIC_RETEST,
+    retestInput: '',
+    focus: topic.focus,
+    focusJava: topic.focusJava,
+    caution: topic.caution || '',
+    challenge: topic.challenge,
+    link: topic.link ?? null,
+    targetTime: problem.complexity?.time ?? '',
+    ...own,
+  };
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { aiConfigured, requestReview } from './aiClient.js';
-import { DAILY_LIMIT, remainingToday, spendOne } from './quota.js';
-import { aiReview, basicReview, canReview, ruleReview } from './review.js';
+import { DAILY_LIMIT, refundOne, remainingToday, spendOne } from './quota.js';
+import { aiReview, basicReview, canReview, isRateLimited, ruleReview } from './review.js';
 
 const BADGE = {
   rule: '규칙 검사 · 코드가 브라우저 밖으로 나가지 않았어요',
@@ -13,6 +13,7 @@ const REASON = {
   off: 'AI가 아직 연결되지 않아 규칙 검사만 했어요.',
   quota: `오늘 AI 요청 ${DAILY_LIMIT}회를 다 썼어요. 내일 다시 받을 수 있어요.`,
   error: 'AI 답을 받지 못했어요. 잠시 뒤 다시 눌러 보세요.',
+  busy: '지금 AI 요청이 몰려 있어요. 1분쯤 뒤에 다시 눌러 보세요. 이번 요청은 오늘 횟수에서 빼지 않았어요.',
 };
 
 const KIND = {
@@ -70,7 +71,7 @@ export default function CodeReview({ problem, graded }) {
   const [review, setReview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(() => remainingToday());
-  if (!graded || !canReview(problem.id, graded.lang)) return null;
+  if (!graded || !canReview(problem, graded.lang)) return null;
   const online = aiConfigured();
 
   async function show() {
@@ -84,7 +85,9 @@ export default function CodeReview({ problem, graded }) {
       setReview(await aiReview({ problem, source: graded.source, results: graded.results, lang: graded.lang }, requestReview));
     } catch (error) {
       console.warn('[code-review]', error);
-      setReview(basicReview(problem, 'error'));
+      const limited = isRateLimited(error);
+      if (limited) setLeft(refundOne());
+      setReview(basicReview(problem, limited ? 'busy' : 'error'));
     } finally {
       setBusy(false);
     }
@@ -94,7 +97,7 @@ export default function CodeReview({ problem, graded }) {
     <section className="code-review" aria-labelledby="crTitle">
       <h3 id="crTitle">내 코드 개선 방향 보기</h3>
       {!review && <p>채점을 통과했어요. 이 코드를 더 읽기 쉽거나 빠르게 만들 방향을 하나 짚어 드려요.</p>}
-      {(!review || review.reason === 'error') && (
+      {(!review || review.reason === 'error' || review.reason === 'busy') && (
         <div className="runbar">
           <button type="button" className="go" onClick={show} disabled={busy}>
             {busy ? '살펴보는 중…' : review ? '다시 시도' : '내 코드 개선 방향 보기'}
