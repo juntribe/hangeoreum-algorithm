@@ -206,3 +206,43 @@ textarea.implementation-editor {
 .sorting-cells li[data-state="added"] small {
   color: var(--ink);
 }
+
+.merge-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.merge-row {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 6px 8px;
+  margin: 8px 0;
+}
+
+.merge-row h4,
+.merge-row p {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+
+.merge-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.merge-cards li {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  font: 600 14px/1.6 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.merge-cards [data-highlight] {
+  background: var(--hl);
+  border-color: var(--acc2);
+}

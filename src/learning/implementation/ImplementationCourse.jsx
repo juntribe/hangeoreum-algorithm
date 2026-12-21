@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { implementationHref, labHref } from '../../routes.js';
+import { csHref, implementationHref, labHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
+import { MergeSortExercise, MergeSortTrace } from './MergeSortLesson.jsx';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -142,7 +143,20 @@ const lessons = [
     Exercise: InsertionSortExercise,
     practice: 'insertionSort 구현하러 가기',
     next: { href: '#insertion-cards', label: '손에 든 카드 정리 문제로 가기' },
+    related: { href: implementationHref('merge-sort'), label: '같은 카드로 병합 정렬 해 보기' },
     reference: '기초 정렬의 삽입 정렬 단원과 정렬 구간이 유지되는 성질을 참고했습니다.',
+  },
+  {
+    id: 'merge-sort',
+    name: '병합 정렬',
+    title: '병합 정렬로 두 구간 합치기',
+    traceLabel: '나누고 합치는 과정',
+    Trace: MergeSortTrace,
+    Exercise: MergeSortExercise,
+    practice: 'mergeSort 구현하러 가기',
+    next: { href: implementationHref('insertion-sort'), label: '같은 카드로 삽입 정렬 해 보기' },
+    related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
+    reference: '병합 정렬의 구현과 분할 정복의 실행 시간 분석을 참고했습니다.',
   },
 ];
 
@@ -177,6 +191,7 @@ export default function ImplementationCourse({ pageId, view }) {
       <div className="implementation-links">
         {!coding && <a className="pn-link" href={codeHref}>{lesson.practice}</a>}
         <a className="pn-link" href={lesson.next.href}>{lesson.next.label}</a>
+        {lesson.related && <a className="pn-link" href={lesson.related.href}>{lesson.related.label}</a>}
         {!id || id === 'circular-queue' ? (
           <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
         ) : null}
