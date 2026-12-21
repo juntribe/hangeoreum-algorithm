@@ -10,7 +10,7 @@ import { canvasTex, createEnvironment, createRobot, createStage, createStageTip,
   view = {
     platforms: [{ id, x, z, w, d, h, color }]   땅(y=0)부터 h 높이까지 서 있는 단
     plates:    [{ id, text, x, y, z }]          단 옆에 비스듬히 선 이름판 (예: "0층 · 맨 위")
-    marks:     [{ id, text, x, y, z }]          앞을 보는 작은 글자판 (예: 칸 번호 "[3]")
+    marks:     [{ id, text, x, y, z, size? }]   앞을 보는 작은 글자판 (예: 칸 번호 "[3]"), size는 높이(기본 .6)
     blocks:    [{ id, text, x, y, z, hot, tip }] 값 블록. y는 블록 바닥 높이, hot이면 주황
     pipes:     [{ id, from, to, hot, arch }]    두 블록(id)을 잇는 관. arch만큼 가운데를 들어 올려 다른 블록 위로 넘긴다
     bars:      [{ id, x, z, w, d, h, color, text, name }] 높이가 자라는 막대(경주). text는 막대 위, name은 막대 앞
@@ -101,11 +101,11 @@ export function createLabScene(host, canvas) {
     for (const m of list) {
       want.add(m.id);
       let o = marks.get(m.id);
-      if (!o || o.text !== m.text) {
+      if (!o || o.text !== m.text || o.size !== m.size) {
         if (o) dispose(o.node);
         const { t, a } = chipTex(m.text);
-        const h = .6, node = new T.Mesh(new T.PlaneGeometry(h * a, h), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
-        world.add(node); o = { node, text: m.text }; marks.set(m.id, o);
+        const h = m.size ?? .6, node = new T.Mesh(new T.PlaneGeometry(h * a, h), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+        world.add(node); o = { node, text: m.text, size: m.size }; marks.set(m.id, o);
       }
       o.node.position.set(m.x, m.y, m.z);
     }
