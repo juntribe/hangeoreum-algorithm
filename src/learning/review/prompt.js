@@ -45,12 +45,12 @@ const LANG = {
     name: 'Java',
     shrinking: 'q.size()',
     efficiency: '예) ArrayList.remove(0)으로 앞에서 꺼내기→ArrayDeque.poll(), 반복 안의 list.contains·indexOf→HashSet/HashMap, 같은 계산 반복→한 번만 계산하거나 배열에 메모.',
-    trivial: '+= 같은 복합 대입, 향상된 for 문으로 바꾸기, 삼항 연산자, var, 중괄호 생략 여부, 변수 이름 한 글자 바꾸기, Scanner를 BufferedReader로 바꾸기(이 문제들은 입력이 작다)',
+    trivial: '+= 같은 복합 대입, 향상된 for 문으로 바꾸기, 삼항 연산자, var, 중괄호 생략 여부, 변수 이름 한 글자 바꾸기, Scanner를 BufferedReader로 바꾸기(이 문제들은 입력이 작다), StringBuilder를 재사용하거나 바로 출력하기',
     rules: [
       'Java 정확성과 사이트 해석기:',
       '- 이 사이트는 브라우저 안의 작은 Java 해석기로 채점한다. 제안과 code 조각은 반드시 이 해석기가 지원하는 문법 안에서만 쓴다. 지원하지 않는 것을 권하면 학습자가 고친 코드가 컴파일 오류로 끝난다.',
       '- 쓸 수 있는 것: public class Main 하나 안의 static 메서드와 static 필드, int·long·double·char·boolean·String과 배열, if·for·향상된 for·while·do-while·break·continue, 삼항 연산자, ArrayList·LinkedList·ArrayDeque·Stack·HashMap·HashSet·TreeMap·TreeSet·LinkedHashMap·LinkedHashSet·PriorityQueue(기본 순서나 Collections.reverseOrder()만), StringBuilder, Scanner·BufferedReader·StringTokenizer, Math, Integer.parseInt, Arrays.sort·fill·toString, Collections.sort·reverse·max·min.',
-      '- 쓰면 안 되는 것: 람다(->)와 메서드 참조(::), 스트림(stream()), Comparator나 compareTo로 정렬 기준 만들기, switch, try·catch·throw, Main 안이나 밖의 다른 클래스·record·interface·enum, instanceof, List.of·Map.of·Arrays.asList, merge·computeIfAbsent·forEach·removeIf, 레이블 break.',
+      '- 쓰면 안 되는 것: 람다(->)와 메서드 참조(::), 스트림(stream()), Comparator나 compareTo로 정렬 기준 만들기, switch, try·catch·throw, Main 안이나 밖의 다른 클래스·record·interface·enum, 새 클래스나 객체로 값을 묶는 도전(값을 묶을 때는 int[] 배열을 쓴다), instanceof, List.of·Map.of·Arrays.asList, merge·computeIfAbsent·forEach·removeIf, 레이블 break.',
       '- 실제로 그 자료형에 있는 메서드만 말한다. 예) ArrayDeque에는 get(i)이 없다. HashSet은 순서를 지키지 않고 LinkedHashSet은 넣은 순서를 지킨다. Stack을 ArrayDeque로 바꾸라고 할 때는 push·pop·peek을 그대로 쓸 수 있다고 말한다.',
     ],
   },
@@ -61,8 +61,10 @@ const JAVA_UNSUPPORTED = /->|::|\.stream\s*\(|\bswitch\b|\btry\b|\bcatch\b|\bthr
 export const javaSupported = code => !JAVA_UNSUPPORTED.test(String(code).replace(/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ''));
 
 // AI 문장이 학습자 코드에 없는 것을 '있는 것처럼' 말하는지 본다(예: 클래스가 없는 코드에 "클래스 대신").
-// 1) 코드에 Main 말고 다른 클래스가 없는데 '클래스'를 말할 때 2) "X 대신"의 X가 영어 코드 이름인데 코드에 없을 때.
+// 1) 코드에 Main 말고 다른 클래스가 없는데 '클래스 대신'처럼 말하거나, Java에서 새 클래스·객체를 만들라고 할 때 2) "X 대신"의 X가 영어 코드 이름인데 코드에 없을 때.
 const CLASS_WORD = /클래스\s*(?:를|을|는|은)?\s*(?:대신|없애|빼)|(?:만든|정의한|쓴|사용한|둔)\s*\S*\s*클래스/;
+// Java 해석기는 Main 말고 다른 클래스를 지원하지 않으므로 새 클래스·객체를 만들라는 제안도 막는다.
+const JAVA_NEW_CLASS = /(?:클래스|객체)\s*(?:를|을|로|나|이나)?\s*(?:\S+\s+)?(?:만들|만드|사용|정의|써|쓰|담)/;
 // 코드에 글자로 안 나와도 되는 일반 자료형 이름
 const GENERIC = new Set(['list', 'dict', 'set', 'tuple', 'str', 'int', 'array', 'List', 'Array', 'String', 'for', 'while', 'if']);
 const INSTEAD = /([A-Za-z_][\w.]*)(?:\([^)]*\))?\s*(?:을|를|이나|나)?\s*대신/g;
@@ -70,6 +72,7 @@ export function mentionsAbsent(text, source, lang = 'py') {
   const src = String(source);
   const ownClass = lang === 'java' ? /\bclass\s+(?!Main\b)\w+/.test(src) : /\bclass\s+\w+/.test(src);
   if (CLASS_WORD.test(text) && !ownClass) return true;
+  if (lang === 'java' && !ownClass && JAVA_NEW_CLASS.test(text)) return true;
   for (const [, name] of String(text).matchAll(INSTEAD)) {
     const last = name.split('.').pop();
     if (last && !GENERIC.has(last) && !src.includes(last)) return true;
