@@ -42,7 +42,8 @@ async function loadModel() {
       responseMimeType: 'application/json',
       responseJsonSchema: REVIEW_SCHEMA,
       temperature: 0.3,
-      maxOutputTokens: 700,
+      // 답이 길어 JSON이 중간에 잘리면 형식 오류가 되므로 여유를 둔다(retestInput은 프롬프트로 짧게 제한).
+      maxOutputTokens: 1000,
     },
   });
 }
