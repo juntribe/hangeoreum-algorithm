@@ -28,23 +28,56 @@ function testList(results) {
   }).join('\n');
 }
 
-export function buildReviewPrompt({ problem, config, source, results }) {
+// 언어마다 다른 부분: 예시, 사소한 문법 취향 목록, 정확성 규칙.
+// Java는 브라우저 안의 작은 해석기(src/runtimes/java.js)로 채점하므로, 그 해석기가 지원하는 문법 안에서만 제안하게 한다.
+const LANG = {
+  py: {
+    name: 'Python',
+    shrinking: 'len(q)',
+    efficiency: '예) 리스트 앞에서 꺼내기→deque, 반복 안의 리스트 검색→set/dict, 같은 계산 반복→한 번만 계산하거나 메모.',
+    trivial: '+= 같은 복합 대입, 비교 이어 쓰기(0 <= x < n), f-string, len(x) > 0 대신 x, 리스트 컴프리헨션으로 바꾸기, 변수 이름 한 글자 바꾸기',
+    rules: [
+      'Python 정확성:',
+      '- 실제로 그 자료형에 있는 기능만 말한다. 예) deque는 슬라이싱(q[a:b])을 지원하지 않는다. set은 순서를 지키지 않는다. dict는 넣은 순서를 지킨다.',
+    ],
+  },
+  java: {
+    name: 'Java',
+    shrinking: 'q.size()',
+    efficiency: '예) ArrayList.remove(0)으로 앞에서 꺼내기→ArrayDeque.poll(), 반복 안의 list.contains·indexOf→HashSet/HashMap, 같은 계산 반복→한 번만 계산하거나 배열에 메모.',
+    trivial: '+= 같은 복합 대입, 향상된 for 문으로 바꾸기, 삼항 연산자, var, 중괄호 생략 여부, 변수 이름 한 글자 바꾸기, Scanner를 BufferedReader로 바꾸기(이 문제들은 입력이 작다)',
+    rules: [
+      'Java 정확성과 사이트 해석기:',
+      '- 이 사이트는 브라우저 안의 작은 Java 해석기로 채점한다. 제안과 code 조각은 반드시 이 해석기가 지원하는 문법 안에서만 쓴다. 지원하지 않는 것을 권하면 학습자가 고친 코드가 컴파일 오류로 끝난다.',
+      '- 쓸 수 있는 것: public class Main 하나 안의 static 메서드와 static 필드, int·long·double·char·boolean·String과 배열, if·for·향상된 for·while·do-while·break·continue, 삼항 연산자, ArrayList·LinkedList·ArrayDeque·Stack·HashMap·HashSet·TreeMap·TreeSet·LinkedHashMap·LinkedHashSet·PriorityQueue(기본 순서나 Collections.reverseOrder()만), StringBuilder, Scanner·BufferedReader·StringTokenizer, Math, Integer.parseInt, Arrays.sort·fill·toString, Collections.sort·reverse·max·min.',
+      '- 쓰면 안 되는 것: 람다(->)와 메서드 참조(::), 스트림(stream()), Comparator나 compareTo로 정렬 기준 만들기, switch, try·catch·throw, Main 안이나 밖의 다른 클래스·record·interface·enum, instanceof, List.of·Map.of·Arrays.asList, merge·computeIfAbsent·forEach·removeIf, 레이블 break.',
+      '- 실제로 그 자료형에 있는 메서드만 말한다. 예) ArrayDeque에는 get(i)이 없다. HashSet은 순서를 지키지 않고 LinkedHashSet은 넣은 순서를 지킨다. Stack을 ArrayDeque로 바꾸라고 할 때는 push·pop·peek을 그대로 쓸 수 있다고 말한다.',
+    ],
+  },
+};
+
+// 해석기가 지원하지 않는 Java 문법. AI가 이런 조각을 주면 조각은 보여 주지 않는다.
+const JAVA_UNSUPPORTED = /->|::|\.stream\s*\(|\bswitch\b|\btry\b|\bcatch\b|\bthrow\b|\brecord\b|\binterface\b|\benum\b|\binstanceof\b|\bComparator\b|\b(?:List|Map|Set)\.of\s*\(|\bArrays\.asList\b|\.(?:merge|computeIfAbsent|computeIfPresent|forEach|removeIf)\s*\(/;
+export const javaSupported = code => !JAVA_UNSUPPORTED.test(String(code).replace(/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ''));
+
+export function buildReviewPrompt({ problem, config, source, results, lang = 'py' }) {
   const code = String(source).replace(/\r\n/g, '\n').slice(0, MAX_SOURCE);
+  const L = LANG[lang] ?? LANG.py;
+  const focus = (lang === 'java' && config?.focusJava) || config?.focus;
   return [
     '너는 코딩테스트를 준비하는 초보 학습자를 돕는 한국어 코드 리뷰어다.',
-    '학습자의 Python 코드는 이미 아래 테스트를 모두 통과했다. 정답 여부는 다시 판단하지 않는다.',
+    `학습자의 ${L.name} 코드는 이미 아래 테스트를 모두 통과했다. 정답 여부는 다시 판단하지 않는다.`,
     '',
     '개선 하나를 고르는 순서(앞에서 찾으면 뒤는 보지 않는다):',
-    '1. efficiency: 입력이 커질 때 반복 횟수나 시간 복잡도가 실제로 줄어드는 자료구조·알고리즘 선택(줄 수만 줄면 readability). 예) 리스트 앞에서 꺼내기→deque, 반복 안의 리스트 검색→set/dict, 같은 계산 반복→한 번만 계산하거나 메모.',
+    `1. efficiency: 입력이 커질 때 반복 횟수나 시간 복잡도가 실제로 줄어드는 자료구조·알고리즘 선택(줄 수만 줄면 readability). ${L.efficiency}`,
     '2. robustness: 문제의 입력 제한 안에서 학습자 코드가 실제로 틀리는 경계(빈 자료구조, 최소·최대 크기, 같은 값 반복). 코드가 이미 그 경우를 처리하면 고르지 않는다.',
     '3. readability: 위 둘이 정말 없을 때만. 이때도 흐름이 한눈에 들어오게 바꾸는 것(중복된 분기 합치기, 하는 일이 드러나는 함수·변수)만 말한다.',
-    '- 다음처럼 사소한 문법 취향은 개선으로 고르지 않는다: += 같은 복합 대입, 비교 이어 쓰기(0 <= x < n), f-string, len(x) > 0 대신 x, 리스트 컴프리헨션으로 바꾸기, 변수 이름 한 글자 바꾸기.',
+    `- 다음처럼 사소한 문법 취향은 개선으로 고르지 않는다: ${L.trivial}.`,
     '- 고칠 만한 것이 정말 없으면 kind를 none, fixLine을 0으로 하고, fixText에는 이 문제를 맞게 풀 수 있는 다른 방법 하나를 도전으로 적는다(예: 최단 거리 문제에 DFS처럼 답이 틀릴 수 있는 방법은 권하지 않는다).',
     '',
-    'Python 정확성:',
-    '- 실제로 그 자료형에 있는 기능만 말한다. 예) deque는 슬라이싱(q[a:b])을 지원하지 않는다. set은 순서를 지키지 않는다. dict는 넣은 순서를 지킨다.',
+    ...L.rules,
     '- code의 조각은 학습자 코드의 변수 이름을 그대로 쓰고, 그대로 붙여도 문법 오류가 없어야 한다.',
-    '- 고친 코드는 이미 통과한 테스트를 똑같이 통과해야 한다. 바꾸기 전에 한 줄씩 따라가 보고, 반복하는 동안 값이 바뀌는 식(예: 꺼내는 중인 len(q))을 반복 조건에 넣지 않는다.',
+    `- 고친 코드는 이미 통과한 테스트를 똑같이 통과해야 한다. 바꾸기 전에 한 줄씩 따라가 보고, 반복하는 동안 값이 바뀌는 식(예: 꺼내는 중인 ${L.shrinking})을 반복 조건에 넣지 않는다.`,
     '',
     '다시 확인할 테스트:',
     '- 아래 "이미 통과한 테스트"와 입력이 다른 새 경우를 고른다. 고친 부분이 깨지기 쉬운 경우를 고른다.',
@@ -56,7 +89,7 @@ export function buildReviewPrompt({ problem, config, source, results }) {
     `설명: ${problem.statement}`,
     `입력: ${problem.input}`,
     `출력: ${problem.output}`,
-    config?.focus ? `살펴볼 점: ${config.focus}` : '',
+    focus ? `살펴볼 점: ${focus}` : '',
     '',
     '이미 통과한 테스트:',
     testList(results) || '- 모두 통과',
@@ -70,7 +103,7 @@ const KINDS = new Set(['efficiency', 'robustness', 'readability', 'none']);
 const sameInput = (a, b) => String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' ');
 
 // 모델 답(JSON 문자열)을 화면이 쓰는 모양으로 바꾼다. 형식이 틀리면 null.
-export function parseReview(text, source = '', results = []) {
+export function parseReview(text, source = '', results = [], lang = 'py') {
   let data;
   try {
     data = typeof text === 'string' ? JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) : text;
@@ -83,7 +116,8 @@ export function parseReview(text, source = '', results = []) {
   if (!good || !fixText || !retest) return null;
   const lineCount = String(source).split('\n').length;
   const line = Number.isInteger(data.fixLine) && data.fixLine >= 1 && data.fixLine <= lineCount ? data.fixLine : null;
-  const code = str(data.code).split('\n').slice(0, 12).join('\n');
+  let code = str(data.code).split('\n').slice(0, 12).join('\n');
+  if (lang === 'java' && code && !javaSupported(code)) code = '';
   const kind = KINDS.has(data.kind) ? data.kind : null;
   // 이미 통과한 테스트와 같은 입력이면 불러오기 버튼을 주지 않는다.
   let retestInput = typeof data.retestInput === 'string' ? data.retestInput.replace(/\r\n/g, '\n').trim() : '';

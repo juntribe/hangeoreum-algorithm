@@ -2,15 +2,16 @@ import { checkRules } from './rules.js';
 import { buildReviewPrompt, parseReview } from './prompt.js';
 import { reviewConfigFor } from './reviewProblems.js';
 
-// 채점을 통과한 Python 코드에 개선 방향 하나를 고른다.
+// 채점을 통과한 Python·Java 코드에 개선 방향 하나를 고른다.
 // 1) 규칙으로 잡히면 그 결과(코드를 밖으로 보내지 않음) 2) 아니면 AI 3) AI를 못 쓰면 기본 안내.
 // ask(prompt)는 aiClient.requestReview를 넣어 주고, 테스트에서는 가짜를 넣는다.
 
-export const canReview = (problemId, lang) => lang === 'py' && Boolean(reviewConfigFor(problemId));
+export const REVIEW_LANGS = ['py', 'java'];
+export const canReview = (problemId, lang) => REVIEW_LANGS.includes(lang) && Boolean(reviewConfigFor(problemId));
 
-export function ruleReview(problem, source) {
+export function ruleReview(problem, source, lang = 'py') {
   const config = reviewConfigFor(problem.id);
-  const hit = checkRules(source);
+  const hit = checkRules(source, lang);
   if (!config || !hit) return null;
   return { from: 'rule', kind: 'efficiency', good: config.good, fix: hit.fix, retest: config.retest, retestInput: config.retestInput, code: hit.code, link: hit.link ?? config.link };
 }
@@ -24,10 +25,10 @@ export function basicReview(problem, reason) {
   };
 }
 
-export async function aiReview({ problem, source, results }, ask) {
+export async function aiReview({ problem, source, results, lang = 'py' }, ask) {
   const config = reviewConfigFor(problem.id);
-  const text = await ask(buildReviewPrompt({ problem, config, source, results }));
-  const parsed = parseReview(text, source, results);
+  const text = await ask(buildReviewPrompt({ problem, config, source, results, lang }));
+  const parsed = parseReview(text, source, results, lang);
   if (!parsed) throw new Error('AI_BAD_FORMAT');
   return { from: 'ai', ...parsed, link: config.link };
 }

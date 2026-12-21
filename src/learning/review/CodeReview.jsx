@@ -74,14 +74,14 @@ export default function CodeReview({ problem, graded }) {
   const online = aiConfigured();
 
   async function show() {
-    const byRule = ruleReview(problem, graded.source);
+    const byRule = ruleReview(problem, graded.source, graded.lang);
     if (byRule) return setReview(byRule);
     if (!online) return setReview(basicReview(problem, 'off'));
     if (remainingToday() <= 0) return setReview(basicReview(problem, 'quota'));
     setBusy(true);
     setLeft(spendOne());
     try {
-      setReview(await aiReview({ problem, source: graded.source, results: graded.results }, requestReview));
+      setReview(await aiReview({ problem, source: graded.source, results: graded.results, lang: graded.lang }, requestReview));
     } catch (error) {
       console.warn('[code-review]', error);
       setReview(basicReview(problem, 'error'));
