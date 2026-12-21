@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { problems } from '../src/problems.js';
 import { checkRules } from '../src/learning/review/rules.js';
-import { buildReviewPrompt, parseReview } from '../src/learning/review/prompt.js';
+import { buildReviewPrompt, mentionsAbsent, parseReview } from '../src/learning/review/prompt.js';
 import { DAILY_LIMIT, remainingToday, spendOne } from '../src/learning/review/quota.js';
 import { REVIEW_PROBLEMS } from '../src/learning/review/reviewProblems.js';
 import { aiReview, basicReview, canReview, ruleReview } from '../src/learning/review/review.js';
@@ -280,4 +280,29 @@ test('Java ruleReview·aiReview는 언어를 넘겨 받는다', async () => {
     async prompt => { asked = prompt; return '{"good":"g","kind":"none","fixLine":0,"fixText":"f","retest":"r","retestInput":"","code":"s.chars().forEach(c -> {});"}'; });
   assert.match(asked, /학습자의 Java 코드/);
   assert.equal(review.code, '');
+});
+
+test('코드에 없는 클래스·이름을 말한 AI 문장은 문제의 도전 문장으로 바꾼다', async () => {
+  const src = javaSolutions['ride-queue'];
+  assert.equal(mentionsAbsent('클래스 대신 배열 두 개로 손님을 관리해 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('직접 만든 Rider 클래스를 없애 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('LinkedList 대신 배열로 원형 큐를 만들어 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('ArrayDeque 대신 배열 두 개와 앞 번호로 큐를 흉내 내 보세요.', src, 'java'), false);
+  assert.equal(mentionsAbsent('ArrayDeque 클래스는 앞에서 꺼내기가 빨라요.', src, 'java'), false);
+  assert.equal(mentionsAbsent('손님 번호와 남은 횟수를 함께 담는 객체나 클래스를 사용하는 방법으로 도전해 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('번호와 횟수를 int[] 배열로 묶어 큐에 넣어 보세요.', src, 'java'), false);
+  assert.equal(mentionsAbsent('번호와 횟수를 튜플로 묶어 deque에 넣어 보세요.', 'from collections import deque', 'py'), false);
+  assert.equal(mentionsAbsent('list 대신 deque를 쓰면 빨라요.', 'q = []\nq.pop(0)', 'py'), false);
+  for (const config of Object.values(REVIEW_PROBLEMS)) assert.ok(config.challenge, '문제마다 도전 문장이 있어야 한다');
+  const review = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"none","fixLine":0,"fixText":"이미 효율적이에요. 클래스 대신 배열 두 개로 풀어 보세요.","retest":"r","retestInput":"","code":""}');
+  assert.equal(review.fix.text, REVIEW_PROBLEMS['ride-queue'].challenge);
+  assert.equal(review.kind, 'none');
+  const kept = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"none","fixLine":0,"fixText":"ArrayDeque 대신 배열과 앞 번호로 풀어 보세요.","retest":"r","retestInput":"","code":""}');
+  assert.match(kept.fix.text, /배열과 앞 번호/);
+  const output = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"readability","fixLine":20,"fixText":"StringBuilder를 회차마다 새로 만들지 않고 하나만 쓰면 깔끔해요.","retest":"r","retestInput":"","code":"sb.setLength(0);"}');
+  assert.equal(output.fix.text, REVIEW_PROBLEMS['ride-queue'].challenge);
+  assert.equal(output.code, '');
 });

@@ -28,7 +28,7 @@ export function basicReview(problem, reason) {
 export async function aiReview({ problem, source, results, lang = 'py' }, ask) {
   const config = reviewConfigFor(problem.id);
   const text = await ask(buildReviewPrompt({ problem, config, source, results, lang }));
-  const parsed = parseReview(text, source, results, lang);
+  const parsed = parseReview(text, source, results, lang, config.challenge);
   if (!parsed) throw new Error('AI_BAD_FORMAT');
   return { from: 'ai', ...parsed, link: config.link };
 }

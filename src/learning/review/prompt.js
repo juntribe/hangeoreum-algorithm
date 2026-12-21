@@ -50,7 +50,7 @@ const LANG = {
       'Java 정확성과 사이트 해석기:',
       '- 이 사이트는 브라우저 안의 작은 Java 해석기로 채점한다. 제안과 code 조각은 반드시 이 해석기가 지원하는 문법 안에서만 쓴다. 지원하지 않는 것을 권하면 학습자가 고친 코드가 컴파일 오류로 끝난다.',
       '- 쓸 수 있는 것: public class Main 하나 안의 static 메서드와 static 필드, int·long·double·char·boolean·String과 배열, if·for·향상된 for·while·do-while·break·continue, 삼항 연산자, ArrayList·LinkedList·ArrayDeque·Stack·HashMap·HashSet·TreeMap·TreeSet·LinkedHashMap·LinkedHashSet·PriorityQueue(기본 순서나 Collections.reverseOrder()만), StringBuilder, Scanner·BufferedReader·StringTokenizer, Math, Integer.parseInt, Arrays.sort·fill·toString, Collections.sort·reverse·max·min.',
-      '- 쓰면 안 되는 것: 람다(->)와 메서드 참조(::), 스트림(stream()), Comparator나 compareTo로 정렬 기준 만들기, switch, try·catch·throw, Main 안이나 밖의 다른 클래스·record·interface·enum, instanceof, List.of·Map.of·Arrays.asList, merge·computeIfAbsent·forEach·removeIf, 레이블 break.',
+      '- 쓰면 안 되는 것: 람다(->)와 메서드 참조(::), 스트림(stream()), Comparator나 compareTo로 정렬 기준 만들기, switch, try·catch·throw, Main 안이나 밖의 다른 클래스·record·interface·enum, 새 클래스나 객체로 값을 묶는 도전(값을 묶을 때는 int[] 배열을 쓴다), instanceof, List.of·Map.of·Arrays.asList, merge·computeIfAbsent·forEach·removeIf, 레이블 break.',
       '- 실제로 그 자료형에 있는 메서드만 말한다. 예) ArrayDeque에는 get(i)이 없다. HashSet은 순서를 지키지 않고 LinkedHashSet은 넣은 순서를 지킨다. Stack을 ArrayDeque로 바꾸라고 할 때는 push·pop·peek을 그대로 쓸 수 있다고 말한다.',
     ],
   },
@@ -59,6 +59,26 @@ const LANG = {
 // 해석기가 지원하지 않는 Java 문법. AI가 이런 조각을 주면 조각은 보여 주지 않는다.
 const JAVA_UNSUPPORTED = /->|::|\.stream\s*\(|\bswitch\b|\btry\b|\bcatch\b|\bthrow\b|\brecord\b|\binterface\b|\benum\b|\binstanceof\b|\bComparator\b|\b(?:List|Map|Set)\.of\s*\(|\bArrays\.asList\b|\.(?:merge|computeIfAbsent|computeIfPresent|forEach|removeIf)\s*\(/;
 export const javaSupported = code => !JAVA_UNSUPPORTED.test(String(code).replace(/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ''));
+
+// AI 문장이 학습자 코드에 없는 것을 '있는 것처럼' 말하는지 본다(예: 클래스가 없는 코드에 "클래스 대신").
+// 1) 코드에 Main 말고 다른 클래스가 없는데 '클래스 대신'처럼 말하거나, Java에서 새 클래스·객체를 만들라고 할 때 2) "X 대신"의 X가 영어 코드 이름인데 코드에 없을 때.
+const CLASS_WORD = /클래스\s*(?:를|을|는|은)?\s*(?:대신|없애|빼)|(?:만든|정의한|쓴|사용한|둔)\s*\S*\s*클래스/;
+// Java 해석기는 Main 말고 다른 클래스를 지원하지 않으므로 새 클래스·객체를 만들라는 제안도 막는다.
+const JAVA_NEW_CLASS = /(?:클래스|객체)\s*(?:를|을|로|나|이나)?\s*(?:\S+\s+)?(?:만들|만드|사용|정의|써|쓰|담)/;
+// 코드에 글자로 안 나와도 되는 일반 자료형 이름
+const GENERIC = new Set(['list', 'dict', 'set', 'tuple', 'str', 'int', 'array', 'List', 'Array', 'String', 'for', 'while', 'if']);
+const INSTEAD = /([A-Za-z_][\w.]*)(?:\([^)]*\))?\s*(?:을|를|이나|나)?\s*대신/g;
+export function mentionsAbsent(text, source, lang = 'py') {
+  const src = String(source);
+  const ownClass = lang === 'java' ? /\bclass\s+(?!Main\b)\w+/.test(src) : /\bclass\s+\w+/.test(src);
+  if (CLASS_WORD.test(text) && !ownClass) return true;
+  if (lang === 'java' && !ownClass && JAVA_NEW_CLASS.test(text)) return true;
+  for (const [, name] of String(text).matchAll(INSTEAD)) {
+    const last = name.split('.').pop();
+    if (last && !GENERIC.has(last) && !src.includes(last)) return true;
+  }
+  return false;
+}
 
 export function buildReviewPrompt({ problem, config, source, results, lang = 'py' }) {
   const code = String(source).replace(/\r\n/g, '\n').slice(0, MAX_SOURCE);
@@ -69,11 +89,13 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
     `학습자의 ${L.name} 코드는 이미 아래 테스트를 모두 통과했다. 정답 여부는 다시 판단하지 않는다.`,
     '',
     '개선 하나를 고르는 순서(앞에서 찾으면 뒤는 보지 않는다):',
-    `1. efficiency: 입력이 커질 때 반복 횟수나 시간 복잡도가 실제로 줄어드는 자료구조·알고리즘 선택(줄 수만 줄면 readability). ${L.efficiency}`,
+    `1. efficiency: 입력이 커질 때 반복 횟수나 시간 복잡도가 실제로 줄어드는 자료구조·알고리즘 선택(줄 수만 줄면 readability). 시간 복잡도의 차수(예: O(n²)→O(n))가 바뀔 때만 efficiency다. 반복문 두 개를 하나로 합치기, Python range(...) 안의 식처럼 이미 한 번만 계산되는 식을 변수로 빼기, 작은 값의 비교 한 번 줄이기는 차수가 같으므로 efficiency가 아니다. ${L.efficiency}`,
     '2. robustness: 문제의 입력 제한 안에서 학습자 코드가 실제로 틀리는 경계(빈 자료구조, 최소·최대 크기, 같은 값 반복). 코드가 이미 그 경우를 처리하면 고르지 않는다.',
     '3. readability: 위 둘이 정말 없을 때만. 이때도 흐름이 한눈에 들어오게 바꾸는 것(중복된 분기 합치기, 하는 일이 드러나는 함수·변수)만 말한다.',
     `- 다음처럼 사소한 문법 취향은 개선으로 고르지 않는다: ${L.trivial}.`,
+    '- 출력을 모으거나 찍는 방식(StringBuilder, print, join, 줄 바꿈)을 바꾸는 것은 어느 종류로도 고르지 않는다. 이런 것밖에 없으면 none이다.',
     '- 고칠 만한 것이 정말 없으면 kind를 none, fixLine을 0으로 하고, fixText에는 이 문제를 맞게 풀 수 있는 다른 방법 하나를 도전으로 적는다(예: 최단 거리 문제에 DFS처럼 답이 틀릴 수 있는 방법은 권하지 않는다).',
+    '- 개선이든 도전이든 학습자 코드에 실제로 있는 것만 "~ 대신"으로 말한다. 코드에 없는 클래스·함수·자료구조를 학습자가 쓴 것처럼 말하지 않는다. 도전은 "지금은 A로 했는데, B로도 풀어 보세요"처럼 지금 코드의 A를 정확히 짚는다.',
     '',
     ...L.rules,
     '- code의 조각은 학습자 코드의 변수 이름을 그대로 쓰고, 그대로 붙여도 문법 오류가 없어야 한다.',
@@ -99,11 +121,13 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
   ].join('\n');
 }
 
+const OUTPUT_TOPIC = /StringBuilder|System\.out|print|join|출력/;
 const KINDS = new Set(['efficiency', 'robustness', 'readability', 'none']);
 const sameInput = (a, b) => String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' ');
 
 // 모델 답(JSON 문자열)을 화면이 쓰는 모양으로 바꾼다. 형식이 틀리면 null.
-export function parseReview(text, source = '', results = [], lang = 'py') {
+// fallback이 있으면(문제 설정의 challenge) 코드에 없는 것을 말한 답을 그 도전 문장으로 바꾼다.
+export function parseReview(text, source = '', results = [], lang = 'py', fallback = '') {
   let data;
   try {
     data = typeof text === 'string' ? JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) : text;
@@ -122,5 +146,8 @@ export function parseReview(text, source = '', results = [], lang = 'py') {
   // 이미 통과한 테스트와 같은 입력이면 불러오기 버튼을 주지 않는다.
   let retestInput = typeof data.retestInput === 'string' ? data.retestInput.replace(/\r\n/g, '\n').trim() : '';
   if (retestInput && results.some(r => r.input !== undefined && sameInput(r.input, retestInput))) retestInput = '';
+  // 출력 방식만 바꾸자는 readability 제안은 사소하므로 도전 문장으로 바꾼다(프롬프트로 막아도 가끔 나온다).
+  const outputOnly = kind === 'readability' && OUTPUT_TOPIC.test(fixText);
+  if (fallback && (outputOnly || mentionsAbsent(fixText, source, lang))) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
   return { good, kind, fix: { line, text: fixText }, retest, retestInput, code };
 }
