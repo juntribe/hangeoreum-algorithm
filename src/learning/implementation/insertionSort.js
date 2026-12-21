@@ -1,4 +1,5 @@
-import { withJavaHarness, withOperationCount } from './javaExercise.js';
+import { withOperationCount } from './javaExercise.js';
+import { stableSortSource } from './stableSortExercise.js';
 
 export const insertionExamples = [
   { id: 'mixed', title: '순서가 섞이고 같은 값이 있음', values: [4, 7, 4, 2, 9] },
@@ -52,33 +53,8 @@ export const insertionSortStarter = `static void insertionSort(int[] values, int
 }
 `;
 
-const harness = `
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int count = scanner.nextInt();
-        for (int i = 0; i < count; i++) {
-            int n = scanner.nextInt();
-            int[] values = new int[n];
-            int[] ids = new int[n];
-            for (int j = 0; j < n; j++) {
-                values[j] = scanner.nextInt();
-                ids[j] = j;
-            }
-            insertionSort(values, ids);
-            if (n == 0) {
-                System.out.println("EMPTY");
-            } else {
-                String row = "";
-                for (int j = 0; j < n; j++) row += values[j] + ":" + ids[j] + " ";
-                System.out.println(row.trim());
-            }
-        }
-    }
-}
-`;
-
 export function insertionSortSource(methods) {
-  return withJavaHarness(methods, harness);
+  return stableSortSource('insertionSort', methods);
 }
 
 export const insertionSortCases = [
