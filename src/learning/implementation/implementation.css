@@ -99,8 +99,10 @@ textarea.implementation-editor {
 
 .implementation-rules, .implementation-tests { margin: 0 0 8px; padding-inline-start: 20px; }
 .implementation-tests li + li { margin-top: 8px; }
-.implementation-methods, .implementation-sources { margin-top: 8px; }
-.implementation-methods { font-size: 14px; }
+.implementation-methods {
+  margin-top: 8px;
+  font-size: 14px;
+}
 
 @media (max-width: 980px) {
   .implementation-workspace { grid-template-columns: 1fr; }
