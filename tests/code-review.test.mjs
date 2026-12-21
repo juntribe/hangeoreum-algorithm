@@ -3,9 +3,10 @@ import test from 'node:test';
 import { problems } from '../src/problems.js';
 import { checkRules } from '../src/learning/review/rules.js';
 import { buildReviewPrompt, mentionsAbsent, parseReview } from '../src/learning/review/prompt.js';
-import { DAILY_LIMIT, remainingToday, spendOne } from '../src/learning/review/quota.js';
-import { REVIEW_PROBLEMS } from '../src/learning/review/reviewProblems.js';
-import { aiReview, basicReview, canReview, ruleReview } from '../src/learning/review/review.js';
+import { DAILY_LIMIT, refundOne, remainingToday, spendOne } from '../src/learning/review/quota.js';
+import { REVIEW_PROBLEMS, reviewConfigFor } from '../src/learning/review/reviewProblems.js';
+import { BASIC_TOPIC, topicFor } from '../src/learning/review/topics.js';
+import { aiReview, basicReview, canReview, isRateLimited, ruleReview } from '../src/learning/review/review.js';
 import { aiConfigured } from '../src/learning/review/aiClient.js';
 import { problemCases } from '../src/learning/cases.js';
 import { javaSolutions } from '../src/problems.js';
@@ -15,7 +16,7 @@ import { javaSupported } from '../src/learning/review/prompt.js';
 
 const byId = id => problems.find(p => p.id === id);
 
-test('개선 방향 보기 문제는 모두 실제 문제이고 링크가 있다', () => {
+test('손으로 다듬은 문제는 모두 실제 문제이고 링크가 있다', () => {
   const ids = Object.keys(REVIEW_PROBLEMS);
   assert.equal(ids.length, 10);
   for (const id of ids) {
@@ -33,12 +34,65 @@ test('기본 안내의 다시 확인할 테스트는 채점에 없는 새 입력
   }
 });
 
-test('Python·Java이고 대상 문제일 때만 버튼을 보인다', () => {
-  assert.equal(canReview('ride-queue', 'py'), true);
-  assert.equal(canReview('ride-queue', 'java'), true);
-  assert.equal(canReview('ride-queue', 'c'), false);
-  assert.equal(canReview('add-two', 'py'), false);
-  assert.equal(canReview('add-two', 'java'), false);
+test('Python·Java이면 모든 문제에서 버튼을 보인다', () => {
+  assert.equal(canReview(byId('ride-queue'), 'py'), true);
+  assert.equal(canReview(byId('ride-queue'), 'java'), true);
+  assert.equal(canReview(byId('ride-queue'), 'c'), false);
+  for (const p of problems) {
+    assert.equal(canReview(p, 'py'), true, p.id);
+    assert.equal(canReview(p, 'java'), true, p.id);
+  }
+  assert.equal(canReview(null, 'py'), false);
+});
+
+test('모든 문제의 설정에 잘한 점·관찰 포인트·도전 문장이 있고 링크는 실제 경로다', () => {
+  for (const p of problems) {
+    const c = reviewConfigFor(p);
+    assert.ok(c.good && c.retest && c.focus && c.challenge, p.id);
+    assert.equal(typeof c.retestInput, 'string', p.id);
+    if (c.link) assert.ok(c.link.href.startsWith('#/learn/') && c.link.label, p.id);
+    if (p.complexity?.time) assert.equal(c.targetTime, p.complexity.time, p.id);
+  }
+});
+
+test('주제는 태그에서 좁은 것부터 고른다', () => {
+  const key = id => topicFor(byId(id)).key;
+  assert.equal(key('add-two'), 'basic');
+  assert.equal(key('subway-dijkstra'), 'dijkstra');
+  assert.equal(key('course-free-jump'), 'zero-one-bfs');
+  assert.equal(key('bridge-cost'), 'mst');
+  assert.equal(key('bubble-sort'), 'sort-impl');
+  assert.equal(key('truck-capacity'), 'binary');
+  assert.equal(key('anagram'), 'hash');
+  assert.equal(key('robot-cmd'), 'simulation');
+  assert.equal(key('queens'), 'search');
+  assert.equal(key('course-rgb'), 'dp');
+  assert.equal(BASIC_TOPIC.key, 'basic');
+});
+
+test('손으로 다듬은 문제 설정은 주제 설정보다 앞선다', () => {
+  const c = reviewConfigFor(byId('ride-queue'));
+  assert.equal(c.good, REVIEW_PROBLEMS['ride-queue'].good);
+  assert.equal(c.retestInput, REVIEW_PROBLEMS['ride-queue'].retestInput);
+  assert.equal(c.topic, 'queue');
+});
+
+test('질문에 주제·기준 복잡도·주제별 주의가 들어간다', () => {
+  const bubble = buildReviewPrompt({ problem: byId('bubble-sort'), config: reviewConfigFor(byId('bubble-sort')), source: 'x', results: [] });
+  assert.match(bubble, /단계·주제: 4\. 정렬·탐색 · 정렬, 버블 정렬, 구현/);
+  assert.match(bubble, /기준 시간 복잡도: O\(N²\)/);
+  assert.match(bubble, /이 주제에서 지킬 점: .*내장 sort\(\)/);
+  const dij = buildReviewPrompt({ problem: byId('subway-dijkstra'), config: reviewConfigFor(byId('subway-dijkstra')), source: 'x', results: [], lang: 'java' });
+  assert.match(dij, /BFS나 DFS로 바꾸라는 제안은 답이 틀리므로/);
+  assert.match(dij, /살펴볼 점: .*PriorityQueue/);
+  const stairs = buildReviewPrompt({ problem: byId('stairs'), config: reviewConfigFor(byId('stairs')), source: 'x', results: [] });
+  assert.doesNotMatch(stairs, /기준 시간 복잡도: /);
+});
+
+test('기본 안내는 불러올 입력이 없으면 빈 문자열이고 주제 관찰 포인트를 담는다', () => {
+  const review = basicReview(byId('queens'), 'off');
+  assert.equal(review.retestInput, '');
+  assert.match(review.fix.text, /가지치기/);
 });
 
 test('pop(0)을 찾아 줄 번호와 deque 안내, 큐 실험 링크를 준다', () => {
@@ -126,6 +180,18 @@ test('기본 안내는 이유를 담는다', () => {
 
 test('Firebase 설정이 없으면 AI를 쓰지 않는다', () => {
   assert.equal(aiConfigured(), false);
+});
+
+test('무료 한도에 걸린 실패는 횟수를 돌려준다', () => {
+  const box = new Map();
+  const storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  const day = new Date(2026, 11, 21, 9);
+  spendOne(storage, day);
+  assert.equal(refundOne(storage, day), DAILY_LIMIT);
+  assert.equal(refundOne(storage, day), DAILY_LIMIT, '0 아래로 내려가지 않는다');
+  assert.equal(isRateLimited(new Error('[429 ] Resource has been exhausted (e.g. check quota).')), true);
+  assert.equal(isRateLimited({ message: 'x', customErrorData: { status: 429 } }), true);
+  assert.equal(isRateLimited(new Error('AI_BAD_FORMAT')), false);
 });
 
 test('하루 횟수 제한은 날짜가 바뀌면 다시 찬다', () => {

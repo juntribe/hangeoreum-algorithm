@@ -36,3 +36,16 @@ export function spendOne(storage = globalThis.localStorage, now = new Date(), li
   }
   return Math.max(0, limit - state.used);
 }
+
+// 요청이 무료 한도에 걸려 답을 못 받았을 때 쓴 횟수 하나를 돌려준다.
+export function refundOne(storage = globalThis.localStorage, now = new Date(), limit = DAILY_LIMIT) {
+  if (!storage) return limit;
+  const state = read(storage, now);
+  state.used = Math.max(0, state.used - 1);
+  try {
+    storage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // 저장이 막히면 그대로 둔다.
+  }
+  return Math.max(0, limit - state.used);
+}
