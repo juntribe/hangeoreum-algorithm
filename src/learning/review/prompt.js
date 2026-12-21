@@ -60,6 +60,23 @@ const LANG = {
 const JAVA_UNSUPPORTED = /->|::|\.stream\s*\(|\bswitch\b|\btry\b|\bcatch\b|\bthrow\b|\brecord\b|\binterface\b|\benum\b|\binstanceof\b|\bComparator\b|\b(?:List|Map|Set)\.of\s*\(|\bArrays\.asList\b|\.(?:merge|computeIfAbsent|computeIfPresent|forEach|removeIf)\s*\(/;
 export const javaSupported = code => !JAVA_UNSUPPORTED.test(String(code).replace(/\/\/[^\n]*|"(?:\\.|[^"\\\n])*"/g, ''));
 
+// AI 문장이 학습자 코드에 없는 것을 '있는 것처럼' 말하는지 본다(예: 클래스가 없는 코드에 "클래스 대신").
+// 1) 코드에 Main 말고 다른 클래스가 없는데 '클래스'를 말할 때 2) "X 대신"의 X가 영어 코드 이름인데 코드에 없을 때.
+const CLASS_WORD = /클래스\s*(?:를|을|는|은)?\s*(?:대신|없애|빼)|(?:만든|정의한|쓴|사용한|둔)\s*\S*\s*클래스/;
+// 코드에 글자로 안 나와도 되는 일반 자료형 이름
+const GENERIC = new Set(['list', 'dict', 'set', 'tuple', 'str', 'int', 'array', 'List', 'Array', 'String', 'for', 'while', 'if']);
+const INSTEAD = /([A-Za-z_][\w.]*)(?:\([^)]*\))?\s*(?:을|를|이나|나)?\s*대신/g;
+export function mentionsAbsent(text, source, lang = 'py') {
+  const src = String(source);
+  const ownClass = lang === 'java' ? /\bclass\s+(?!Main\b)\w+/.test(src) : /\bclass\s+\w+/.test(src);
+  if (CLASS_WORD.test(text) && !ownClass) return true;
+  for (const [, name] of String(text).matchAll(INSTEAD)) {
+    const last = name.split('.').pop();
+    if (last && !GENERIC.has(last) && !src.includes(last)) return true;
+  }
+  return false;
+}
+
 export function buildReviewPrompt({ problem, config, source, results, lang = 'py' }) {
   const code = String(source).replace(/\r\n/g, '\n').slice(0, MAX_SOURCE);
   const L = LANG[lang] ?? LANG.py;
@@ -74,6 +91,7 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
     '3. readability: 위 둘이 정말 없을 때만. 이때도 흐름이 한눈에 들어오게 바꾸는 것(중복된 분기 합치기, 하는 일이 드러나는 함수·변수)만 말한다.',
     `- 다음처럼 사소한 문법 취향은 개선으로 고르지 않는다: ${L.trivial}.`,
     '- 고칠 만한 것이 정말 없으면 kind를 none, fixLine을 0으로 하고, fixText에는 이 문제를 맞게 풀 수 있는 다른 방법 하나를 도전으로 적는다(예: 최단 거리 문제에 DFS처럼 답이 틀릴 수 있는 방법은 권하지 않는다).',
+    '- 개선이든 도전이든 학습자 코드에 실제로 있는 것만 "~ 대신"으로 말한다. 코드에 없는 클래스·함수·자료구조를 학습자가 쓴 것처럼 말하지 않는다. 도전은 "지금은 A로 했는데, B로도 풀어 보세요"처럼 지금 코드의 A를 정확히 짚는다.',
     '',
     ...L.rules,
     '- code의 조각은 학습자 코드의 변수 이름을 그대로 쓰고, 그대로 붙여도 문법 오류가 없어야 한다.',
@@ -103,7 +121,8 @@ const KINDS = new Set(['efficiency', 'robustness', 'readability', 'none']);
 const sameInput = (a, b) => String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' ');
 
 // 모델 답(JSON 문자열)을 화면이 쓰는 모양으로 바꾼다. 형식이 틀리면 null.
-export function parseReview(text, source = '', results = [], lang = 'py') {
+// fallback이 있으면(문제 설정의 challenge) 코드에 없는 것을 말한 답을 그 도전 문장으로 바꾼다.
+export function parseReview(text, source = '', results = [], lang = 'py', fallback = '') {
   let data;
   try {
     data = typeof text === 'string' ? JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) : text;
@@ -122,5 +141,6 @@ export function parseReview(text, source = '', results = [], lang = 'py') {
   // 이미 통과한 테스트와 같은 입력이면 불러오기 버튼을 주지 않는다.
   let retestInput = typeof data.retestInput === 'string' ? data.retestInput.replace(/\r\n/g, '\n').trim() : '';
   if (retestInput && results.some(r => r.input !== undefined && sameInput(r.input, retestInput))) retestInput = '';
+  if (fallback && mentionsAbsent(fixText, source, lang)) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
   return { good, kind, fix: { line, text: fixText }, retest, retestInput, code };
 }
