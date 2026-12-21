@@ -5,6 +5,7 @@ import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson
 import { MergeSortExercise, MergeSortTrace } from './MergeSortLesson.jsx';
 import { QuickSortExercise, QuickSortTrace } from './QuickSortLesson.jsx';
 import { HeapExercise, HeapTrace } from './HeapLesson.jsx';
+import { BstExercise, BstTrace } from './BstLesson.jsx';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -182,9 +183,22 @@ const lessons = [
     Trace: HeapTrace,
     Exercise: HeapExercise,
     practice: 'offer와 removeMin 구현하러 가기',
-    next: { href: '#er-heap', label: '응급실 진료 순서 문제로 가기' },
+    next: { href: implementationHref('bst'), label: '이진 탐색 트리로 키 찾아보기' },
+    problem: { href: '#er-heap', label: '응급실 진료 순서 문제로 가기' },
     related: { href: labHref('heap'), label: '3D 실험실에서 힙 조작하기' },
     reference: '이진 힙의 배열 표현과 우선순위 큐의 삽입 및 최솟값 삭제를 참고했습니다.',
+  },
+  {
+    id: 'bst',
+    name: '이진 탐색 트리',
+    title: '이진 탐색 트리 만들기',
+    traceLabel: '키를 찾고 노드 연결하기',
+    Trace: BstTrace,
+    Exercise: BstExercise,
+    practice: 'contains, insert, remove 구현하러 가기',
+    next: { href: labHref('bst'), label: '3D 실험실에서 이진 탐색 트리 조작하기' },
+    related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
+    reference: '이진 탐색 트리의 탐색, 삽입, 삭제와 중위 순회를 참고했습니다.',
   },
 ];
 
@@ -220,6 +234,7 @@ export default function ImplementationCourse({ pageId, view }) {
         {!coding && <a className="pn-link" href={codeHref}>{lesson.practice}</a>}
         <a className="pn-link" href={lesson.next.href}>{lesson.next.label}</a>
         {lesson.previous && <a className="pn-link" href={lesson.previous.href}>{lesson.previous.label}</a>}
+        {lesson.problem && <a className="pn-link" href={lesson.problem.href}>{lesson.problem.label}</a>}
         {lesson.related && <a className="pn-link" href={lesson.related.href}>{lesson.related.label}</a>}
         {!id || id === 'circular-queue' ? (
           <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>

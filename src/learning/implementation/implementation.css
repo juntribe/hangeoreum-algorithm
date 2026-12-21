@@ -345,3 +345,45 @@ textarea.implementation-editor {
   background: var(--hl);
   border-color: var(--acc2);
 }
+
+.bst-tree {
+  display: grid;
+  grid-template-columns: repeat(var(--bst-columns), minmax(0, 1fr));
+  grid-auto-rows: 48px;
+  margin-bottom: 10px;
+}
+
+.bst-edge {
+  position: relative;
+  border-bottom: 1px solid var(--mute);
+  margin-inline: var(--edge-inset);
+}
+
+.bst-edge::before, .bst-edge::after {
+  content: '';
+  position: absolute;
+  height: 50%;
+  border-inline-start: 1px solid var(--mute);
+}
+
+.bst-edge::before { left: 0; top: 50%; }
+.bst-edge::after { right: 0; top: 100%; }
+.bst-edge[data-left]::before { left: auto; right: 0; }
+.bst-edge[data-left]::after { right: auto; left: 0; }
+
+.bst-node {
+  z-index: 1;
+  place-self: center;
+  min-width: 35px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--box);
+  text-align: center;
+}
+
+.bst-node[data-state="visited"] { border-color: var(--acc2); }
+.bst-node[data-state="current"] {
+  background: var(--hl);
+  border-color: var(--acc2);
+}
