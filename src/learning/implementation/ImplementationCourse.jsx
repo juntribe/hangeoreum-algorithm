@@ -7,6 +7,8 @@ import { QuickSortExercise, QuickSortTrace } from './QuickSortLesson.jsx';
 import { HeapExercise, HeapTrace } from './HeapLesson.jsx';
 import { BstExercise, BstTrace } from './BstLesson.jsx';
 import { HashTableExercise, HashTableTrace } from './HashTableLesson.jsx';
+import { AdvancedExercise, AdvancedTrace } from './AdvancedLesson.jsx';
+import { advancedLessons } from './advancedLessons.js';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -210,16 +212,18 @@ const lessons = [
     Trace: HashTableTrace,
     Exercise: HashTableExercise,
     practice: 'contains, add, remove 구현하러 가기',
-    next: { href: '#attendance', label: '출석부 중복 찾기 문제로 가기' },
+    next: { href: implementationHref('union-find'), label: '유니온 파인드로 집합 합치기' },
+    problem: { href: '#attendance', label: '출석부 중복 찾기 문제로 가기' },
     previous: { href: implementationHref('linked-list'), label: '연결 리스트에서 노드 연결 복습하기' },
     related: { href: labHref('hash'), label: '3D 실험실에서 해시 조작하기' },
     reference: '해시 테이블의 분리 연결법과 연결 리스트를 이용한 집합 연산을 참고했습니다.',
   },
+  ...advancedLessons,
 ];
 
 export default function ImplementationCourse({ pageId, view }) {
   const lesson = lessons.find(item => item.id === pageId) ?? lessons[0];
-  const { id, Trace, Exercise } = lesson;
+  const { id, Trace = AdvancedTrace, Exercise = AdvancedExercise } = lesson;
   const coding = id ? view === 'java' : pageId === 'java';
   const traceHref = implementationHref(id);
   const codeHref = id ? implementationHref(id, 'java') : implementationHref('java');
@@ -242,8 +246,8 @@ export default function ImplementationCourse({ pageId, view }) {
         <a href={codeHref} aria-current={coding ? 'page' : undefined}>Java로 직접 구현</a>
       </nav>
       <div key={lesson.name}>
-        <div hidden={coding}><Trace /></div>
-        <div hidden={!coding}><Exercise /></div>
+        <div hidden={coding}><Trace lesson={lesson} /></div>
+        <div hidden={!coding}><Exercise lesson={lesson} /></div>
       </div>
       <div className="implementation-links">
         {!coding && <a className="pn-link" href={codeHref}>{lesson.practice}</a>}

@@ -442,3 +442,30 @@ textarea.implementation-editor {
   background: var(--okbg);
   border-color: var(--ok);
 }
+
+.advanced-state-table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8px 0;
+  font-size: 14px;
+  text-align: left;
+}
+
+.advanced-state-table th, .advanced-state-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.advanced-state-table thead { color: var(--mute); }
+.advanced-state-table [data-current] {
+  background: var(--hl);
+}
+
+.advanced-state-table [data-current] > th {
+  box-shadow: inset 3px 0 var(--acc2);
+}
+
+.advanced-status {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
