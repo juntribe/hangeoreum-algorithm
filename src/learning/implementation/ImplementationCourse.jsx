@@ -3,6 +3,7 @@ import { csHref, implementationHref, labHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
 import { MergeSortExercise, MergeSortTrace } from './MergeSortLesson.jsx';
+import { QuickSortExercise, QuickSortTrace } from './QuickSortLesson.jsx';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -154,9 +155,22 @@ const lessons = [
     Trace: MergeSortTrace,
     Exercise: MergeSortExercise,
     practice: 'mergeSort 구현하러 가기',
-    next: { href: implementationHref('insertion-sort'), label: '같은 카드로 삽입 정렬 해 보기' },
+    next: { href: implementationHref('quick-sort'), label: '퀵 정렬에서 피벗으로 나눠 보기' },
+    previous: { href: implementationHref('insertion-sort'), label: '같은 카드로 삽입 정렬 해 보기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
     reference: '병합 정렬의 구현과 분할 정복의 실행 시간 분석을 참고했습니다.',
+  },
+  {
+    id: 'quick-sort',
+    name: '퀵 정렬',
+    title: '퀵 정렬에서 피벗으로 나누기',
+    traceLabel: '피벗 고르고 두 구간 나누기',
+    Trace: QuickSortTrace,
+    Exercise: QuickSortExercise,
+    practice: 'partition과 quickSort 구현하러 가기',
+    next: { href: implementationHref('merge-sort'), label: '병합 정렬의 분할 기준과 비교하기' },
+    related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
+    reference: '로무토 분할을 사용한 퀵 정렬과 피벗 선택에 따른 실행 시간 분석을 참고했습니다.',
   },
 ];
 
@@ -191,6 +205,7 @@ export default function ImplementationCourse({ pageId, view }) {
       <div className="implementation-links">
         {!coding && <a className="pn-link" href={codeHref}>{lesson.practice}</a>}
         <a className="pn-link" href={lesson.next.href}>{lesson.next.label}</a>
+        {lesson.previous && <a className="pn-link" href={lesson.previous.href}>{lesson.previous.label}</a>}
         {lesson.related && <a className="pn-link" href={lesson.related.href}>{lesson.related.label}</a>}
         {!id || id === 'circular-queue' ? (
           <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
