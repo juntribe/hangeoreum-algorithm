@@ -6,6 +6,7 @@ import { MergeSortExercise, MergeSortTrace } from './MergeSortLesson.jsx';
 import { QuickSortExercise, QuickSortTrace } from './QuickSortLesson.jsx';
 import { HeapExercise, HeapTrace } from './HeapLesson.jsx';
 import { BstExercise, BstTrace } from './BstLesson.jsx';
+import { HashTableExercise, HashTableTrace } from './HashTableLesson.jsx';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -196,9 +197,23 @@ const lessons = [
     Trace: BstTrace,
     Exercise: BstExercise,
     practice: 'contains, insert, remove 구현하러 가기',
-    next: { href: labHref('bst'), label: '3D 실험실에서 이진 탐색 트리 조작하기' },
+    next: { href: implementationHref('hash-table'), label: '해시 테이블에서 키의 자리 계산하기' },
+    lab: { href: labHref('bst'), label: '3D 실험실에서 이진 탐색 트리 조작하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
     reference: '이진 탐색 트리의 탐색, 삽입, 삭제와 중위 순회를 참고했습니다.',
+  },
+  {
+    id: 'hash-table',
+    name: '해시 테이블',
+    title: '연결 리스트로 해시 테이블 만들기',
+    traceLabel: '버킷을 고르고 키 연결하기',
+    Trace: HashTableTrace,
+    Exercise: HashTableExercise,
+    practice: 'contains, add, remove 구현하러 가기',
+    next: { href: '#attendance', label: '출석부 중복 찾기 문제로 가기' },
+    previous: { href: implementationHref('linked-list'), label: '연결 리스트에서 노드 연결 복습하기' },
+    related: { href: labHref('hash'), label: '3D 실험실에서 해시 조작하기' },
+    reference: '해시 테이블의 분리 연결법과 연결 리스트를 이용한 집합 연산을 참고했습니다.',
   },
 ];
 
@@ -235,6 +250,7 @@ export default function ImplementationCourse({ pageId, view }) {
         <a className="pn-link" href={lesson.next.href}>{lesson.next.label}</a>
         {lesson.previous && <a className="pn-link" href={lesson.previous.href}>{lesson.previous.label}</a>}
         {lesson.problem && <a className="pn-link" href={lesson.problem.href}>{lesson.problem.label}</a>}
+        {lesson.lab && <a className="pn-link" href={lesson.lab.href}>{lesson.lab.label}</a>}
         {lesson.related && <a className="pn-link" href={lesson.related.href}>{lesson.related.label}</a>}
         {!id || id === 'circular-queue' ? (
           <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
