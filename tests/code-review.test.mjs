@@ -15,13 +15,13 @@ import { javaSupported } from '../src/learning/review/prompt.js';
 
 const byId = id => problems.find(p => p.id === id);
 
-test('개선 방향 보기 문제 5개는 모두 실제 문제이고 링크가 있다', () => {
+test('개선 방향 보기 문제는 모두 실제 문제이고 링크가 있다', () => {
   const ids = Object.keys(REVIEW_PROBLEMS);
-  assert.equal(ids.length, 5);
+  assert.equal(ids.length, 10);
   for (const id of ids) {
     assert.ok(byId(id), id);
     const c = REVIEW_PROBLEMS[id];
-    assert.ok(c.good && c.retest && c.retestInput && c.focus && c.link.href.startsWith('#/learn/'), id);
+    assert.ok(c.good && c.retest && c.retestInput && c.focus && c.focusJava && c.challenge && c.link.href.startsWith('#/learn/'), id);
   }
 });
 
