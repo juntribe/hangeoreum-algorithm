@@ -1,12 +1,12 @@
 # 내 코드 개선 방향 보기 (AI)
 
-채점을 모두 통과한 Python 코드에 **잘한 점 1개, 가장 효과가 큰 개선 1개(줄 번호), 다시 확인할 테스트 1개**를 보여 줍니다.
+채점을 모두 통과한 Python·Java 코드에 **잘한 점 1개, 가장 효과가 큰 개선 1개(줄 번호), 다시 확인할 테스트 1개**를 보여 줍니다.
 지금은 문제 5개에서만 보입니다: 놀이기구 대기줄, 미로 최단 거리, 출석부 중복 찾기, 괄호 짝 맞추기, 마트료시카 열기.
 
 ## 동작 순서
 
-1. **규칙 검사** (`src/learning/review/rules.js`): `pop(0)`, `insert(0, x)`, 반복 안의 `x in 리스트`를 브라우저 안에서 찾습니다. 걸리면 AI를 부르지 않고, 코드도 밖으로 나가지 않습니다.
-2. **AI** (`src/learning/review/aiClient.js`): 규칙에 안 걸리고 Firebase 설정이 있으면, 문제 조건·내 코드·채점 결과를 Gemini로 보냅니다. 답은 JSON 형식으로 고정하고(`prompt.js`의 `REVIEW_SCHEMA`), 형식이 틀리면 기본 안내로 바꿉니다.
+1. **규칙 검사** (`src/learning/review/rules.js`): Python은 `pop(0)`, `insert(0, x)`, 반복 안의 `x in 리스트`, Java는 `ArrayList.remove(0)`, `ArrayList.add(0, x)`, 반복 안의 `list.contains`·`indexOf`를 브라우저 안에서 찾습니다. 걸리면 AI를 부르지 않고, 코드도 밖으로 나가지 않습니다.
+2. **AI** (`src/learning/review/aiClient.js`): 규칙에 안 걸리고 Firebase 설정이 있으면, 문제 조건·내 코드·채점 결과를 Gemini로 보냅니다. 답은 JSON 형식으로 고정하고(`prompt.js`의 `REVIEW_SCHEMA`), 형식이 틀리면 기본 안내로 바꿉니다. Java는 사이트의 작은 해석기(`src/runtimes/java.js`)로 채점하므로 프롬프트에 쓸 수 있는 문법·클래스와 쓰면 안 되는 문법(람다, 스트림, switch, try 등)을 적어 두고, 그래도 지원하지 않는 문법이 든 코드 조각이 오면 조각은 숨깁니다(`javaSupported`).
 3. **기본 안내**: 설정이 없거나, 오늘 횟수를 다 썼거나, AI 호출이 실패하면 문제별 기본 문장을 보여 줍니다.
 
 피드백 아래에는 3D 실험 링크(큐·덱, 해시, 스택, 호출 스택)가 붙습니다. 학습자는 직접 고친 뒤 기존 채점기로 다시 확인합니다.
