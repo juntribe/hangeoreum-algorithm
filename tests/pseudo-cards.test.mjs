@@ -30,10 +30,17 @@ test('The model answer and every alternative order pass', () => {
     const puzzle = cardPuzzle(problem);
     assert.equal(gradeCards(puzzle, solvedAnswer(puzzle)).ok, true, problem.id);
     for (const order of puzzle.orders) {
-      const answer = { used: order.map(line => ({ id: line.id, depth: line.depth })), unused: [{ id: 'decoy', depth: 0 }] };
+      const answer = { used: order.map(line => ({ id: line.id })), unused: [{ id: 'decoy' }] };
       assert.equal(gradeCards(puzzle, answer).ok, true, problem.id + ' alt order');
     }
     assert.equal(cardsToText(puzzle, solvedAnswer(puzzle).used), puzzle.model.map(line => '    '.repeat(line.depth) + line.text).join('\n'));
+  }
+});
+
+test('Cards carry no indentation and are never graded on it', () => {
+  for (const problem of PROBLEMS) {
+    const puzzle = cardPuzzle(problem);
+    assert.ok(initialCards(puzzle, problem.id).used.every(card => !('depth' in card)), problem.id);
   }
 });
 
@@ -50,20 +57,18 @@ test('Feedback names the kind of mistake', () => {
   const puzzle = cardPuzzle(PROBLEMS.find(problem => problem.id === 'bubble-sort'));
   const solved = solvedAnswer(puzzle);
   // 가짜 카드를 남겨 두면
-  const withDecoy = { used: [...solved.used.slice(0, 2), { id: 'decoy', depth: 0 }, ...solved.used.slice(2)], unused: [] };
+  const withDecoy = { used: [...solved.used.slice(0, 2), { id: 'decoy' }, ...solved.used.slice(2)], unused: [] };
   assert.equal(gradeCards(puzzle, withDecoy).kind, 'decoy');
   assert.equal(gradeCards(puzzle, withDecoy).at, 2);
-  // 들여쓰기를 빼먹으면
-  const flat = { ...solved, used: solved.used.map(card => ({ ...card, depth: 0 })) };
-  const indent = gradeCards(puzzle, flat);
-  assert.equal(indent.kind, 'indent');
-  assert.equal(indent.wrong[0], 'l2');
+  // 들여쓰기는 채점하지 않는다(예전 저장값의 depth가 틀려도 통과)
+  const oldSave = { ...solved, used: solved.used.map(card => ({ ...card, depth: 3 })) };
+  assert.equal(gradeCards(puzzle, oldSave).ok, true);
   // 순서를 바꾸면
   const swapped = { ...solved, used: [solved.used[1], solved.used[0], ...solved.used.slice(2)] };
   assert.equal(gradeCards(puzzle, swapped).kind, 'order');
   assert.equal(gradeCards(puzzle, swapped).at, 0);
   // 필요한 줄을 빼면
-  const dropped = { used: solved.used.slice(1), unused: [solved.used[0], { id: 'decoy', depth: 0 }] };
+  const dropped = { used: solved.used.slice(1), unused: [solved.used[0], { id: 'decoy' }] };
   assert.equal(gradeCards(puzzle, dropped).kind, 'missing');
 });
 
@@ -73,7 +78,7 @@ test('Swappable lines and block alternatives are accepted', () => {
   assert.equal(gradeCards(apple, { ...s, used: [s.used[0], s.used[2], s.used[1], s.used[3]] }).ok, true);
   const bracket = cardPuzzle(PROBLEMS.find(problem => problem.id === 'bracket'));
   const b = solvedAnswer(bracket).used;
-  assert.equal(gradeCards(bracket, { used: [b[0], b[1], b[3], b[4], b[5], b[2], b[6]], unused: [{ id: 'decoy', depth: 0 }] }).ok, true);
+  assert.equal(gradeCards(bracket, { used: [b[0], b[1], b[3], b[4], b[5], b[2], b[6]], unused: [{ id: 'decoy' }] }).ok, true);
 });
 
 test('Locked prefix keeps only correctly placed leading cards', () => {

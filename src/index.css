@@ -291,7 +291,6 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .pc-list li.fixed{cursor:default;border-style:dashed;opacity:.9}
 .pc-list li.wrong,.pc-out li.wrong{border-color:var(--bad);background:var(--badbg)}
 .pc-text{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:.92em;white-space:pre-wrap}
-.pc-bar{color:#5b7a96}
 .pc-out{margin:0 0 10px}.pc-out h4{margin:0 0 6px;font-size:.9em;opacity:.8}
 .pc-out ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .pc-out li{opacity:.7}

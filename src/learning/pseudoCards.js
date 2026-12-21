@@ -1,5 +1,6 @@
 // 수도코드 카드 정리: 모범 수도코드 줄을 섞어 카드로 주고,
-// 순서와 들여쓰기(반복·조건 안팎)를 맞추게 한다.
+// 순서만 맞추고 필요 없는 카드를 빼게 한다. 수도코드라 들여쓰기는 채점하지 않는다.
+// (모범 줄의 깊이는 직접 쓰기 칸으로 가져갈 때 읽기 좋게 붙이는 데만 쓴다.)
 import { PSEUDO_EXTRA } from './pseudoExtra.js';
 
 export const PSEUDO_CARD_MIN = 4; // 이보다 줄이 적으면 카드 정리를 내지 않는다.
@@ -32,7 +33,7 @@ export function cardPuzzle(problem) {
   const swaps = (extra.swaps || []).map(group => group.map(index => 'l' + index));
   // 모범 순서 말고도 맞는 순서들(덩어리째 자리를 바꿔도 되는 경우).
   const orders = [model, ...(extra.alts || []).map(order => order.map(index => model[index]))];
-  return { model, orders, decoy, swaps, indented: model.some(line => line.depth > 0) };
+  return { model, orders, decoy, swaps };
 }
 
 // 같은 문제는 늘 같은 섞음이 나오게 하는 작은 난수.
@@ -42,7 +43,7 @@ function seeded(text) {
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
 }
 
-// 처음 배치: 모든 카드(가짜 포함)를 섞고 들여쓰기는 0으로.
+// 처음 배치: 모든 카드(가짜 포함)를 섞는다.
 export function initialCards(puzzle, seed = 'cards') {
   const all = [...puzzle.model, ...(puzzle.decoy ? [puzzle.decoy] : [])].map(card => card.id);
   const rand = seeded(seed);
@@ -51,7 +52,7 @@ export function initialCards(puzzle, seed = 'cards') {
     // 섞었는데 첫 두 줄이 이미 제자리면 다시 섞는다.
     if (all[0] !== 'l0' || all[1] !== 'l1') break;
   }
-  return { used: all.map(id => ({ id, depth: 0 })), unused: [] };
+  return { used: all.map(id => ({ id })), unused: [] };
 }
 
 function lineText(model, id) {
@@ -63,7 +64,7 @@ function groupOf(puzzle, id) {
   return puzzle.swaps.find(group => group.includes(id)) || null;
 }
 
-// 채점. answer = { used:[{id, depth}], unused:[{id}] }.
+// 채점. answer = { used:[{id}], unused:[{id}] }. 예전 저장값의 depth는 무시한다.
 // 결과 { ok, at, kind, wrong:[id], why }. at은 used에서 처음 틀린 위치.
 export function gradeCards(puzzle, answer) {
   let best = null;
@@ -97,17 +98,6 @@ function gradeAgainst(puzzle, model, answer) {
   }
   if (decoyAt >= 0) return decoyResult(decoyAt);
   if (missing.length) return { ok: false, at: real.length, kind: 'missing', wrong: [missing[0].id], why: '빼 둔 카드 중에 꼭 필요한 줄이 있어요. 다시 넣어 주세요.' };
-  // 들여쓰기 확인.
-  for (let i = 0; i < real.length; i++) {
-    const card = real[i];
-    const want = model[i];
-    if (card.depth === want.depth) continue;
-    const at = used.indexOf(card);
-    const why = card.depth < want.depth
-      ? '이 줄은 바로 위 반복이나 조건 안에서 해야 하는 일이에요. ▶로 한 칸 더 들여 넣어 보세요.'
-      : '이 줄은 그 반복이나 조건이 끝난 뒤에 하는 일이에요. ◀로 바깥으로 빼 보세요.';
-    return { ok: false, at, kind: 'indent', wrong: [card.id], why };
-  }
   return { ok: true, at: -1, kind: null, wrong: [], why: '' };
 
   function decoyResult(at) {
@@ -129,21 +119,19 @@ export function lockedPrefix(puzzle, answer) {
   if (result.ok) return answer.used.length;
   let n = 0;
   for (let i = 0; i < result.at; i++) {
-    const card = answer.used[i];
-    const want = puzzle.model.find(line => line.id === card.id);
-    if (!want || want.depth !== card.depth) break;
+    if (!puzzle.model.some(line => line.id === answer.used[i].id)) break;
     n = i + 1;
   }
   return n;
 }
 
-// 정리된 카드를 글로. 가짜 카드는 빼고 들여쓰기를 살린다.
+// 정리된 카드를 글로. 가짜 카드는 빼고, 읽기 좋게 모범 줄의 들여쓰기를 붙여 준다.
 export function cardsToText(puzzle, used) {
-  const text = id => puzzle.model.find(line => line.id === id)?.text;
-  return used.filter(card => text(card.id)).map(card => ' '.repeat(INDENT * card.depth) + text(card.id)).join('\n');
+  const line = id => puzzle.model.find(item => item.id === id);
+  return used.filter(card => line(card.id)).map(card => ' '.repeat(INDENT * line(card.id).depth) + line(card.id).text).join('\n');
 }
 
 // 모범 답(테스트용).
 export function solvedAnswer(puzzle) {
-  return { used: puzzle.model.map(line => ({ id: line.id, depth: line.depth })), unused: puzzle.decoy ? [{ id: puzzle.decoy.id, depth: 0 }] : [] };
+  return { used: puzzle.model.map(line => ({ id: line.id })), unused: puzzle.decoy ? [{ id: puzzle.decoy.id }] : [] };
 }
