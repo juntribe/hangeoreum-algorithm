@@ -12,5 +12,6 @@ import inflearnPaths from './inflearn-paths.js';
 import inflearnSimulation from './inflearn-simulation.js';
 import inflearnGames from './inflearn-games.js';
 import inflearnMoves from './inflearn-moves.js';
+import greedy from './greedy.js';
 
-export const remainingLessons = [...searchAndDp, ...traversal, ...weighted, ...groups, ...ordering, ...practice, ...inflearnBasics, ...inflearnDp, ...inflearnSearch, ...inflearnBoards, ...inflearnPaths, ...inflearnSimulation, ...inflearnGames, ...inflearnMoves];
+export const remainingLessons = [...searchAndDp, ...traversal, ...weighted, ...groups, ...ordering, ...practice, ...inflearnBasics, ...inflearnDp, ...inflearnSearch, ...inflearnBoards, ...inflearnPaths, ...inflearnSimulation, ...inflearnGames, ...inflearnMoves, ...greedy];

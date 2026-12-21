@@ -480,3 +480,20 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .tool-summary .tool-card-head b{color:var(--acc2)}
 .directory-results{display:flex;align-items:center;gap:12px;margin:12px 0}
 .directory-results .directory-count{margin:0}
+/* 내 코드 개선 방향 보기 */
+.code-review{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--box)}
+.code-review h3{margin:0 0 6px;font-size:17px}
+.code-review p{margin:6px 0}
+.cr-notice{font-size:13px;color:var(--mute)}
+.cr-notice b{color:var(--ink);font-weight:600}
+.cr-result{margin-top:10px}
+.cr-badge{display:inline-block;font-size:12px;font-weight:600;color:#cfe5ff;background:var(--mist);padding:2px 10px;border-radius:99px}
+.cr-reason{font-size:14px;color:#ffe8a3}
+.cr-result dl{margin:8px 0}
+.cr-result dt{font-weight:700;color:var(--acc2);margin-top:10px}
+.cr-result dd{margin:4px 0 0}
+.cr-line{margin:4px 0 6px;padding:6px 10px;border-radius:6px;background:var(--hl);font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.cr-line span{display:inline-block;min-width:2.5em;color:var(--mute)}
+.cr-next{font-size:14px;color:var(--mute)}
+.cr-retest{margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.cr-retest pre{margin:0;padding:6px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:9em;overflow:auto}

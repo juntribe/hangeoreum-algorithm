@@ -1,0 +1,308 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { problems } from '../src/problems.js';
+import { checkRules } from '../src/learning/review/rules.js';
+import { buildReviewPrompt, mentionsAbsent, parseReview } from '../src/learning/review/prompt.js';
+import { DAILY_LIMIT, remainingToday, spendOne } from '../src/learning/review/quota.js';
+import { REVIEW_PROBLEMS } from '../src/learning/review/reviewProblems.js';
+import { aiReview, basicReview, canReview, ruleReview } from '../src/learning/review/review.js';
+import { aiConfigured } from '../src/learning/review/aiClient.js';
+import { problemCases } from '../src/learning/cases.js';
+import { javaSolutions } from '../src/problems.js';
+import { runJava } from '../src/runtimes/java.js';
+import { gradeSubmission } from '../src/runtimes/judge.js';
+import { javaSupported } from '../src/learning/review/prompt.js';
+
+const byId = id => problems.find(p => p.id === id);
+
+test('개선 방향 보기 문제는 모두 실제 문제이고 링크가 있다', () => {
+  const ids = Object.keys(REVIEW_PROBLEMS);
+  assert.equal(ids.length, 10);
+  for (const id of ids) {
+    assert.ok(byId(id), id);
+    const c = REVIEW_PROBLEMS[id];
+    assert.ok(c.good && c.retest && c.retestInput && c.focus && c.focusJava && c.challenge && c.link.href.startsWith('#/learn/'), id);
+  }
+});
+
+test('기본 안내의 다시 확인할 테스트는 채점에 없는 새 입력이고 입력 형식을 지킨다', () => {
+  for (const [id, c] of Object.entries(REVIEW_PROBLEMS)) {
+    const problem = byId(id);
+    assert.ok(!problemCases(problem).some(t => t.input.trim() === c.retestInput.trim()), id);
+    if (problem.parse) assert.equal(typeof problem.parse(c.retestInput), 'object', id);
+  }
+});
+
+test('Python·Java이고 대상 문제일 때만 버튼을 보인다', () => {
+  assert.equal(canReview('ride-queue', 'py'), true);
+  assert.equal(canReview('ride-queue', 'java'), true);
+  assert.equal(canReview('ride-queue', 'c'), false);
+  assert.equal(canReview('add-two', 'py'), false);
+  assert.equal(canReview('add-two', 'java'), false);
+});
+
+test('pop(0)을 찾아 줄 번호와 deque 안내, 큐 실험 링크를 준다', () => {
+  const src = 'n, k = map(int, input().split())\nq = list(range(1, n + 1))\nwhile q:\n    x = q.pop(0)\n    print(x)';
+  const hit = checkRules(src);
+  assert.equal(hit.rule, 'pop-front');
+  assert.equal(hit.fix.line, 4);
+  assert.match(hit.fix.text, /q\.popleft\(\)/);
+  assert.equal(hit.link.href, '#/learn/lab/queue');
+});
+
+test('주석이나 문자열 안의 pop(0)은 무시한다', () => {
+  assert.equal(checkRules('# q.pop(0)은 느려요\nprint("q.pop(0)")'), null);
+});
+
+test('insert(0, x)를 appendleft로 안내한다', () => {
+  assert.equal(checkRules('a = []\na.insert(0, 3)').rule, 'insert-front');
+});
+
+test('반복 안의 list in 검사를 set으로 안내한다', () => {
+  const src = 'n = int(input())\nseen = []\nfor _ in range(n):\n    name = input()\n    if name in seen:\n        print(name)\n    seen.append(name)';
+  const hit = checkRules(src);
+  assert.equal(hit.rule, 'list-membership');
+  assert.equal(hit.fix.line, 5);
+  assert.equal(hit.link.href, '#/learn/lab/hash');
+});
+
+test('for 문의 in과 set 검사는 걸리지 않는다', () => {
+  assert.equal(checkRules('seen = []\nfor x in seen:\n    print(x)'), null);
+  assert.equal(checkRules('seen = set()\nfor _ in range(3):\n    if 1 in seen:\n        pass'), null);
+  assert.equal(checkRules('names = []\nfor _ in range(3):\n    t = [x for x in names]'), null);
+});
+
+test('모범 풀이(deque 사용)에는 규칙이 걸리지 않는다', () => {
+  for (const id of ['ride-queue', 'maze-bfs']) {
+    const code = byId(id).code.join('\n');
+    assert.equal(checkRules(code), null, id);
+  }
+});
+
+test('규칙에 걸리면 문제별 잘한 점·다시 확인할 테스트와 함께 돌려준다', () => {
+  const review = ruleReview(byId('ride-queue'), 'q = [1]\nwhile q:\n    q.pop(0)');
+  assert.equal(review.from, 'rule');
+  assert.equal(review.good, REVIEW_PROBLEMS['ride-queue'].good);
+  assert.equal(review.retest, REVIEW_PROBLEMS['ride-queue'].retest);
+  assert.equal(ruleReview(byId('ride-queue'), 'print(1)'), null);
+});
+
+test('AI 질문에는 문제, 줄 번호 붙은 코드, 채점 결과가 들어간다', () => {
+  const prompt = buildReviewPrompt({
+    problem: byId('bracket'), config: REVIEW_PROBLEMS.bracket, source: 's = input()\nprint("YES")',
+    results: [{ label: '예제 1', ok: true, input: '([]())' }],
+  });
+  assert.match(prompt, /괄호 짝 맞추기/);
+  assert.match(prompt, / {2}2\| print\("YES"\)/);
+  assert.match(prompt, /예제 1: 통과\n {2}입력: "\(\[\]\(\)\)"/);
+  assert.match(prompt, /deque는 슬라이싱/);
+  assert.match(prompt, /\+= 같은 복합 대입/);
+});
+
+test('AI 답을 고정 형식으로 검사한다', () => {
+  const src = 'a\nb\nc';
+  const ok = parseReview(JSON.stringify({ good: '좋아요', kind: 'efficiency', fixLine: 2, fixText: '바꿔요', retest: '확인해요', retestInput: '3 1', code: '' }), src);
+  assert.deepEqual(ok, { good: '좋아요', kind: 'efficiency', fix: { line: 2, text: '바꿔요' }, retest: '확인해요', retestInput: '3 1', code: '' });
+  const passed = [{ input: '2 2\n', ok: true }];
+  assert.equal(parseReview('{"good":"g","kind":"x","fixLine":1,"fixText":"f","retest":"r","retestInput":"2  2","code":""}', src, passed).retestInput, '');
+  assert.equal(parseReview('{"good":"g","kind":"x","fixLine":1,"fixText":"f","retest":"r","retestInput":"2  2","code":""}', src, passed).kind, null);
+  assert.equal(parseReview('```json\n{"good":"g","fixLine":9,"fixText":"f","retest":"r","code":""}\n```', src).fix.line, null);
+  assert.equal(parseReview('{"good":"g"}', src), null);
+  assert.equal(parseReview('not json', src), null);
+});
+
+test('aiReview는 주입한 호출로 답을 받고, 형식이 틀리면 실패한다', async () => {
+  const problem = byId('matryoshka');
+  const good = await aiReview({ problem, source: 'x\ny', results: [] },
+    async () => '{"good":"g","fixLine":1,"fixText":"f","retest":"r","code":"c"}');
+  assert.equal(good.from, 'ai');
+  assert.equal(good.link.href, REVIEW_PROBLEMS.matryoshka.link.href);
+  await assert.rejects(aiReview({ problem, source: 'x', results: [] }, async () => '{}'), /AI_BAD_FORMAT/);
+});
+
+test('기본 안내는 이유를 담는다', () => {
+  assert.equal(basicReview(byId('attendance'), 'quota').reason, 'quota');
+});
+
+test('Firebase 설정이 없으면 AI를 쓰지 않는다', () => {
+  assert.equal(aiConfigured(), false);
+});
+
+test('하루 횟수 제한은 날짜가 바뀌면 다시 찬다', () => {
+  const box = new Map();
+  const storage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  const day1 = new Date(2026, 11, 18, 9), day2 = new Date(2026, 11, 19, 9);
+  assert.equal(remainingToday(storage, day1), DAILY_LIMIT);
+  for (let i = 0; i < DAILY_LIMIT; i++) spendOne(storage, day1);
+  assert.equal(remainingToday(storage, day1), 0);
+  assert.equal(remainingToday(storage, day2), DAILY_LIMIT);
+});
+
+/* ---- Java ---- */
+
+const javaMain = body => `import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n${body}\n    }\n}`;
+const passes = (id, source) => gradeSubmission(runJava, source, '', problemCases(byId(id))).results.every(r => r.ok);
+
+const RIDE_LIST = javaMain(`        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt(), k = sc.nextInt();
+        int[] want = new int[n + 1];
+        for (int i = 1; i <= n; i++) want[i] = sc.nextInt();
+        ArrayList<Integer> q = new ArrayList<>();
+        for (int i = 1; i <= n; i++) q.add(i);
+        while (!q.isEmpty()) {
+            int m = Math.min(k, q.size());
+            ArrayList<Integer> ride = new ArrayList<>();
+            for (int t = 0; t < m; t++) ride.add(q.remove(0));
+            StringBuilder sb = new StringBuilder();
+            for (int p : ride) sb.append(p).append(' ');
+            System.out.println(sb.toString().trim());
+            for (int p : ride) {
+                want[p]--;
+                if (want[p] > 0) q.add(p);
+            }
+        }`);
+
+const ATTEND_LIST = javaMain(`        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
+        List<String> seen = new ArrayList<>();
+        ArrayList<String> dup = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            String name = sc.next();
+            if (seen.contains(name)) {
+                if (dup.indexOf(name) < 0) dup.add(name);
+            } else seen.add(name);
+        }
+        if (dup.isEmpty()) System.out.println("NONE");
+        for (String name : dup) System.out.println(name);`);
+
+test('규칙 시험용 Java 풀이도 채점을 통과한다', () => {
+  assert.ok(passes('ride-queue', RIDE_LIST));
+  assert.ok(passes('attendance', ATTEND_LIST));
+});
+
+test('Java: ArrayList.remove(0)을 찾아 ArrayDeque.poll() 안내와 큐 실험 링크를 준다', () => {
+  const hit = checkRules(RIDE_LIST, 'java');
+  assert.equal(hit.rule, 'java-remove-front');
+  assert.equal(hit.fix.line, RIDE_LIST.split('\n').findIndex(l => l.includes('q.remove(0)')) + 1);
+  assert.match(hit.fix.text, /q\.poll\(\)/);
+  assert.match(hit.code, /ArrayDeque<Integer> q = new ArrayDeque<>\(\)/);
+  assert.match(hit.code, /int front = q\.poll\(\)/);
+  assert.equal(hit.link.href, '#/learn/lab/queue');
+  assert.equal(checkRules(RIDE_LIST, 'py'), null, 'Python 규칙은 Java 코드에 쓰지 않는다');
+});
+
+test('Java: get(i)을 같이 쓰면 ArrayDeque에 get이 없다고 알려 준다', () => {
+  const src = javaMain('        ArrayList<Integer> q = new ArrayList<>();\n        q.add(1);\n        System.out.println(q.get(0));\n        q.remove(0);');
+  assert.match(checkRules(src, 'java').fix.text, /get\(i\)이 없어서/);
+});
+
+test('Java: LinkedList.remove(0)과 주석·문자열 안의 remove(0)은 걸리지 않는다', () => {
+  assert.equal(checkRules(javaMain('        LinkedList<Integer> q = new LinkedList<>();\n        q.add(1);\n        q.remove(0);'), 'java'), null);
+  assert.equal(checkRules(javaMain('        List<Integer> q = new LinkedList<>();\n        q.remove(0);'), 'java'), null);
+  assert.equal(checkRules(javaMain('        ArrayList<Integer> q = new ArrayList<>();\n        // q.remove(0)은 느려요\n        /* q.remove(0) */\n        System.out.println("q.remove(0)");'), 'java'), null);
+});
+
+test('Java: ArrayList.add(0, x)를 addFirst로 안내한다', () => {
+  const hit = checkRules(javaMain('        ArrayList<String> a = new ArrayList<>();\n        a.add(0, "x");'), 'java');
+  assert.equal(hit.rule, 'java-add-front');
+  assert.match(hit.code, /ArrayDeque<String> a/);
+});
+
+test('Java: 반복 안의 list.contains·indexOf를 HashSet·HashMap으로 안내한다', () => {
+  const hit = checkRules(ATTEND_LIST, 'java');
+  assert.equal(hit.rule, 'java-list-contains');
+  assert.equal(hit.fix.line, ATTEND_LIST.split('\n').findIndex(l => l.includes('seen.contains')) + 1);
+  assert.match(hit.fix.text, /HashSet<String>/);
+  assert.match(hit.fix.text, /LinkedHashSet/);
+  assert.equal(hit.link.href, '#/learn/lab/hash');
+  const byIndex = checkRules(ATTEND_LIST.replace('seen.contains(name)', 'seen.size() < 0'), 'java');
+  assert.equal(byIndex.rule, 'java-list-contains');
+  assert.match(byIndex.fix.text, /HashMap<String, Integer>/);
+});
+
+test('Java: 중괄호 없는 반복과 while 조건 안의 contains도 반복 안으로 본다', () => {
+  const oneLine = javaMain('        ArrayList<Integer> a = new ArrayList<>();\n        for (int i = 0; i < 3; i++)\n            if (!a.contains(i)) a.add(i);');
+  assert.equal(checkRules(oneLine, 'java').fix.line, 7);
+  const cond = javaMain('        ArrayList<Integer> a = new ArrayList<>();\n        int x = 0;\n        while (a.contains(x)) x++;');
+  assert.equal(checkRules(cond, 'java').fix.line, 7);
+});
+
+test('Java: 반복 밖의 contains, HashSet.contains, 문자열 contains는 걸리지 않는다', () => {
+  assert.equal(checkRules(javaMain('        ArrayList<Integer> a = new ArrayList<>();\n        for (int i = 0; i < 3; i++) {\n            a.add(i);\n        }\n        System.out.println(a.contains(1));'), 'java'), null);
+  assert.equal(checkRules(javaMain('        HashSet<Integer> a = new HashSet<>();\n        for (int i = 0; i < 3; i++) if (a.contains(i)) a.add(i);'), 'java'), null);
+  assert.equal(checkRules(javaMain('        ArrayList<String> a = new ArrayList<>();\n        String s = "ab";\n        for (int i = 0; i < 3; i++) if (s.contains("a")) a.add(s);'), 'java'), null);
+});
+
+test('Java 모범 풀이에는 규칙이 걸리지 않는다(출석부의 순서 리스트만 예외)', () => {
+  for (const id of ['ride-queue', 'maze-bfs', 'bracket', 'matryoshka']) assert.equal(checkRules(javaSolutions[id], 'java'), null, id);
+  // 출석부 모범 풀이는 Python과 같이 순서를 지키는 dup 리스트를 반복 안에서 확인한다.
+  assert.equal(checkRules(javaSolutions.attendance, 'java').rule, 'java-list-contains');
+});
+
+test('규칙이 권하는 Java 자료구조로 바꾼 풀이가 사이트 해석기에서 그대로 통과한다', () => {
+  const ride = RIDE_LIST.replace('ArrayList<Integer> q = new ArrayList<>();', 'ArrayDeque<Integer> q = new ArrayDeque<>();').replace('q.remove(0)', 'q.poll()');
+  assert.ok(passes('ride-queue', ride));
+  const attend = ATTEND_LIST.replace('List<String> seen = new ArrayList<>();', 'HashSet<String> seen = new HashSet<>();')
+    .replace('ArrayList<String> dup = new ArrayList<>();', 'LinkedHashSet<String> dup = new LinkedHashSet<>();').replace('dup.indexOf(name) < 0', '!dup.contains(name)');
+  assert.ok(passes('attendance', attend));
+  assert.equal(checkRules(ride, 'java'), null);
+  assert.equal(checkRules(attend, 'java'), null);
+});
+
+test('Java 질문에는 해석기가 지원하는 문법 조건과 Java 관찰 포인트가 들어간다', () => {
+  const prompt = buildReviewPrompt({ problem: byId('attendance'), config: REVIEW_PROBLEMS.attendance, source: ATTEND_LIST, results: [], lang: 'java' });
+  assert.match(prompt, /학습자의 Java 코드/);
+  assert.match(prompt, /해석기가 지원하는 문법 안에서만/);
+  assert.match(prompt, /람다\(->\)와 메서드 참조\(::\)/);
+  assert.match(prompt, /ArrayDeque에는 get\(i\)이 없다/);
+  assert.match(prompt, /살펴볼 점: .*equals/);
+  assert.doesNotMatch(prompt, /deque는 슬라이싱|f-string/);
+  const py = buildReviewPrompt({ problem: byId('attendance'), config: REVIEW_PROBLEMS.attendance, source: 'x', results: [] });
+  assert.doesNotMatch(py, /해석기|ArrayDeque/);
+});
+
+test('해석기가 지원하지 않는 Java 조각은 보여 주지 않는다', () => {
+  assert.equal(javaSupported('HashSet<String> seen = new HashSet<>();\nseen.add(x);'), true);
+  assert.equal(javaSupported('list.forEach(x -> System.out.println(x));'), false);
+  assert.equal(javaSupported('Map<String, Integer> m = Map.of();'), false);
+  assert.equal(javaSupported('switch (c) { case 1: break; }'), false);
+  assert.equal(javaSupported('System.out.println("a -> b"); // x -> y'), true);
+  const answer = code => JSON.stringify({ good: 'g', kind: 'efficiency', fixLine: 1, fixText: 'f', retest: 'r', retestInput: '', code });
+  assert.equal(parseReview(answer('names.stream().distinct()'), 'a', [], 'java').code, '');
+  assert.equal(parseReview(answer('names.stream().distinct()'), 'a', [], 'py').code, 'names.stream().distinct()');
+  assert.equal(parseReview(answer('seen.add(name);'), 'a', [], 'java').code, 'seen.add(name);');
+});
+
+test('Java ruleReview·aiReview는 언어를 넘겨 받는다', async () => {
+  assert.equal(ruleReview(byId('ride-queue'), RIDE_LIST, 'java').fix.text.includes('poll'), true);
+  let asked = '';
+  const review = await aiReview({ problem: byId('bracket'), source: javaSolutions.bracket, results: [], lang: 'java' },
+    async prompt => { asked = prompt; return '{"good":"g","kind":"none","fixLine":0,"fixText":"f","retest":"r","retestInput":"","code":"s.chars().forEach(c -> {});"}'; });
+  assert.match(asked, /학습자의 Java 코드/);
+  assert.equal(review.code, '');
+});
+
+test('코드에 없는 클래스·이름을 말한 AI 문장은 문제의 도전 문장으로 바꾼다', async () => {
+  const src = javaSolutions['ride-queue'];
+  assert.equal(mentionsAbsent('클래스 대신 배열 두 개로 손님을 관리해 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('직접 만든 Rider 클래스를 없애 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('LinkedList 대신 배열로 원형 큐를 만들어 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('ArrayDeque 대신 배열 두 개와 앞 번호로 큐를 흉내 내 보세요.', src, 'java'), false);
+  assert.equal(mentionsAbsent('ArrayDeque 클래스는 앞에서 꺼내기가 빨라요.', src, 'java'), false);
+  assert.equal(mentionsAbsent('손님 번호와 남은 횟수를 함께 담는 객체나 클래스를 사용하는 방법으로 도전해 보세요.', src, 'java'), true);
+  assert.equal(mentionsAbsent('번호와 횟수를 int[] 배열로 묶어 큐에 넣어 보세요.', src, 'java'), false);
+  assert.equal(mentionsAbsent('번호와 횟수를 튜플로 묶어 deque에 넣어 보세요.', 'from collections import deque', 'py'), false);
+  assert.equal(mentionsAbsent('list 대신 deque를 쓰면 빨라요.', 'q = []\nq.pop(0)', 'py'), false);
+  for (const config of Object.values(REVIEW_PROBLEMS)) assert.ok(config.challenge, '문제마다 도전 문장이 있어야 한다');
+  const review = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"none","fixLine":0,"fixText":"이미 효율적이에요. 클래스 대신 배열 두 개로 풀어 보세요.","retest":"r","retestInput":"","code":""}');
+  assert.equal(review.fix.text, REVIEW_PROBLEMS['ride-queue'].challenge);
+  assert.equal(review.kind, 'none');
+  const kept = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"none","fixLine":0,"fixText":"ArrayDeque 대신 배열과 앞 번호로 풀어 보세요.","retest":"r","retestInput":"","code":""}');
+  assert.match(kept.fix.text, /배열과 앞 번호/);
+  const output = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"readability","fixLine":20,"fixText":"StringBuilder를 회차마다 새로 만들지 않고 하나만 쓰면 깔끔해요.","retest":"r","retestInput":"","code":"sb.setLength(0);"}');
+  assert.equal(output.fix.text, REVIEW_PROBLEMS['ride-queue'].challenge);
+  assert.equal(output.code, '');
+});

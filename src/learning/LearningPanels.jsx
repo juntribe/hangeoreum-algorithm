@@ -7,6 +7,7 @@ import { csHref, implementationHref } from '../routes.js';
 import { schedulingProblemId } from './cs/cpuScheduling.js';
 import { callStackExampleFor } from './cs/callStack.js';
 import ThinkStep from './ThinkStep.jsx';
+import CodeReview from './review/CodeReview.jsx';
 
 // 문제 화면 3단계: ① 생각하기 → ② 코드 쓰기 → ③ 풀이 보기. 순서를 보여 주지만 잠그지는 않는다.
 const tabs = [
@@ -15,7 +16,7 @@ const tabs = [
   {mode: "guide", id: "tabGuide", label: "③ 풀이 보기"},
 ];
 
-export default function LearningPanels({mode, onMode, problem, approach, solved = false, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath}) {
+export default function LearningPanels({mode, onMode, problem, approach, solved = false, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath, graded = null}) {
   const problemId = problem.id;
   const csExample = callStackExampleFor(problemId);
   const starter = level === 'beginner' ? starterFor(problemId) : null;
@@ -88,6 +89,7 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
           <div id="impNote"></div>
           <div id="banner"></div>
         </section>
+        {graded && <CodeReview key={graded.source} problem={problem} graded={graded} />}
       </div>
       <div id="guidePane" role="tabpanel" aria-labelledby="tabGuide" hidden={mode !== "guide"}>
         {csExample && <a className="pn-link" href={csHref(csExample.id)}>CS 실험실에서 호출 스택 살펴보기</a>}
