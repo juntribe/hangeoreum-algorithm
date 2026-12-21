@@ -301,4 +301,8 @@ test('코드에 없는 클래스·이름을 말한 AI 문장은 문제의 도전
   const kept = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
     async () => '{"good":"g","kind":"none","fixLine":0,"fixText":"ArrayDeque 대신 배열과 앞 번호로 풀어 보세요.","retest":"r","retestInput":"","code":""}');
   assert.match(kept.fix.text, /배열과 앞 번호/);
+  const output = await aiReview({ problem: byId('ride-queue'), source: src, results: [], lang: 'java' },
+    async () => '{"good":"g","kind":"readability","fixLine":20,"fixText":"StringBuilder를 회차마다 새로 만들지 않고 하나만 쓰면 깔끔해요.","retest":"r","retestInput":"","code":"sb.setLength(0);"}');
+  assert.equal(output.fix.text, REVIEW_PROBLEMS['ride-queue'].challenge);
+  assert.equal(output.code, '');
 });

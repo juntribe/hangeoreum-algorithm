@@ -121,6 +121,7 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
   ].join('\n');
 }
 
+const OUTPUT_TOPIC = /StringBuilder|System\.out|print|join|출력/;
 const KINDS = new Set(['efficiency', 'robustness', 'readability', 'none']);
 const sameInput = (a, b) => String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' ');
 
@@ -145,6 +146,8 @@ export function parseReview(text, source = '', results = [], lang = 'py', fallba
   // 이미 통과한 테스트와 같은 입력이면 불러오기 버튼을 주지 않는다.
   let retestInput = typeof data.retestInput === 'string' ? data.retestInput.replace(/\r\n/g, '\n').trim() : '';
   if (retestInput && results.some(r => r.input !== undefined && sameInput(r.input, retestInput))) retestInput = '';
-  if (fallback && mentionsAbsent(fixText, source, lang)) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
+  // 출력 방식만 바꾸자는 readability 제안은 사소하므로 도전 문장으로 바꾼다(프롬프트로 막아도 가끔 나온다).
+  const outputOnly = kind === 'readability' && OUTPUT_TOPIC.test(fixText);
+  if (fallback && (outputOnly || mentionsAbsent(fixText, source, lang))) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
   return { good, kind, fix: { line, text: fixText }, retest, retestInput, code };
 }
