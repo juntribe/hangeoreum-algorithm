@@ -45,7 +45,7 @@ const LANG = {
     name: 'Java',
     shrinking: 'q.size()',
     efficiency: '예) ArrayList.remove(0)으로 앞에서 꺼내기→ArrayDeque.poll(), 반복 안의 list.contains·indexOf→HashSet/HashMap, 같은 계산 반복→한 번만 계산하거나 배열에 메모.',
-    trivial: '+= 같은 복합 대입, 향상된 for 문으로 바꾸기, 삼항 연산자, var, 중괄호 생략 여부, 변수 이름 한 글자 바꾸기, Scanner를 BufferedReader로 바꾸기(이 문제들은 입력이 작다), StringBuilder를 재사용하거나 바로 출력하기',
+    trivial: '+= 같은 복합 대입, 향상된 for 문으로 바꾸기, 삼항 연산자, var, 중괄호 생략 여부, 변수 이름 한 글자 바꾸기, Scanner를 BufferedReader로 바꾸기(이 문제들은 입력이 작다)',
     rules: [
       'Java 정확성과 사이트 해석기:',
       '- 이 사이트는 브라우저 안의 작은 Java 해석기로 채점한다. 제안과 code 조각은 반드시 이 해석기가 지원하는 문법 안에서만 쓴다. 지원하지 않는 것을 권하면 학습자가 고친 코드가 컴파일 오류로 끝난다.',
@@ -93,6 +93,7 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
     '2. robustness: 문제의 입력 제한 안에서 학습자 코드가 실제로 틀리는 경계(빈 자료구조, 최소·최대 크기, 같은 값 반복). 코드가 이미 그 경우를 처리하면 고르지 않는다.',
     '3. readability: 위 둘이 정말 없을 때만. 이때도 흐름이 한눈에 들어오게 바꾸는 것(중복된 분기 합치기, 하는 일이 드러나는 함수·변수)만 말한다.',
     `- 다음처럼 사소한 문법 취향은 개선으로 고르지 않는다: ${L.trivial}.`,
+    '- 출력을 모으거나 찍는 방식(StringBuilder, print, join, 줄 바꿈)을 바꾸는 것은 어느 종류로도 고르지 않는다. 이런 것밖에 없으면 none이다.',
     '- 고칠 만한 것이 정말 없으면 kind를 none, fixLine을 0으로 하고, fixText에는 이 문제를 맞게 풀 수 있는 다른 방법 하나를 도전으로 적는다(예: 최단 거리 문제에 DFS처럼 답이 틀릴 수 있는 방법은 권하지 않는다).',
     '- 개선이든 도전이든 학습자 코드에 실제로 있는 것만 "~ 대신"으로 말한다. 코드에 없는 클래스·함수·자료구조를 학습자가 쓴 것처럼 말하지 않는다. 도전은 "지금은 A로 했는데, B로도 풀어 보세요"처럼 지금 코드의 A를 정확히 짚는다.',
     '',
