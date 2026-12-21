@@ -105,7 +105,6 @@ const lessons = [
     Exercise: DynamicArrayExercise,
     practice: 'add와 get 구현하러 가기',
     next: { href: implementationHref('circular-queue'), label: '원형 큐에서 배열 칸 다시 쓰기' },
-    reference: '배열 리스트 구현과 분할 상환 분석을 참고해 이 실습을 구성했습니다.',
   },
   {
     id: 'circular-queue',
@@ -116,7 +115,6 @@ const lessons = [
     Exercise: CircularQueueExercise,
     practice: 'enqueue와 dequeue 구현하러 가기',
     next: { href: '#sushi-rail', label: '회전 초밥 레일 문제로 가기' },
-    reference: '배열로 큐를 구현하고 원형으로 인덱스를 움직이는 단원을 참고했습니다.',
   },
   {
     id: 'linked-list',
@@ -127,7 +125,6 @@ const lessons = [
     Exercise: LinkedListExercise,
     practice: 'insertAfter와 removeAfter 구현하러 가기',
     next: { href: '#circle-out', label: '원탁에서 차례로 빠지기 문제로 가기' },
-    reference: '연결 리스트의 삽입과 삭제를 구현하는 단원을 참고했습니다.',
   },
   {
     id: 'binary-search',
@@ -138,7 +135,6 @@ const lessons = [
     Exercise: BinarySearchExercise,
     practice: 'lowerBound와 upperBound 구현하러 가기',
     next: { href: '#locker-search', label: '사물함 번호 찾기 문제로 가기' },
-    reference: '반복문으로 경계를 좁히는 이분 탐색과 lower bound, upper bound 단원을 참고했습니다.',
   },
   {
     id: 'insertion-sort',
@@ -150,7 +146,6 @@ const lessons = [
     practice: 'insertionSort 구현하러 가기',
     next: { href: '#insertion-cards', label: '손에 든 카드 정리 문제로 가기' },
     related: { href: implementationHref('merge-sort'), label: '같은 카드로 병합 정렬 해 보기' },
-    reference: '기초 정렬의 삽입 정렬 단원과 정렬 구간이 유지되는 성질을 참고했습니다.',
   },
   {
     id: 'merge-sort',
@@ -163,7 +158,6 @@ const lessons = [
     next: { href: implementationHref('quick-sort'), label: '퀵 정렬에서 피벗으로 나눠 보기' },
     previous: { href: implementationHref('insertion-sort'), label: '같은 카드로 삽입 정렬 해 보기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
-    reference: '병합 정렬의 구현과 분할 정복의 실행 시간 분석을 참고했습니다.',
   },
   {
     id: 'quick-sort',
@@ -176,7 +170,6 @@ const lessons = [
     next: { href: implementationHref('heap'), label: '배열로 최소 힙 만들어 보기' },
     previous: { href: implementationHref('merge-sort'), label: '병합 정렬의 분할 기준과 비교하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
-    reference: '로무토 분할을 사용한 퀵 정렬과 피벗 선택에 따른 실행 시간 분석을 참고했습니다.',
   },
   {
     id: 'heap',
@@ -189,7 +182,6 @@ const lessons = [
     next: { href: implementationHref('bst'), label: '이진 탐색 트리로 키 찾아보기' },
     problem: { href: '#er-heap', label: '응급실 진료 순서 문제로 가기' },
     related: { href: labHref('heap'), label: '3D 실험실에서 힙 조작하기' },
-    reference: '이진 힙의 배열 표현과 우선순위 큐의 삽입 및 최솟값 삭제를 참고했습니다.',
   },
   {
     id: 'bst',
@@ -202,7 +194,6 @@ const lessons = [
     next: { href: implementationHref('hash-table'), label: '해시 테이블에서 키의 자리 계산하기' },
     lab: { href: labHref('bst'), label: '3D 실험실에서 이진 탐색 트리 조작하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
-    reference: '이진 탐색 트리의 탐색, 삽입, 삭제와 중위 순회를 참고했습니다.',
   },
   {
     id: 'hash-table',
@@ -216,7 +207,6 @@ const lessons = [
     problem: { href: '#attendance', label: '출석부 중복 찾기 문제로 가기' },
     previous: { href: implementationHref('linked-list'), label: '연결 리스트에서 노드 연결 복습하기' },
     related: { href: labHref('hash'), label: '3D 실험실에서 해시 조작하기' },
-    reference: '해시 테이블의 분리 연결법과 연결 리스트를 이용한 집합 연산을 참고했습니다.',
   },
   ...advancedLessons,
 ];
@@ -260,14 +250,6 @@ export default function ImplementationCourse({ pageId, view }) {
           <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
         ) : null}
       </div>
-      <details className="hint implementation-sources">
-        <summary>참고한 강의와 교재</summary>
-        <p>{lesson.reference}</p>
-        <ul>
-          <li><a href="https://www.inflearn.com/course/algorithms-from-scra?cid=340462" target="_blank" rel="noreferrer">밑바닥부터 시작하는 알고리즘 Java편</a></li>
-          <li><a href="https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/" target="_blank" rel="noreferrer">Introduction to Algorithms 4판</a></li>
-        </ul>
-      </details>
     </section>
   );
 }

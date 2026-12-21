@@ -18,7 +18,6 @@ export const advancedLessons = [
     next: { href: implementationHref('graph-traversal'), label: 'BFS·DFS로 그래프 탐색하기' },
     problem: { href: '#same-group', label: '같은 모임 확인 문제로 가기' },
     explanation: '크기가 작은 집합을 큰 집합의 대표 아래에 붙이면 트리가 깊어지기 어렵습니다. 대표를 찾은 뒤 지나온 경로를 압축하면 같은 경로를 다시 따라가는 비용도 줄어요.',
-    reference: '서로소 집합의 합치기와 경로 압축을 참고했습니다.',
   },
   {
     id: 'graph-traversal',
@@ -33,7 +32,6 @@ export const advancedLessons = [
     lab: { href: labHref('graph'), label: '3D 실험실에서 그래프 조작하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
     explanation: 'BFS는 간선의 비용이 모두 같을 때 시작점에 가까운 순서대로 방문해요. DFS는 한 갈래를 끝까지 방문한 뒤 돌아와요. 인접 리스트를 쓰면 둘 다 O(V + E), 이 Java 실습처럼 인접 행렬을 훑으면 O(V²)입니다.',
-    reference: '너비 우선 탐색과 깊이 우선 탐색의 방문 표시와 순서를 참고했습니다.',
   },
   {
     id: 'topological-sort',
@@ -45,7 +43,6 @@ export const advancedLessons = [
     practice: 'topologicalOrder 구현하러 가기',
     next: { href: implementationHref('shortest-path'), label: '간선 비용이 있는 최단 경로 구하기' },
     explanation: '처리할 수 있는 정점이 여러 개라면 위상 순서도 여러 개일 수 있어요. 이 실습은 큐와 정점 번호순 탐색으로 한 순서를 정합니다. 모든 정점을 처리하기 전에 큐가 비면 남은 그래프에 순환이 있어요.',
-    reference: '진입 차수를 이용한 칸의 위상 정렬을 참고했습니다.',
   },
   {
     id: 'shortest-path',
@@ -59,7 +56,6 @@ export const advancedLessons = [
     problem: { href: '#subway-dijkstra', label: '지하철 최소 시간 문제로 가기' },
     related: { href: implementationHref('heap'), label: '우선순위 큐에 쓰는 최소 힙 복습하기' },
     explanation: '간선 비용이 음수가 아니면 미확정 거리 중 최솟값은 나중에 더 짧아질 수 없어요. 이 실습은 배열에서 정점 하나를 O(V)에 골라 전체를 O(V²)에 처리해요. 간선이 적은 그래프에서는 인접 리스트와 최소 힙을 쓰는 방법도 있어요.',
-    reference: '다익스트라의 거리 완화와 최단 거리 확정을 참고했습니다.',
   },
   {
     id: 'minimum-spanning-tree',
@@ -73,7 +69,6 @@ export const advancedLessons = [
     problem: { href: '#bridge-cost', label: '다리 연결 비용 문제로 가기' },
     related: { href: implementationHref('union-find'), label: '유니온 파인드로 집합 합치기 복습' },
     explanation: '크루스칼은 비용이 낮은 간선부터 확인하면서 아직 다른 집합에 속한 두 정점을 연결해요. 정점 N개가 N−1개 간선으로 연결되면 멈춰요. 시작점 한 곳에서의 거리는 다익스트라에서 다뤄요.',
-    reference: '크루스칼과 서로소 집합을 이용한 최소 신장 트리를 참고했습니다.',
   },
   {
     id: 'backtracking',
@@ -86,7 +81,6 @@ export const advancedLessons = [
     next: { href: implementationHref('dynamic-programming'), label: '동적 계획법으로 하위 문제 재사용하기' },
     problem: { href: '#queens', label: '서로 공격하지 않는 말 문제로 가기' },
     explanation: '현재까지의 배치가 이미 조건을 어기면 이후 행을 채워도 해가 되지 않아요. 그 갈래는 건너뛰고, 이전 행의 아직 시도하지 않은 선택으로 돌아갑니다.',
-    reference: '제약을 일찍 확인하는 백트래킹과 N-퀸 배치를 참고했습니다.',
   },
   {
     id: 'dynamic-programming',
@@ -100,7 +94,6 @@ export const advancedLessons = [
     problem: { href: '#stairs', label: '계단 오르기 문제로 가기' },
     related: { href: csHref('return-address'), label: '재귀 호출 스택 복습하기' },
     explanation: '메모이제이션은 큰 문제에서 시작해 필요한 하위 문제를 저장해요. 표 채우기는 기저값부터 필요한 순서대로 계산해요. 두 방법 모두 같은 하위 문제를 한 번만 풀어 O(N)에 계단 방법을 셉니다.',
-    reference: '중복 하위 문제, 메모이제이션과 상향식 동적 계획법을 참고했습니다.',
   },
   {
     id: 'greedy',
@@ -113,6 +106,5 @@ export const advancedLessons = [
     next: { href: '#/problems', label: '문제 목록에서 응용 연습하기' },
     problem: { href: '#booth-select', label: '부스 일정 선택 문제로 가기' },
     explanation: '최적 일정의 첫 선택을 가장 일찍 끝나는 일정으로 바꾸어도, 뒤에 골랐던 일정은 모두 그대로 넣을 수 있어요. 남은 일정에도 같은 논리를 적용하면 최대 개수를 얻어요.',
-    reference: '활동 선택 문제의 종료 시각 기준과 교환 논증을 참고했습니다.',
   },
 ];
