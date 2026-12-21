@@ -130,6 +130,8 @@ export function buildReviewPrompt({ problem, config, source, results, lang = 'py
 }
 
 const CHALLENGE_WORDS = /도전|풀어 보|풀어보|방법으로/;
+// 입력 읽기 방식·람다처럼 문법만 바꾸는 제안. 프롬프트로 막아도 도전 문장으로 가끔 나온다.
+const SYNTAX_TOPIC = /BufferedReader|StringTokenizer|sys\.stdin|람다|lambda/;
 const OUTPUT_TOPIC = /StringBuilder|System\.out|print|join|출력/;
 const KINDS = new Set(['efficiency', 'robustness', 'readability', 'none']);
 const sameInput = (a, b) => String(a).trim().replace(/\s+/g, ' ') === String(b).trim().replace(/\s+/g, ' ');
@@ -158,7 +160,7 @@ export function parseReview(text, source = '', results = [], lang = 'py', fallba
   // 출력 방식만 바꾸자는 readability 제안은 사소하므로 도전 문장으로 바꾼다(프롬프트로 막아도 가끔 나온다).
   const outputOnly = kind === 'readability' && OUTPUT_TOPIC.test(fixText);
   // none인데 다른 방법을 권하지 않고 '그대로 두세요'나 '이 입력으로 확인해 보세요'로 끝난 답도 도전 문장으로 바꾼다.
-  const noChallenge = kind === 'none' && !CHALLENGE_WORDS.test(fixText);
+  const noChallenge = kind === 'none' && (!CHALLENGE_WORDS.test(fixText) || SYNTAX_TOPIC.test(fixText));
   if (fallback && (outputOnly || noChallenge || mentionsAbsent(fixText, source, lang))) return { good, kind: 'none', fix: { line: null, text: fallback }, retest, retestInput, code: '' };
   return { good, kind, fix: { line, text: fixText }, retest, retestInput, code };
 }

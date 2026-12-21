@@ -379,6 +379,7 @@ test('none인데 도전이 없는 답과 Java 객체 배열 도전은 주제 도
   assert.equal(parseReview(answer('지금 코드의 구조를 그대로 유지해 보세요.'), 'a', [], 'py', fallback).fix.text, fallback);
   assert.equal(parseReview(answer('K가 0일 때도 결과를 잘 내는지 확인해 보세요.'), 'a', [], 'java', fallback).fix.text, fallback);
   assert.match(parseReview(answer('도전으로, 재귀 대신 스택으로 풀어 보세요.'), 'a', [], 'py', fallback).fix.text, /스택/);
+  assert.equal(parseReview(answer('도전으로, Scanner 대신 BufferedReader와 StringTokenizer로 입력받아 보세요.'), 'Scanner', [], 'java', fallback).fix.text, fallback);
   assert.equal(mentionsAbsent('객체 배열에 점수와 이름을 함께 담아서 Arrays.sort로 풀어 보세요.', javaSolutions['report-sort'], 'java'), true);
 });
 
