@@ -372,3 +372,19 @@ test('코드에 없는 클래스·이름을 말한 AI 문장은 문제의 도전
   assert.equal(output.fix.text, REVIEW_PROBLEMS['ride-queue'].challenge);
   assert.equal(output.code, '');
 });
+
+test('none인데 도전이 없는 답과 Java 객체 배열 도전은 주제 도전 문장으로 바꾼다', () => {
+  const fallback = '도전으로, 다른 방법으로 풀어 보세요.';
+  const answer = text => JSON.stringify({ good: 'g', kind: 'none', fixLine: 0, fixText: text, retest: 'r', retestInput: '', code: '' });
+  assert.equal(parseReview(answer('지금 코드의 구조를 그대로 유지해 보세요.'), 'a', [], 'py', fallback).fix.text, fallback);
+  assert.equal(parseReview(answer('K가 0일 때도 결과를 잘 내는지 확인해 보세요.'), 'a', [], 'java', fallback).fix.text, fallback);
+  assert.match(parseReview(answer('도전으로, 재귀 대신 스택으로 풀어 보세요.'), 'a', [], 'py', fallback).fix.text, /스택/);
+  assert.equal(parseReview(answer('도전으로, Scanner 대신 BufferedReader와 StringTokenizer로 입력받아 보세요.'), 'Scanner', [], 'java', fallback).fix.text, fallback);
+  assert.equal(mentionsAbsent('객체 배열에 점수와 이름을 함께 담아서 Arrays.sort로 풀어 보세요.', javaSolutions['report-sort'], 'java'), true);
+});
+
+test('Java 질문은 Arrays.sort를 1차원 배열에만 권하게 한다', () => {
+  const prompt = buildReviewPrompt({ problem: byId('booth-select'), config: reviewConfigFor(byId('booth-select')), source: 'x', results: [], lang: 'java' });
+  assert.match(prompt, /Arrays\.sort는 int\[\]·long\[\]·String\[\] 같은 1차원 배열에만/);
+  assert.match(prompt, /도전으로 고르지 않는 것: .*시간 복잡도가 나쁜 방법/);
+});
