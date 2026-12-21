@@ -6,6 +6,7 @@ const done = '#c9d3dd';
 export default [
   defineLesson({
     id: "fuel-stops",
+    legend: {[visited]: '지금까지 가장 싼 도시', [active]: '지금 있는 도시', [accent]: '지금 달리는 구간', [done]: '지나온 곳'},
     title: "기름값 아끼며 달리기",
     stage: "search",
     tags: ["그리디","최솟값 유지"],
@@ -69,7 +70,7 @@ public class Main {
         const bottomColors = dist.map((_, i) => i === cur ? accent : i < cur ? done : idle);
         record(message, {'도시':cur + 1, 'cheap':cheap, 'total':total}, board([top, bottom], [topColors, bottomColors]), marker);
       };
-      show('윗줄은 도시별 기름값, 아랫줄은 다음 도시까지 거리입니다.', -1, 'price =');
+      show('윗줄은 도시별 기름값, 아랫줄은 다음 도시까지 거리입니다. 처음에는 1번 도시 값이 가장 쌉니다(초록).', -1, 'price =');
       for (let i = 0; i < n - 1; i++) {
         if (price[i] < cheap) { cheap = price[i]; best = i; }
         show((i + 1) + '번 도시입니다. 지금까지 가장 싼 값은 ' + (best + 1) + '번 도시의 ' + cheap + '원입니다.', i, 'cheap = min');
@@ -81,6 +82,7 @@ public class Main {
   }),
   defineLesson({
     id: "min-brackets",
+    legend: {[visited]: '더한 수', [accent]: '뺀 수', [active]: '지금 읽는 칸', [done]: '읽은 기호'},
     title: "괄호를 쳐서 가장 작게",
     stage: "search",
     tags: ["그리디","문자열","수식"],
@@ -159,7 +161,7 @@ public class Main {
         });
         record(message, {'result':result, 'minus':minus}, board([parts], [colors]), marker);
       };
-      show('초록은 더한 수, 주황은 뺀 수가 됩니다.', -1, 'expr =');
+      show('식을 왼쪽부터 읽어요. 더하는 수는 초록, 빼는 수는 주황으로 칠합니다.', -1, 'expr =');
       parts.forEach((part, i) => {
         if (part === '-') {
           minus = true;
@@ -172,11 +174,13 @@ public class Main {
           show((minus ? '수 ' + value + ' 빼기' : '수 ' + value + ' 더하기') + ', 지금 값은 ' + result + '입니다.', i, minus ? 'result -=' : 'result +=');
         }
       });
+      show('끝까지 읽었어요. 초록 수는 더하고 주황 수는 모두 뺀 값이 ' + result + '입니다.', parts.length, 'print');
       return result;
     },
   }),
   defineLesson({
     id: "clay-merge",
+    legend: {[accent]: '꺼낸 가장 가벼운 두 덩어리', [visited]: '방금 붙여 넣은 덩어리'},
     title: "점토 덩어리 하나로 붙이기",
     stage: "search",
     tags: ["그리디","우선순위 큐"],
@@ -236,9 +240,10 @@ public class Main {
       const n = +tokens[0];
       let lumps = tokens.slice(1, 1 + n).map(Number);
       let total = 0;
-      const show = (message, picked, marker) => {
+      const show = (message, picked, marker, made) => {
         const sorted = [...lumps].sort((x, y) => x - y);
-        const colors = sorted.map((_, i) => i < picked ? accent : idle);
+        const madeAt = made === undefined ? -1 : sorted.lastIndexOf(made);
+        const colors = sorted.map((_, i) => i < picked ? accent : i === madeAt ? visited : idle);
         record(message, {'후보':sorted, 'total':total}, board([sorted.length ? sorted.map(String) : ['비어 있음']], [colors]), marker);
       };
       show('무게를 가벼운 순으로 늘어놓았습니다.', 0, 'heapify');
@@ -248,9 +253,9 @@ public class Main {
         show('가장 가벼운 두 덩어리(' + a + ', ' + b + ')를 꺼냅니다.', 2, 'heappop');
         lumps = [...lumps.slice(2), a + b];
         total += a + b;
-        show(a + ' + ' + b + ' = ' + (a + b) + '만큼 힘을 써서 지금 ' + total + '입니다. 새 덩어리를 다시 넣습니다.', 0, 'heappush');
+        show(a + ' + ' + b + ' = ' + (a + b) + '만큼 힘을 써서 지금 ' + total + '입니다. 새 덩어리를 다시 넣습니다.', 0, 'heappush', a + b);
       }
-      show('덩어리가 하나만 남아 더 붙일 것이 없습니다.', 0, 'while len');
+      show('덩어리가 하나만 남아 더 붙일 것이 없습니다.', 0, 'while len', lumps[0]);
       return total;
     },
   }),
