@@ -1,33 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { binarySearchCases, binarySearchSource, binarySearchStarter, boundaries, boundaryExamples, linearComparisons, traceBoundary } from '../src/learning/implementation/binarySearch.js';
+import { binarySearchCases, binarySearchSolution as model, binarySearchSource, binarySearchStarter, boundaries, boundaryExamples, linearComparisons, traceBoundary } from '../src/learning/implementation/binarySearch.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
-
-const model = `
-static int lowerBound(int[] a, int target) {
-    int lo = 0;
-    int hi = a.length;
-    while (lo < hi) {
-        int mid = lo + (hi - lo) / 2;
-        if (a[mid] >= target) hi = mid;
-        else lo = mid + 1;
-    }
-    return lo;
-}
-
-static int upperBound(int[] a, int target) {
-    int lo = 0;
-    int hi = a.length;
-    while (lo < hi) {
-        int mid = lo + (hi - lo) / 2;
-        if (a[mid] > target) hi = mid;
-        else lo = mid + 1;
-    }
-    return lo;
-}
-`;
 
 test('an equal midpoint narrows lower and upper boundaries in opposite directions', () => {
   const { values, target } = boundaryExamples[0];

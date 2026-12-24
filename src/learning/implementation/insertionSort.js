@@ -47,6 +47,23 @@ export function traceInsertionSort(values) {
   return steps;
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const insertionSortSolution = `static void insertionSort(int[] values, int[] ids) {
+    for (int i = 1; i < values.length; i++) {
+        int value = values[i];
+        int id = ids[i];
+        int j = i;
+        while (j > 0 && values[j - 1] > value) {
+            values[j] = values[j - 1];
+            ids[j] = ids[j - 1];
+            j--;
+        }
+        values[j] = value;
+        ids[j] = id;
+    }
+}
+`;
+
 export const insertionSortStarter = `static void insertionSort(int[] values, int[] ids) {
     // 1번 칸부터 카드를 한 장씩 꺼내요.
     // 값과 원래 번호(ids)를 함께 옮겨요.

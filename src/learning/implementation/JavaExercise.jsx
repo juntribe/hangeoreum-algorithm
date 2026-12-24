@@ -16,7 +16,7 @@ function errorLabel(error, source) {
   return `편집기 ${editorLine}줄 · ${error.msg}`;
 }
 
-export default function JavaExercise({ draftKey, starter, sourceOf, cases, title, instruction, children }) {
+export default function JavaExercise({ draftKey, starter, sourceOf, cases, title, instruction, solution, children }) {
   const editorId = useId();
   const [source, setSource] = useState(() => readDraft(draftKey, starter));
   const [running, setRunning] = useState(false);
@@ -105,6 +105,13 @@ export default function JavaExercise({ draftKey, starter, sourceOf, cases, title
               </li>
             ))}
           </ul>
+        )}
+        {solution && results && passed === results.length && (
+          <details className="hint model-code">
+            <summary>모범 코드와 비교하기</summary>
+            <p>내 코드와 달라도 통과했다면 맞는 풀이예요. 반복 조건과 값을 옮기는 순서를 견줘 보세요.</p>
+            <pre className="lab-code">{solution.trim()}</pre>
+          </details>
         )}
       </section>
     </div>

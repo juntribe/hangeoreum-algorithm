@@ -1,26 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { insertionExamples, insertionSortCases, insertionSortSource, insertionSortStarter, traceInsertionSort } from '../src/learning/implementation/insertionSort.js';
+import { insertionExamples, insertionSortCases, insertionSortSolution as model, insertionSortSource, insertionSortStarter, traceInsertionSort } from '../src/learning/implementation/insertionSort.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
-
-const model = `
-static void insertionSort(int[] values, int[] ids) {
-    for (int i = 1; i < values.length; i++) {
-        int value = values[i];
-        int id = ids[i];
-        int j = i;
-        while (j > 0 && values[j - 1] > value) {
-            values[j] = values[j - 1];
-            ids[j] = ids[j - 1];
-            j--;
-        }
-        values[j] = value;
-        ids[j] = id;
-    }
-}
-`;
 
 test('the trace represents one empty slot while holding a card and leaves each inserted prefix sorted', () => {
   const steps = traceInsertionSort(insertionExamples[0].values);
