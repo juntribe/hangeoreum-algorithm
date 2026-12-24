@@ -30,16 +30,20 @@ function tierStage(levels, width, names, full = false) {
   const front = d => zOf(d) + STEP / 2;
   const back = zOf(0) - STEP / 2 - 1.2;
   const widthOf = d => (full ? width : width * (1 - 1 / 2 ** (d + 1))) + 2.8;
+  const lane = full ? 1.4 : 0; // 오른쪽 끝 로봇 자리
   const platforms = [], plates = [];
   for (let d = 0; d < levels; d += 1) {
     const w = widthOf(d) + EXT, depth = front(d) - back;
-    platforms.push({ id: 'tier-' + d, x: -EXT / 2, z: front(d) - depth / 2, w, d: depth, h: top(d), color: TIER_COLORS[Math.min(d, TIER_COLORS.length - 1)] });
+    platforms.push({ id: 'tier-' + d, x: (lane - EXT) / 2, z: front(d) - depth / 2, w: w + lane, d: depth, h: top(d), color: TIER_COLORS[Math.min(d, TIER_COLORS.length - 1)] });
     plates.push({ id: 'plate-' + d, text: names(d), x: -widthOf(d) / 2 - EXT / 2 - .1, y: top(d) + .5, z: zOf(d) });
   }
   return { top, zOf, front, platforms, plates, width: widthOf(levels - 1) + EXT, back };
 }
 
 // 로봇은 주인공 블록 옆, 부모 쪽이 아닌 바깥쪽에 선다(왼쪽 자식이면 왼쪽).
+// 블록들을 화면에 담을 때 쓰는 모서리 점(블록 하나당 8개).
+const cornersOf = blocks => blocks.flatMap(b => [-1.1, 1.1].flatMap(dx => [0, 1.15].flatMap(dy => [-1.1, 1.1].map(dz => ({ x: b.x + dx, y: b.y + dy, z: b.z + dz })))));
+const robotCorners = r => [-1, 1].flatMap(dx => [0, 3.1].map(dy => ({ x: r.x + dx, y: r.y + dy, z: r.z })));
 const besideBlock = (b, side) => ({ x: b.x + side * (BW / 2 + .95), y: b.y, z: b.z + .3 });
 
 export function heapView(state, mark = {}) {
@@ -63,13 +67,15 @@ export function heapView(state, mark = {}) {
     const d = depthOf(i), p = posOf(i), riser = d === levels - 1 ? BASE : RISE;
     return { id: 'idx-' + i, text: `[${i}]`, x: p.x, y: p.y - Math.min(riser / 2, .42), z: stage.front(d) + .012 };
   });
-  const pipes = state.slice(1).map((_, k) => ({ id: 'pipe-' + (k + 1), from: ids[(k + 1 - 1) >> 1], to: ids[k + 1] }));
+  const pipes = state.slice(1).map((_, k) => ({ id: 'pipe-' + (k + 1), from: ids[(k + 1 - 1) >> 1], to: ids[k + 1], foot: true }));
   const hot = blocks.find(b => b.hot) ?? null;
   const hotAt = hot ? blocks.indexOf(hot) : -1;
   const robot = hot ? besideBlock(hot, hotAt % 2 === 1 ? -1 : 1) : { x: width / 2 + 2.4, y: 0, z: stage.front(levels - 1) + 1.6 };
   return {
     platforms: stage.platforms, plates: stage.plates, marks, blocks, pipes, robot,
-    focus: hot ? { x: hot.x, y: hot.y, z: hot.z } : null,
+    // 따라가기: 지금 값과 견주는 값(부모·자식·손자)까지 한 화면에 담는다.
+    focus: hot ? { x: hot.x, y: hot.y, z: hot.z, box: [...cornersOf([hotAt, (hotAt - 1) >> 1, ...[1, 2, 3, 4, 5, 6].map(k => (k < 3 ? 2 : 4) * hotAt + k)].filter(i => i >= 0 && i < n).map(i => blocks[i])), ...robotCorners(robot),
+      ...stage.plates.slice(Math.max(0, depthOf(hotAt) - 1), depthOf(hotAt) + 2).map(p => ({ x: p.x - 1.5, y: p.y, z: p.z }))] } : null,
     bounds: { minX: -width / 2 - EXT - 1.6, maxX: width / 2 + 3.4, minZ: stage.back, maxZ: stage.front(levels - 1) + 2, maxY: stage.top(0) + 2 },
   };
 }
@@ -86,7 +92,7 @@ export function stackView(state, mark = {}) {
     tip: `${i + 1}번째로 쌓은 값 ${value}\n` + (i === n - 1 ? '맨 위: 여기서만 넣고 뺄 수 있어요' : '위에 값이 더 있어서 지금은 못 꺼내요'),
   }));
   const topY = base + Math.max(0, n - 1) * step;
-  const marks = n ? [{ id: 'top', text: '맨 위 →', x: -2.5, y: topY + .6, z: 1 }] : [];
+  const marks = n ? [{ id: 'top', text: '맨 위 →', x: -3, y: topY + .6, z: .9, size: .95 }] : [];
   return {
     platforms: [slab('base', 0, 0, 8, 4.5, base)], plates: [], marks, blocks, pipes: [],
     robot: { x: 2.9, y: base, z: .3 },
@@ -106,23 +112,25 @@ export function queueView(state, mark = {}) {
   }));
   const halfW = Math.max(3, (n * gap) / 2 + 1.8);
   const marks = n ? [
-    { id: 'front', text: '앞', x: xOf(0), y: base + BW * .66 + .75, z: 0 },
-    { id: 'back', text: '뒤', x: xOf(n - 1), y: base + BW * .66 + .75, z: 0 },
+    { id: 'front', text: n === 1 ? '앞 · 뒤' : '앞', x: xOf(0), y: base + 2, z: 0, size: 1.05 },
+    ...(n > 1 ? [{ id: 'back', text: '뒤', x: xOf(n - 1), y: base + 2, z: 0, size: 1.05 }] : []),
   ] : [];
   return {
     platforms: [slab('base', 0, 0, halfW * 2 + 3.2, 4.5, base)], plates: [], marks, blocks, pipes: [],
-    robot: { x: halfW + .9, y: base, z: .6 },
+    robot: { x: halfW + .6, y: base, z: .3 },
     focus: null,
     bounds: { minX: -halfW - 1.6, maxX: halfW + 3.4, minZ: -2.5, maxZ: 2.8, maxY: 5 },
   };
 }
 
+// 서랍은 값 블록(크림색)과 헷갈리지 않게 청록색, 연 서랍은 진한 살구색. labs.js의 legend3d도 같은 색을 쓴다.
+export const DRAWER = { base: '#5fa3a8', open: '#ff9a66' };
 export function hashView(state, mark = {}) {
   const gap = 2.5, w = 2.2, base = .75, step = 1.2;
   const xOf = i => (i - (HASH_SLOTS - 1) / 2) * gap;
   const drawers = Array.from({ length: HASH_SLOTS }, () => []);
   for (const key of state.order) drawers[slotOf(key)].push(key);
-  const platforms = drawers.map((_, i) => slab('drawer-' + i, xOf(i), 0, w, w, base, i === mark.slot ? '#ffb08f' : '#dbe8dd'));
+  const platforms = drawers.map((_, i) => slab('drawer-' + i, xOf(i), 0, w, w, base, i === mark.slot ? DRAWER.open : DRAWER.base));
   // 서랍 번호는 서랍 앞면을 거의 채우는 크기로 붙여 멀리서도 읽히게 한다.
   const marks = drawers.map((_, i) => ({ id: 'slot-' + i, text: i + '번', x: xOf(i), y: .55, z: w / 2 + .3, size: 1.1 }));
   const blocks = drawers.flatMap((drawer, i) => drawer.map((key, k) => ({
@@ -133,8 +141,8 @@ export function hashView(state, mark = {}) {
   const tall = Math.max(1, ...drawers.map(d => d.length));
   return {
     platforms, plates: [], marks, blocks, pipes: [],
-    // 로봇은 서랍 뒤에 서서 서랍을 가리지 않고, 화면 폭도 넓히지 않는다.
-    robot: { x: slot != null ? xOf(slot) : xOf(HASH_SLOTS - 1), y: 0, z: -2.6 },
+    // 로봇은 서랍 뒤 두 서랍 사이에 서서, 서랍을 가리지도 블록 뒤에 숨지도 않는다.
+    robot: { x: slot != null ? xOf(slot) + (slot > (HASH_SLOTS - 1) / 2 ? -gap / 2 : gap / 2) : xOf(HASH_SLOTS - 1) - gap / 2, y: 0, z: -2.2 },
     focus: null,
     bounds: { minX: xOf(0) - 1.6, maxX: xOf(HASH_SLOTS - 1) + 1.6, minZ: -3.6, maxZ: 2.4, maxY: base + tall * step + 1.4 },
   };
@@ -153,12 +161,17 @@ export function bstView(state, mark = {}) {
     return { id: 'b-' + value, slot: state.indexOf(value), text: String(value), ...p, hot: onPath.has(value),
       tip: `값 ${value} · ${node.depth}층\n` + (node.parent === null ? '맨 위(루트)' : `부모 ${node.parent}`) + `\n왼쪽 ${node.left?.value ?? '없음'} · 오른쪽 ${node.right?.value ?? '없음'}` };
   });
-  const pipes = state.filter(v => nodes.get(v).parent !== null).map(v => ({ id: 'pipe-' + v, from: 'b-' + nodes.get(v).parent, to: 'b-' + v, hot: onPath.has(v) && onPath.has(nodes.get(v).parent) }));
+  const pipes = state.filter(v => nodes.get(v).parent !== null).map(v => ({ id: 'pipe-' + v, from: 'b-' + nodes.get(v).parent, to: 'b-' + v, foot: true, hot: onPath.has(v) && onPath.has(nodes.get(v).parent) }));
   const last = mark.path?.length ? blocks.find(b => b.id === 'b-' + mark.path[mark.path.length - 1]) : null;
-  const robot = last ? besideBlock(last, last.x < 0 ? -1 : 1) : { x: width / 2 + 2.4, y: 0, z: stage.front(levels - 1) + 1.6 };
+  // 블록 사이가 좁아서 옆에 서면 부모나 이웃 값을 가린다. 지금 층의 오른쪽 끝(값이 없는 자리)에 선다.
+  const lastDepth = last ? nodes.get(mark.path[mark.path.length - 1]).depth : levels - 1;
+  const robot = { x: ((ranked.length - 1) / 2) * gap + BW / 2 + 1.7, y: stage.top(lastDepth), z: stage.zOf(lastDepth) };
+  // 작은 나무는 늘 전체를, 큰 나무는 지나온 길과 다음에 갈 자식까지 담는다.
+  const near = new Set(mark.path ?? []);
+  if (last) for (const side of ['left', 'right']) { const child = nodes.get(mark.path[mark.path.length - 1])[side]; if (child) near.add(child.value); }
   return {
     platforms: stage.platforms, plates: stage.plates, marks: [], blocks, pipes, robot,
-    focus: last ? { x: last.x, y: last.y, z: last.z } : null,
+    focus: last && state.length > 9 ? { x: last.x, y: last.y, z: last.z, box: [...cornersOf(blocks.filter(b => near.has(Number(b.text)))), ...robotCorners(robot)] } : null,
     bounds: { minX: -width / 2 - EXT - 1.6, maxX: width / 2 + 3.4, minZ: stage.back, maxZ: stage.front(levels - 1) + 2, maxY: stage.top(0) + 2 },
   };
 }
@@ -174,14 +187,20 @@ export function graphView(state, mark = {}) {
   }));
   const pipes = state.edges.map(([a, b]) => {
     const A = at(a), B = at(b), dist = Math.hypot(A.x - B.x, A.z - B.z);
-    return { id: 'pipe-' + a + b, from: 'g-' + a, to: 'g-' + b, hot: onPath.has(a) && onPath.has(b), arch: Math.max(0, dist - 3.4) * .5 };
+    // 사이에 다른 점이 끼어 있을 때만 들어 올려 넘긴다. 아니면 바닥으로 곧게 이어 글자를 가리지 않는다.
+    const blocked = GRAPH_NODES.some(node => {
+      if (node === a || node === b) return false;
+      const P = at(node), t = Math.max(0, Math.min(1, ((P.x - A.x) * (B.x - A.x) + (P.z - A.z) * (B.z - A.z)) / dist ** 2));
+      return Math.hypot(P.x - A.x - (B.x - A.x) * t, P.z - A.z - (B.z - A.z) * t) < 1.4;
+    });
+    return { id: 'pipe-' + a + b, from: 'g-' + a, to: 'g-' + b, hot: onPath.has(a) && onPath.has(b), low: true, arch: blocked ? Math.max(0, dist - 3.4) * .5 : 0 };
   });
   const xs = blocks.map(b => b.x), zs = blocks.map(b => b.z);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
  
   return {
     platforms: [slab('base', (minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX + 5, maxZ - minZ + 5, base)], plates: [], marks: [], blocks, pipes,
-    robot: { x: maxX + 3.2, y: base, z: maxZ + .2 },
+    robot: { x: maxX + 2, y: base, z: minZ + .4 },
     focus: null,
     bounds: { minX: minX - 3, maxX: maxX + 5.6, minZ: minZ - 3, maxZ: maxZ + 3, maxY: 4 },
   };

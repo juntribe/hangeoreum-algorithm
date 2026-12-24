@@ -207,6 +207,7 @@ const P = [
 },
 {
   id:'ride-queue', stage:'3. 자료구조', title:'놀이기구 대기줄', tags:['큐','덱','시뮬레이션'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'다시 줄 서는 사람', '#f08a24':'지금 타는 사람', '#ffd66b':'놀이기구'},
   statement:'손님 N명이 1번부터 N번까지 차례로 놀이기구 앞에 줄을 섰다. 놀이기구는 한 번에 줄 맨 앞의 K명을 태운다(남은 사람이 K명보다 적으면 남은 사람 모두). 손님마다 타고 싶은 횟수가 정해져 있고, 한 번 탄 손님은 아직 더 타고 싶으면 줄 맨 뒤에 다시 선다. 다 탄 손님은 집으로 간다. 회차마다 탑승한 손님 번호를 출력하라.',
   input:'첫째 줄에 N과 K가 주어진다. (2 ≤ N ≤ 8, 1 ≤ K ≤ 4) 둘째 줄에 1번부터 N번 손님이 타고 싶은 횟수가 공백으로 구분되어 주어진다. 횟수는 1 이상 3 이하이다.',
   output:'회차마다 한 줄에, 그 회차에 탄 손님 번호를 탑승 순서대로 공백으로 구분해 출력한다.',
@@ -274,6 +275,7 @@ const P = [
 },
 {
   id:'updown', stage:'4. 정렬·탐색', title:'업다운 숫자 맞히기', tags:['이분 탐색'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'지금 물어보는 수 (mid)', '#d5dbe0':'후보에서 빠진 수', '#00a862':'찾은 수'},
   statement:'1부터 N까지의 정수 중 하나가 숨은 수 X이다. 범위의 가운데 수 mid = (lo + hi) // 2를 부르고, 숨은 수가 더 크면 "업", 작으면 "다운"이라는 답을 듣는다. 답에 따라 범위를 절반으로 줄이며 X를 찾을 때, 부른 수를 차례대로 출력하고 몇 번 만에 찾았는지 출력하라.',
   input:'한 줄에 N과 X가 공백으로 구분되어 주어진다. (2 ≤ N ≤ 15, 1 ≤ X ≤ N)',
   output:'첫째 줄에 부른 수를 순서대로 공백으로 구분해 출력한다. 둘째 줄에 부른 횟수를 출력한다.',
@@ -408,6 +410,7 @@ const P = [
 },
 {
   id:'maze-bfs', stage:'6. 그래프·트리', title:'미로 최단 거리', tags:['BFS','그래프','격자'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'지금 꺼낸 칸', '#f08a24':'새로 큐에 넣은 칸', '#ffd9b0':'큐에서 기다리는 칸', '#cfe0ff':'방문을 마친 칸', '#00a862':'가장 짧은 길', '#8d7b68':'벽'},
   statement:'R행 C열 미로가 주어진다. .은 지나갈 수 있는 칸, #은 벽이다. 맨 왼쪽 위 칸에서 출발해 상하좌우로 한 칸씩 움직여 맨 오른쪽 아래 칸에 도착하려고 한다. 최소 몇 번 움직이면 되는지 출력하라. 도착할 수 없으면 -1을 출력한다.',
   input:'첫째 줄에 R과 C가 주어진다. (2 ≤ R, C ≤ 6) 둘째 줄부터 R줄에 걸쳐 미로가 한 줄씩 주어진다. 출발 칸과 도착 칸은 항상 .이다.',
   output:'최소 이동 횟수를 출력한다. 도착할 수 없으면 -1을 출력한다.',
@@ -710,8 +713,8 @@ P.push({
       }
       if (o.flags !== false && built === n) {
         const pc = pos(cur), pp = pos(prev);
-        items.push({id:'Fcur', tag:'cur', flag:true, x:pc.x * 1.32, z:pc.z * 1.32});
-        if (prev !== cur) items.push({id:'Fprev', tag:'prev', flag:true, x:pp.x * 1.32, z:pp.z * 1.32});
+        items.push({id:'Fcur', tag:'cur', flag:true, x:pc.x * 1.32, z:pc.z * 1.32 + (pc.z > 0 ? .4 : 0)});
+        if (prev !== cur) items.push({id:'Fprev', tag:'prev', flag:true, x:pp.x * 1.32, z:pp.z * 1.32 + (pp.z > 0 ? .4 : 0)});
       }
       const fp = o.focus ? pos(o.focus) : null;
       S.push({line, msg, items, quiz:o.quiz, pick:o.pick, done:o.done, out:o.out,
@@ -1060,6 +1063,7 @@ P.push(
 },
 {
   id:'piggy-bank', stage:'1. 워밍업', title:'돼지 저금통', tags:['반복문','break','누적'], time:'1초', mem:'128 MB', level:'보통',
+  legend:{'#2f6fed':'오늘 넣는 돈', '#cfe0ff':'이미 더한 날', '#f08a24':'지금까지 모은 합', '#00a862':'목표를 채운 합'},
   complexity:{time:'O(N)', space:'O(N)'},
   statement:'N일 동안 매일 저금한 금액이 주어진다. 첫날부터 차례로 모은 돈의 합계가 처음으로 목표 금액 이상이 되는 날이 며칠째인지 구하라. N일이 지나도 목표에 닿지 못하면 -1을 출력한다.',
   input:'첫째 줄에 N과 목표 금액 G가 주어진다. (1 ≤ N ≤ 10, 1 ≤ G ≤ 60) 둘째 줄에 날마다 저금한 금액 N개가 주어진다. 각 금액은 1 이상 10 이하이다.',
@@ -1287,6 +1291,7 @@ P.push(
 },
 {
   id:'insertion-cards', stage:'4. 정렬·탐색', title:'손에 든 카드 정리', tags:['정렬','삽입 정렬'], time:'1초', mem:'128 MB', level:'보통',
+  legend:{'#2f6fed':'지금 끼워 넣을 카드', '#f08a24':'지금 옮긴 카드', '#9fd8b4':'정렬된 카드'},
   complexity:{time:'O(N²)', space:'O(N)'},
   statement:'카드 N장을 왼쪽부터 한 장씩 보면서, 이미 정리된 왼쪽 카드들 사이의 알맞은 자리에 끼워 넣는다(삽입 정렬). 자리를 만들기 위해 카드를 오른쪽으로 한 칸 밀 때마다 1번 이동한 것으로 센다. 정렬된 결과와 총 이동 횟수를 출력하라.',
   input:'첫째 줄에 N이 주어진다. (2 ≤ N ≤ 8) 둘째 줄에 카드 숫자 N개가 주어진다. 숫자는 1 이상 15 이하이다.',
@@ -1456,6 +1461,7 @@ P.push(
 },
 {
   id:'handshake', stage:'2. 기초 도구', title:'악수 몇 번?', tags:['시간 복잡도','이중 반복문'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'지금 인사하는 사람', '#f08a24':'방금 한 악수와 횟수'},
   complexity:{time:'O(N²)', space:'O(1)'},
   statement:'N명이 모였다. 모든 사람이 다른 모든 사람과 딱 한 번씩 악수한다. 악수는 모두 몇 번 일어나는지 이중 반복문으로 세어 출력하라.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 7)',
@@ -1585,6 +1591,7 @@ P.push(
 },
 {
   id:'compress', stage:'2. 기초 도구', title:'글자 압축', tags:['문자열','구현'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#2f6fed':'지금 견주는 글자', '#ffd9b0':'세고 있는 글자', '#7fb8ff':'첫째 묶음', '#ffb37f':'둘째 묶음', '#b79cff':'셋째 묶음'},
   complexity:{time:'O(N)', space:'O(N)'},
   statement:'같은 글자가 연속으로 나오면 "글자 + 개수"로 줄여 쓴다. 예를 들어 aaabbc는 a3b2c1, abcd는 a1b1c1d1이 된다. 주어진 단어를 압축한 결과를 출력하라.',
   input:'한 줄에 영어 소문자 단어가 주어진다. (길이 1 이상 12 이하)',
@@ -1631,6 +1638,7 @@ P.push(
 },
 {
   id:'robot-cmd', stage:'2. 기초 도구', title:'로봇 명령 따라가기', tags:['구현','시뮬레이션','격자'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'지금 있는 칸', '#f08a24':'로봇', '#cfe0ff':'지나온 칸'},
   complexity:{time:'O(L)', space:'O(1)'},
   statement:'N×N 격자의 맨 왼쪽 위 칸 (1, 1)에 로봇이 있다. U(위), D(아래), L(왼쪽), R(오른쪽) 명령을 차례로 따라 한 칸씩 움직인다. 격자 밖으로 나가게 하는 명령은 무시한다. 모든 명령을 따른 뒤 로봇의 위치(행, 열)를 출력하라.',
   input:'첫째 줄에 N이 주어진다. (2 ≤ N ≤ 6) 둘째 줄에 U, D, L, R로 이루어진 명령 문자열이 주어진다. (길이 1 이상 12 이하)',
@@ -1678,6 +1686,7 @@ P.push(
 },
 {
   id:'snail', stage:'2. 기초 도구', title:'달팽이 숫자판', tags:['구현','2차원 배열','방향 전환'], time:'1초', mem:'128 MB', level:'보통',
+  legend:{'#2f6fed':'지금 채우는 칸', '#f08a24':'방향을 바꾼 칸', '#9fd8b4':'이미 채운 칸'},
   complexity:{time:'O(N²)', space:'O(N²)'},
   statement:'N×N 판의 맨 왼쪽 위에서 시작해 오른쪽으로 1, 2, 3, …을 채운다. 판 끝이나 이미 채운 칸을 만나면 시계 방향으로 방향을 바꿔(오른쪽 → 아래 → 왼쪽 → 위) 계속 채운다. N²까지 채운 판을 출력하라.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 5)',
@@ -1925,6 +1934,7 @@ P.push(
 },
 {
   id:'farm-sum', stage:'4. 정렬·탐색', title:'농장 구역 수확량', tags:['누적 합','2차원 배열'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#2f6fed':'지금 칸 · 다시 더하는 칸', '#00a862':'더하는 칸', '#f08a24':'빼는 칸', '#9fd8b4':'합을 구할 구역', '#cfe0ff':'계산한 누적 합', '#3b4c5c':'아직 계산하지 않은 칸'},
   complexity:{time:'O(RC + Q)', space:'O(RC)'},
   statement:'R행 C열 밭의 칸마다 수확량이 적혀 있다. 질문 Q개가 주어진다. 각 질문은 (r1, c1)칸부터 (r2, c2)칸까지 직사각형 구역의 수확량 합을 묻는다. 2차원 누적 합을 만들어 질문마다 빠르게 답하라.',
   input:'첫째 줄에 R과 C가 주어진다. (1 ≤ R, C ≤ 4) 다음 R줄에 각 칸의 수확량 C개가 주어진다. (0 이상 9 이하) 다음 줄에 Q가 주어진다. (1 ≤ Q ≤ 3) 다음 Q줄에 r1 c1 r2 c2가 주어진다. (1 ≤ r1 ≤ r2 ≤ R, 1 ≤ c1 ≤ c2 ≤ C)',
@@ -1993,6 +2003,7 @@ P.push(
 },
 {
   id:'locker-search', stage:'4. 정렬·탐색', title:'사물함 번호 찾기', tags:['이분 탐색','lower bound'], time:'1초', mem:'128 MB', level:'보통',
+  legend:{'#2f6fed':'지금 보는 칸 (mid)', '#4a5866':'찾는 범위 밖'},
   complexity:{time:'O(log N)', space:'O(N)'},
   statement:'사물함 번호 N개가 오름차순으로 주어진다. 번호가 X 이상인 사물함 중 가장 앞에 있는 사물함의 위치를 이분 탐색으로 구하라. 위치는 0부터 센다. X 이상인 사물함이 없으면 N을 출력한다.',
   input:'첫째 줄에 N과 X가 주어진다. (1 ≤ N ≤ 12, 1 ≤ X ≤ 99) 둘째 줄에 오름차순인 사물함 번호 N개가 주어진다. (1 이상 99 이하, 같은 번호가 있을 수 있다)',
@@ -2039,6 +2050,7 @@ P.push(
 },
 {
   id:'two-boxes', stage:'4. 정렬·탐색', title:'합이 딱 맞는 두 상자', tags:['투 포인터'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'왼쪽 후보 (l)', '#f08a24':'오른쪽 후보 (r)', '#4a5866':'후보에서 빠진 상자', '#00a862':'답인 두 상자'},
   complexity:{time:'O(N)', space:'O(N)'},
   statement:'상자 N개의 무게가 오름차순으로 주어진다. 서로 다른 두 상자의 무게 합이 정확히 W가 되는 쌍을 두 손가락(투 포인터)으로 찾아라. 그런 쌍이 여러 개면 가벼운 상자가 가장 가벼운 쌍을 출력한다.',
   input:'첫째 줄에 N과 W가 주어진다. (2 ≤ N ≤ 10, 1 ≤ W ≤ 99) 둘째 줄에 오름차순인 무게 N개가 주어진다. (1 이상 50 이하)',
@@ -2108,7 +2120,7 @@ P.push(
       const items = v.map((x, i) => ({id:'d'+i, x:X(i), y:0, h:.3 + x * .2, w:1, bar:true, val:x, color: i === ins ? C.cmp : i === outI ? C.swap : i >= s0 && i < s0 + k ? C.done : C.base}));
       items.push({id:'fw', tag:`창 ${s0 + 1}~${s0 + k}일`, x:X(s0), y:-.8});
       items.push({id:'wsum', x:X(n) + .6, y:0, h:.3 + win * .08, w:1, bar:true, val:`window ${win}`, color:C.b});
-      items.push({id:'bsum', x:X(n) + 1.9, y:0, h:.3 + best * .08, w:1, bar:true, val:`best ${best}`, color:C.done});
+      items.push({id:'bsum', x:X(n) + 2.5, y:0, h:.3 + best * .08, w:1, bar:true, val:`best ${best}`, color:C.done});
       S.push({line, msg, items, quiz:extra.quiz, pick:extra.pick, out, done:extra.done, meta:{focus:X(s0 + (k - 1) / 2), act:extra.act || 'read'}, vars:{n, k, i: extra.i ?? '–', window:win, best}});
     };
     win = v.slice(0, k).reduce((a, b) => a + b, 0);
@@ -2131,6 +2143,7 @@ P.push(
 },
 {
   id:'shortest-sum', stage:'4. 정렬·탐색', title:'합이 S 이상인 가장 짧은 구간', tags:['투 포인터','슬라이딩 윈도우'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#2f6fed':'지금 구간 (합이 모자람)', '#00a862':'합이 S 이상인 구간', '#f08a24':'지금 구간의 합', '#2f5b46':'지금까지 가장 짧은 구간', '#4a5866':'목표 S'},
   complexity:{time:'O(N)', space:'O(N)'},
   statement:'양의 정수 N개로 된 수열이 주어진다. 연속한 구간 중 합이 S 이상인 구간의 가장 짧은 길이를 구하라. 그런 구간이 없으면 0을 출력한다.',
   input:'첫째 줄에 N과 S가 주어진다. (1 ≤ N ≤ 12, 1 ≤ S ≤ 200) 둘째 줄에 수 N개가 주어진다. (1 이상 20 이하)',
@@ -2182,6 +2195,7 @@ P.push(
 },
 {
   id:'lamp-radius', stage:'4. 정렬·탐색', title:'가로등 최소 밝기', tags:['이분 탐색','매개 변수 탐색'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#ffd66b':'등과 불빛이 닿는 길', '#e5484d':'어두운 길', '#3b4c5c':'아직 확인하지 않은 길'},
   complexity:{time:'O(N log L)', space:'O(N)'},
   statement:'길이 L인 길(0부터 L까지)에 가로등 N개가 서 있다. 모든 가로등의 밝기 반경을 같은 정수 r로 정하면, 위치 p의 가로등은 p - r부터 p + r까지 비춘다. 길 전체(0부터 L까지)가 빠짐없이 밝아지는 가장 작은 r을 구하라. r을 0부터 하나씩 늘려 보지 말고, "r이면 되는가?"를 확인하며 r을 이분 탐색하라.',
   input:'첫째 줄에 L과 N이 주어진다. (1 ≤ L ≤ 20, 1 ≤ N ≤ 6) 둘째 줄에 가로등 위치 N개가 오름차순으로 주어진다. (0 이상 L 이하, 서로 다르다)',
@@ -2501,6 +2515,7 @@ for (const p of P) if (THINK_B[p.id] && !p.think) p.think = THINK_B[p.id];
 P.push(
 {
   id:'attendance', stage:'3. 자료구조', title:'출석부 중복 찾기', tags:['해시','집합'], time:'1초', mem:'128 MB', level:'쉬움',
+  legend:{'#2f6fed':'지금 확인하는 이름', '#4a5866':'확인을 마친 이름', '#e5484d':'중복된 이름', '#00a862':'집합에 넣은 이름'},
   complexity:{time:'O(N)', space:'O(N)'},
   statement:'출석부에 이름 N개가 적힌 순서대로 주어진다. 두 번 이상 적힌 이름을, 두 번째로 적힌 순서대로 한 번씩만 출력하라. 그런 이름이 없으면 NONE을 출력한다.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 8) 다음 N줄에 이름이 하나씩 주어진다. 이름은 영어 소문자 1~8글자이다.',
@@ -2630,9 +2645,9 @@ P.push(
       const items = [];
       keys.forEach((k, gi) => {
         items.push({id:'k_' + k, node:true, x:KX(gi), z:0, val:k, color: k === key ? C.cmp : C.base});
-        G[k].forEach((w, j) => items.push({id:'w' + w.i, free:true, tag:w.w, x:KX(gi), y:1.2 + j * .75, z:0}));
+        G[k].forEach((w, j) => items.push({id:'w' + w.i, free:true, tag:w.w, x:KX(gi), y:1.6 + j * .75, z:0}));
       });
-      v.forEach((w, i) => { if (i > (ci ?? -1) || (i === ci && extra.lift)) items.push({id:'w' + i, free:true, tag:w, x:(i - (n - 1) / 2) * 1.1, y:.6, z:2.6}); });
+      v.forEach((w, i) => { if (i > (ci ?? -1) || (i === ci && extra.lift)) items.push({id:'w' + i, free:true, tag:w, x:(i - (n - 1) / 2) * 1.75, y:.6, z:2.6}); });
       if (ci != null && key != null) items.push({id:'kk', free:true, tag:`"${v[ci]}" → 정렬 "${key}"`, x:0, y:4.6, z:0});
       S.push({line, msg, items, quiz:extra.quiz, pick:extra.pick, out, done:extra.done, meta:{focus: key != null && keys.includes(key) ? {x:KX(keys.indexOf(key)), z:1.4} : {x:0, z:3.6}, act:extra.act || 'read'},
         vars:{w: ci != null ? v[ci] : '–', key: key ?? '–', groups:'{' + keys.map(k => `${k}: [${G[k].map(x => x.w).join(', ')}]`).join(', ') + '}'}});
@@ -2658,6 +2673,7 @@ P.push(
 },
 {
   id:'warmer-day', stage:'3. 자료구조', title:'더 따뜻한 날 기다리기', tags:['스택','단조 스택'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#f08a24':'오늘', '#2f6fed':'스택 맨 위', '#cfe0ff':'아직 답을 못 찾은 날', '#7fb8ff':'스택에 든 날', '#00a862':'답을 찾은 날'},
   complexity:{time:'O(N)', space:'O(N)'},
   statement:'N일 동안의 기온이 주어진다. 날마다 "더 따뜻한 날(기온이 더 높은 날)이 오려면 며칠을 기다려야 하는지" 구하라. 더 따뜻한 날이 오지 않으면 0이다. 날마다 뒤를 모두 살펴보지 말고, 아직 답을 못 찾은 날을 스택에 쌓아 두고 풀어라.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 10) 둘째 줄에 기온 N개가 주어진다. (-20 이상 40 이하)',
@@ -2806,6 +2822,7 @@ P.push(
 },
 {
   id:'seat-rotate', stage:'2. 기초 도구', title:'교실 좌석 돌리기', tags:['2차원 배열','회전'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#f08a24':'지금 옮기는 줄', '#7fb8ff':'원래 첫째 줄', '#3b4c5c':'빈 자리'},
   complexity:{time:'O(N²)', space:'O(N²)'},
   statement:'N×N 교실 좌석표에 학생 번호가 적혀 있다. 좌석표를 시계 방향으로 90도 돌린 결과를 출력하라.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 4) 다음 N줄에 좌석표가 한 줄씩 주어진다. 번호는 1 이상 99 이하이다.',
@@ -2856,6 +2873,7 @@ P.push(
 },
 {
   id:'block-drop', stage:'2. 기초 도구', title:'블록 떨어뜨리기', tags:['구현','시뮬레이션','2차원 배열'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#f08a24':'지금 떨어지는 블록', '#cfe0ff':'떨어뜨릴 열', '#7fb8ff':'그 열에 쌓인 블록', '#b79cff':'다른 열의 블록', '#3b4c5c':'열 바닥'},
   complexity:{time:'O(RC)', space:'O(RC)'},
   statement:'R행 C열 격자에 블록(#)과 빈칸(.)이 있다. 중력이 작용해 모든 블록이 아래로 떨어져, 열마다 블록이 바닥부터 빈틈없이 쌓인다. 떨어진 뒤의 격자를 출력하라.',
   input:'첫째 줄에 R과 C가 주어진다. (1 ≤ R, C ≤ 5) 다음 R줄에 #과 .으로 된 길이 C의 문자열이 주어진다.',
@@ -3046,7 +3064,7 @@ P.push(
       st.forEach((f, i) => {
         const sc = .35 + f.d * .27, x = -3.6 + i * 1.9;
         items.push({id:'m' + i, doll:true, x, z:0, s:sc, color:PC[f.d % PC.length], open: f.d > 0 && f.total > 0});
-        items.push({id:'mt' + i, free:true, tag: f.d === 0 ? 'count(0)' : `count(${f.d}) ${f.idx}/${k}`, x, y:1.25 * sc + .7, z:0});
+        items.push({id:'mt' + i, free:true, tag: f.d === 0 ? 'count(0)' : `count(${f.d}) ${f.idx}/${k}`, x, y:2.6 * sc + .4, z:0});
       });
       items.push({id:'dl', x:5.2, y:0, h:.3 + Math.min(dolls, 40) * .12, w:1, bar:true, val:`인형 ${dolls}개`, color:C.b});
       if (out) items.push({id:'res', tag:out.trim(), x:-3, y:3, big:true});
@@ -3149,6 +3167,7 @@ P.push(
 },
 {
   id:'lock-code', stage:'5. 재귀·완전탐색', title:'자물쇠 번호 만들기', tags:['순열','백트래킹','재귀'], time:'1초', mem:'128 MB', level:'보통',
+  legend:{'#2f6fed':'고를 수 있는 수', '#f08a24':'방금 고른 수', '#00a862':'고른 수', '#4a5866':'이미 쓴 수'},
   complexity:{time:'O(N! · N)', space:'O(N)'},
   statement:'자물쇠에는 N칸이 있고, 1부터 N까지의 서로 다른 숫자를 한 칸에 하나씩 넣어야 한다. 가능한 모든 번호를 사전 순으로 출력하라.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 4)',
@@ -3168,7 +3187,7 @@ P.push(
     const snap = (line, msg, extra = {}) => {
       const items = [];
       for (let k = 0; k < n; k++) items.push({id:'p' + k, x:X(k), y:0, h: k < path.length ? 1.5 : .35, w:1, bar:true, val: k < path.length ? path[k] : '_', color: k === path.length - 1 && extra.act === 'swap' ? C.b : k < path.length ? C.done : C.base});
-      for (let x = 1; x <= n; x++) items.push({id:'c' + x, node:true, small:true, x:CX(x), z:-2.6, val:x, color: used[x] ? '#4a5866' : C.cmp});
+      for (let x = 1; x <= n; x++) items.push({id:'c' + x, node:true, small:true, x:CX(x), z:-3.5, val:x, color: used[x] ? '#4a5866' : C.cmp});
       items.push({id:'cnt', free:true, tag:`완성 ${cnt}가지`, x:0, y:3.2, z:0});
       S.push({line, msg, items, quiz:extra.quiz, pick:extra.pick, out, done:extra.done, meta:{focus:null, act:extra.act || 'read'}, vars:{path:'[' + path.join(', ') + ']', used:'[' + used.slice(1).map(u => u ? 'T' : 'F').join(', ') + ']'}});
     };
@@ -3291,6 +3310,7 @@ P.push(
 },
 {
   id:'biggest-number', stage:'5. 재귀·완전탐색', title:'가장 큰 수 만들기', tags:['그리디','정렬','문자열'], time:'1초', mem:'128 MB', level:'도전',
+  legend:{'#2f6fed':'지금 끼워 넣을 수', '#f08a24':'지금 옮긴 수', '#9fd8b4':'정렬된 수'},
   complexity:{time:'O(N²)', space:'O(N)'},
   statement:'양의 정수 N개가 주어진다. 이 수들을 한 줄로 이어 붙여 만들 수 있는 가장 큰 수를 출력하라. 예를 들어 3, 30, 34, 5, 9를 이어 붙이면 9534330이 가장 크다.',
   input:'첫째 줄에 N이 주어진다. (1 ≤ N ≤ 6) 둘째 줄에 1 이상 999 이하의 정수 N개가 주어진다.',

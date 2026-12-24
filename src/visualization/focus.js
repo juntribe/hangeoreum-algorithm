@@ -18,6 +18,37 @@ export function autoFocus(items = [], colors) {
   return { focus: Math.abs(z) > .01 ? { x, z } : x, hot };
 }
 
+// 글자 너비 어림값(글자 크기 1 기준): 한글·기호는 1, 영문·숫자는 .56, 빈칸·문장부호는 .3
+export function textUnits(text) {
+  let sum = 0;
+  for (const ch of String(text)) sum += /[\s.,:;'|()[\]!-]/.test(ch) ? .3 : ch.charCodeAt(0) < 0x2000 ? .56 : 1;
+  return Math.max(sum, .3);
+}
+
+// 정사각형 면(한 변 1)에 글자를 가장 크게 쓰는 줄 나누기. 빈칸에서만 나누고 최대 3줄.
+export function wrapFace(text) {
+  const words = String(text).trim().split(/\s+/);
+  let best = null;
+  const tryLines = lines => {
+    const size = Math.min(.92 / Math.max(...lines.map(textUnits)), .86 / (lines.length * 1.12), .56);
+    if (!best || size > best.size + .001) best = { lines, size };
+  };
+  const split = (from, lines) => {
+    if (from === words.length) { tryLines(lines); return; }
+    if (lines.length === 3) return;
+    for (let to = from + 1; to <= words.length; to++) split(to, [...lines, words.slice(from, to).join(' ')]);
+  };
+  split(0, []);
+  return best;
+}
+
+// 떠 있는 이름표(스프라이트)의 화면 너비 절반. scene.js의 label·sprite 크기와 맞춘다.
+export function labelHalf(item) {
+  const units = textUnits(item.tag ?? item.val ?? '');
+  if (item.big) return (units * .63 + .47) / 2;
+  return !item.free && item.y < 0 ? (units * .26 + .27) / 2 : (units * .32 + .35) / 2;
+}
+
 // 로봇 크기(로봇 장면 배율 기준): 옆으로 반쯤 1.2 안쪽이면 겹치고, 키가 커서 뒤쪽 4.5까지 가린다.
 const REACH = 1.2, SHADE = 4.5, CAMERA_SLANT = .22;
 
@@ -25,9 +56,20 @@ function solidsOf(items) {
   return items.filter(item => !item.tag && !item.arrow && finite(item.x)).map(item => ({ x: item.x, z: finite(item.z) ? item.z : 0 }));
 }
 
+// 그래프의 선은 가운데 세 점으로 어림해서, 로봇이 선 위에 서거나 선을 가리는 자리도 피한다.
+function edgesOf(items) {
+  return items.filter(item => item.arrow && item.from && item.to).flatMap(({ from, to }) =>
+    [.3, .5, .7].map(t => ({ x: from[0] + (to[0] - from[0]) * t, z: from[1] + (to[1] - from[1]) * t })));
+}
+
 // 로봇이 p에 서면 가리는 물체 수(초점 물체는 크게 센다)와 부딪히는 물체 수.
-function cost(p, solids, target) {
+function cost(p, solids, target, edges = []) {
   let hidden = 0, bump = 0;
+  for (const e of edges) {
+    const d = p.z - e.z;
+    if (Math.hypot(e.x - p.x, d) < REACH) hidden += 3;
+    else if (d > 0 && d < SHADE && Math.abs(e.x - CAMERA_SLANT * d - p.x) < REACH) hidden++;
+  }
   for (const s of solids) {
     const d = p.z - s.z;
     if (Math.hypot(s.x - p.x, s.z - p.z) < REACH) bump++;
@@ -52,9 +94,15 @@ export function guideSpot(focus, items = []) {
     [0, -1.6], [1.5, -1], [-1.5, -1], [1.7, 0], [-1.7, 0], [1.6, -2], [-1.6, -2],
   ].map(([dx, dz]) => ({ x: target.x + dx, z: target.z + dz }));
   spots.push({ x: target.x, z: minZ - 1.6 });
+  const edges = edgesOf(items);
+  // 그래프는 안쪽이 선으로 차 있어서 바깥 오른쪽·왼쪽 자리도 후보에 넣는다.
+  if (edges.length) {
+    const xs = solids.map(s => s.x);
+    spots.push({ x: Math.max(...xs) + 1.8, z: target.z }, { x: Math.min(...xs) - 1.8, z: target.z });
+  }
   let best = null, bestCost = Infinity;
   for (const spot of spots) {
-    const c = cost(spot, solids, target);
+    const c = cost(spot, solids, target, edges);
     if (c < bestCost) { best = spot; bestCost = c; }
     if (c === 0) break;
   }
@@ -72,6 +120,7 @@ export function measure(items = []) {
   const CUBE = .9, TILE = .16, idxOf = item => Math.max(0, Math.round((item.y - .5) / 1.05));
   const ext = { minX: 0, maxX: 0, minZ: 0, maxZ: 0, topY: 2 };
   const colTop = new Map(), key = x => x.toFixed(2);
+  const barTop = Math.max(0, ...items.filter(item => item.bar && finite(item.h)).map(item => item.h + TILE));
   for (const item of items) {
     if (!finite(item.x) || item.free || item.node || item.arrow || item.flag || item.doll) continue;
     if (item.bar) colTop.set(key(item.x), Math.max(colTop.get(key(item.x)) || 0, item.h + TILE));
@@ -90,12 +139,43 @@ export function measure(items = []) {
     if (item.doll) top = 1.15 * (item.s || 1) + .6;
     else if (item.flag || item.node) top = 1.4;
     else if (item.tag && item.free) top = (finite(item.y) ? item.y : 0) + .6;
+    else if (item.big && barTop) top = barTop + 1.05 + .6;
     else if (item.tag) top = (colTop.get(key(item.x)) ?? Math.max(finite(item.y) ? item.y : 0, TILE + .9)) + (item.big ? 1.05 : .62) + .6;
     else if (item.bar) top = finite(item.h) ? item.h : 1;
     else top = item.free ? item.y + (item.sy || 1) * .88 : TILE + (idxOf(item) + 1) * CUBE;
     ext.topY = Math.max(ext.topY, top);
   }
   return ext;
+}
+
+// 카메라가 담아야 할 점들: 물체마다 실제 자리·높이·너비. 상자 하나로 어림하는 것보다 빈 하늘과 빈 잔디가 줄어 글자가 커진다.
+export const ROBOT_TOP = 2.3; // 문제 풀이 로봇(배율 .6)의 키
+export function silhouette(frames) {
+  const points = new Map();
+  const add = (x, z, top, half) => {
+    for (const px of [x - half, x + half]) {
+      const key = px.toFixed(1) + ',' + z.toFixed(1), old = points.get(key);
+      if (!old || old.top < top) points.set(key, { x: px, z, top });
+    }
+  };
+  for (const { items = [], meta = {} } of frames) {
+    const ext = measure(items);
+    for (const item of items) {
+      const z = finite(item.z) ? item.z : 0;
+      if (item.arrow || !finite(item.x)) continue;
+      const alone = measure([item]).topY; // 최솟값 2가 깔려 있다
+      if (item.tag) {
+        const flag = !item.free && !item.big && item.y < 0;
+        add(item.x, flag ? z + 1.4 + (-.8 - item.y) * .9 : z, flag || item.flag ? .8 : item.free ? item.y + .4 : ext.topY, labelHalf(item));
+      } else if (item.node) add(item.x, z, .9, item.big ? .85 : .6);
+      else if (item.doll) add(item.x, z, 2 * (item.s || 1), .7 * (item.s || 1));
+      else if (item.bar) add(item.x, z, item.h + (String(item.val ?? '').length > 4 ? 1 : .3), Math.max(.6, String(item.val ?? '').length > 4 ? labelHalf({ val: item.val, free: true }) : 0));
+      else add(item.x, z, item.free ? item.y - .5 + (item.sy || 1) * .88 : alone, .6 * (item.sx || 1));
+    }
+    const spot = robotSpot(items, meta, ext);
+    add(spot.x, spot.z, meta.aside ? ROBOT_TOP : 2.95, meta.aside ? .6 : .8);
+  }
+  return [...points.values()];
 }
 
 // 두 범위를 합친다.
@@ -118,8 +198,10 @@ export function robotSpot(items, meta = {}, ext = measure(items)) {
   if (spot) return spot;
   if (focus && typeof focus === 'object') return { x: focus.x, z: focus.z, look: focus };
   const { w, d } = islandOf(ext);
+  // 오른쪽 끝 이름표가 물체보다 넓으면 그 바깥에 서서 글자를 가리지 않는다.
+  const labels = meta.aside ? items.filter(item => item.tag && finite(item.x) && !(item.y > 2.6)).map(item => item.x + labelHalf(item) + .75) : [];
   return {
-    x: focus != null ? focus : Math.min(ext.maxX + 1.65, w / 2 - 1),
+    x: focus != null ? focus : Math.max(Math.min(ext.maxX + 1.65, w / 2 - 1), ...labels),
     z: Math.min(ext.maxZ + (focus != null ? 2.6 : 1.65), d / 2 - .8),
     look: focus,
   };
@@ -136,16 +218,23 @@ export function extentOf(frames) {
   return ext;
 }
 
-// 격자 칸(납작한 free 블록)과 같은 자리(x, z)에 뜬 짧은 이름표(4글자 이하)는 칸 윗면 숫자로 옮긴다.
+// 격자 칸(free 블록)과 같은 자리(x, z)에 뜬 이름표(14글자 이하)는 칸 윗면 글자로 옮긴다. 길면 윗면에서 줄을 나눈다.
+// 두꺼운 블록은 그 자리에 하나만 있을 때만 옮긴다(쌓인 블록이면 어느 블록의 이름표인지 모른다).
 // topText: 칸 id → 글자, onFace: 이름표 대신 윗면으로 간 항목들(이름표로는 그리지 않는다).
 export function faceLabels(items = []) {
   const at = item => item.x.toFixed(2) + ',' + (finite(item.z) ? item.z : 0).toFixed(2);
-  const flat = new Map(), topText = new Map(), onFace = new Set();
-  for (const item of items) if (item.free && !item.tag && !item.bar && (item.sy || 1) < .5 && finite(item.x)) flat.set(at(item), item.id);
+  const flat = new Map(), roof = new Map(), topText = new Map(), onFace = new Set();
+  const cells = items.filter(item => item.free && !item.tag && !item.bar && finite(item.x)), count = new Map();
+  for (const item of cells) count.set(at(item), (count.get(at(item)) ?? 0) + 1);
+  for (const item of cells) if ((item.sy || 1) < .5 || (count.get(at(item)) === 1 && Math.min(item.sx || 1, item.sz || 1) >= .8)) {
+    flat.set(at(item), item.id);
+    // 두꺼운 블록에서 멀리 떠 있는 이름표는 그 블록이 아니라 자리 전체의 이름이다(예: 'stack').
+    if ((item.sy || 1) >= .5) roof.set(item.id, item.y - .5 + (item.sy || 1) * .88 + 1.1); else roof.delete(item.id);
+  }
   for (const item of items) {
-    if (!item.tag || item.big || !item.free || !finite(item.x) || [...String(item.tag)].length > 4) continue;
+    if (!item.tag || item.big || !item.free || !finite(item.x) || [...String(item.tag)].length > 14) continue;
     const cell = flat.get(at(item));
-    if (cell != null && !topText.has(cell)) { topText.set(cell, String(item.tag)); onFace.add(item); }
+    if (cell != null && !topText.has(cell) && !(item.y > roof.get(cell))) { topText.set(cell, String(item.tag)); onFace.add(item); }
   }
   return { topText, onFace };
 }

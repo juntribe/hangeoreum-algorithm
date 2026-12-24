@@ -37,16 +37,18 @@ export function graphItems(values, edges, focus = -1, directed = false) {
   return [
     ...edges.flatMap(([from, to, weight], i) => {
       const start = positions[from], end = positions[to];
-      const edge = {id:'edge-' + i, arrow:true, directed, from:start, to:end, color:'#8396aa'};
+      const edge = {id:'edge-' + i, arrow:true, flat:true, directed, from:start, to:end, color:'#8396aa'};
       if (weight == null) return [edge];
       const distance = Math.hypot(start[0]-end[0], start[1]-end[1]);
+      const t = end[1] >= start[1] ? .6 : .4;
       return [edge, {
         id:edge.id + ':weight', free:true, tag:String(weight),
-        x:(start[0]+end[0])/2, z:(start[1]+end[1])/2, y:.85+Math.min(1.3,distance*.2)/2,
+        // 떠 있는 숫자는 화면에서 뒤쪽 점에 겹쳐 보이므로 앞쪽(z가 큰) 점으로 조금 당긴다.
+        x:start[0]*(1-t)+end[0]*t, z:start[1]*(1-t)+end[1]*t, y:.7+Math.min(.5,distance*.07)/2,
       }];
     }),
     ...values.map((value, i) => ({
-      id:'vertex-' + i, node:true, x:positions[i][0], z:positions[i][1], val:String(value),
+      id:'vertex-' + i, node:true, big:true, x:positions[i][0], z:positions[i][1], val:String(value),
       color:i === focus ? active : '#9aa5ae',
     })),
   ];

@@ -433,7 +433,9 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .lab-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0;scroll-margin-block:12px}
 .lab-panel{display:grid;gap:10px;align-content:start}
 .lab-visual .stage.lab3d{height:clamp(270px,44vh,390px);min-height:0}
-.lab-visual .lab3d-legend{position:static;margin:8px 0 4px}
+.lab-visual .lab3d-legend,.viz .lab3d-legend{position:static;margin:8px 0 4px}
+.viz .lab3d-legend{min-height:26px;max-width:none}
+.viz .lab3d-legend span{border:1px solid var(--line)}
 .lab-visual .lab-reading{margin-bottom:0}
 @media(min-width:981px){
   .lab-workspace{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
