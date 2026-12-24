@@ -125,6 +125,11 @@ const boundaryCases = {
     "4",
     "K가 N과 같고 최고 기온이 여러 번 나옴"
   ],
+  "webtoon-cache": [
+    "1 5\n7 7 8 8 7",
+    "3\n7",
+    "한 화만 저장할 수 있고 같은 화를 이어서 엶"
+  ],
   "attendance": [
     "5\na\nb\na\na\nb",
     "a\nb",

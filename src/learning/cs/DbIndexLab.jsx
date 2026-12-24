@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { csHref, implementationHref } from '../../routes.js';
-import { bookPages, compareIndexScan, dbExamples, indexLeaves, indexRoot } from './dbIndex.js';
+import { bookPages, compareIndexScan, dbExamples, indexLeaves, indexProblemId, indexRoot } from './dbIndex.js';
 import { CsPlayback } from './CsPlayback.jsx';
 import { useCsTimeline } from './useCsTimeline.js';
 
@@ -83,6 +83,7 @@ export default function DbIndexLab() {
       <p className="mute cs-lab-note">저장된 데이터를 읽는 순서를 보여 주는 모형이에요. 리프에는 ID와 데이터 페이지 번호가 있어요. 제목이 필요하면 해당 데이터 페이지를 읽어요. 같은 페이지는 한 번씩만 세어요.</p>
       <p className="mute cs-lab-note">결과가 많으면 인덱스와 데이터 페이지를 함께 읽는 비용이 커질 수 있어요. 실제 DB는 예상 비용을 비교해 실행 계획을 골라요.</p>
       <div className="cs-links">
+        <a className="pn-link" href={'#' + indexProblemId}>사물함 번호 찾기 문제로 가기</a>
         <a className="pn-link" href={implementationHref('bst')}>이진 탐색 트리 복습하기</a>
         <a className="pn-link" href={csHref('http')}>HTTP 요청·응답 실험하기</a>
         <a href="https://www.postgresql.org/docs/current/indexes-intro.html" target="_blank" rel="noreferrer">PostgreSQL 인덱스 문서</a>

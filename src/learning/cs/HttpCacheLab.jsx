@@ -95,6 +95,7 @@ export default function HttpCacheLab() {
       <p className="mute cs-lab-note">신선한 동안은 저장된 응답을 써요. 기한이 끝나면 <code>If-None-Match</code>로 ETag를 비교해요. 304 응답도 서버 요청에 포함되며 저장한 본문을 재사용해요.</p>
       <div className="cs-links">
         <a className="pn-link" href={csHref('http')}>HTTP 요청·응답 복습하기</a>
+        <a className="pn-link" href={csHref('lru-cache')}>캐시가 꽉 차면? LRU 캐시 실험하기</a>
         <a href="https://www.rfc-editor.org/rfc/rfc9111.html#name-freshness" target="_blank" rel="noreferrer">RFC 9111 HTTP 캐시 신선도</a>
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-304-not-modified" target="_blank" rel="noreferrer">RFC 9110의 304 응답</a>
       </div>

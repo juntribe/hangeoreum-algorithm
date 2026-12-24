@@ -4,15 +4,19 @@ import CpuSchedulingLab from './CpuSchedulingLab.jsx';
 import DbIndexLab from './DbIndexLab.jsx';
 import HttpRequestLab from './HttpRequestLab.jsx';
 import HttpCacheLab from './HttpCacheLab.jsx';
+import LruCacheLab from './LruCacheLab.jsx';
+import EventLoopLab from './EventLoopLab.jsx';
 import './callStack.css';
 import './webLabs.css';
 
 const topics = [
   { id: null, label: '호출 스택', Lab: CallStackLab },
+  { id: 'event-loop', label: 'JS 이벤트 루프', Lab: EventLoopLab },
   { id: 'cpu-scheduling', label: 'CPU 스케줄링', Lab: CpuSchedulingLab },
   { id: 'db-index', label: 'DB 인덱스', Lab: DbIndexLab },
   { id: 'http', label: 'HTTP 요청·응답', Lab: HttpRequestLab },
   { id: 'http-cache', label: 'HTTP 캐시', Lab: HttpCacheLab },
+  { id: 'lru-cache', label: 'LRU 캐시', Lab: LruCacheLab },
 ];
 
 export default function CsLab({ exampleId }) {
