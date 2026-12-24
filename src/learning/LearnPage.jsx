@@ -1,4 +1,4 @@
-// 배우기: 왼쪽 목록(0단계 · 도구 도감 · 경주 모음)과 오른쪽 내용. 새 학습 기능은 여기 한 칸으로 들어온다.
+// 배우기: 왼쪽 목록(0단계 · 도구 도감 · 왜 자료구조를 쓸까)과 오른쪽 내용. 새 학습 기능은 여기 한 칸으로 들어온다.
 import BeginnerPath, { ToolCard } from './BeginnerPath.jsx';
 import ImplementationCourse from './implementation/ImplementationCourse.jsx';
 import ThinkingBasics from './step0/ThinkingBasics.jsx';
@@ -31,7 +31,7 @@ function LearnNav({ route, learned, step0Solved }) {
           ))}
         </ul>
       )}
-      <a href="#/learn/race" aria-current={here('race')}><span>list로만 풀면? 경주 모음</span><small>{RACES.length}</small></a>
+      <a href="#/learn/race" aria-current={here('race')}><span>왜 자료구조를 쓸까?</span><small>{RACES.length}</small></a>
       <a href={labHref()} aria-current={here('lab')}><span>자료구조 실험실</span><small>{LABS.length}</small></a>
       <a href={implementationHref()} aria-current={here('implementation')}>알고리즘 구현 과정</a>
       <a href={csHref()} aria-current={here('cs')}>CS 실험실</a>
@@ -39,7 +39,7 @@ function LearnNav({ route, learned, step0Solved }) {
   );
 }
 
-// 도구 하나를 크게: 카드 + 그 도구의 list 경주 + 앞뒤 도구로 이동.
+// 도구 하나를 크게: 카드 + 그 도구가 왜 필요한지 + 앞뒤 도구로 이동.
 function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
   const races = racesFor(item.tool);
   const lab = labFor(item.tool);
@@ -59,7 +59,7 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
       )}
       {races.map(race => (
         <div key={race.id} id={'race-' + race.id}>
-          <ListRace initial={race.id} pool={[race]} title={`list로만 풀면? · ${race.title}`} />
+          <ListRace initial={race.id} pool={[race]} title={`왜 자료구조를 쓸까? · ${race.title}`} />
         </div>
       ))}
       <div className="runbar tool-steps">

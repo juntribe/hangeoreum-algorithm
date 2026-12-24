@@ -44,7 +44,7 @@ export const TOPICS = [
     focus: 'find에서 경로 압축을 하는지(루트를 찾으며 parent를 바로 루트로), 합칠 때 두 루트를 잇는지(원소끼리 잇지 않는지), 질문마다 BFS·DFS를 새로 돌리는지',
     caution: '유니온 파인드 자체를 BFS·DFS로 바꾸라는 제안은 하지 않는다. 입력이 작아 재귀 깊이는 문제가 되지 않는다.',
     challenge: '도전으로, find에서 경로 압축을 하지 않으면 한 줄로 길게 이어진 입력에서 루트까지 몇 칸을 올라가는지 따라가 보고, 압축한 뒤와 비교해 보세요.',
-    link: { href: raceHref('same-group'), label: '같은 그룹 경주에서 차이 보기' },
+    link: { href: raceHref('same-group'), label: '같은 그룹 비교에서 차이 보기' },
   },
   {
     key: 'mst',
@@ -144,7 +144,7 @@ export const TOPICS = [
     good: '미리 누적 값을 만들어 두고 질문에 빼기 한 번으로 답하는 흐름을 잡았어요.',
     focus: '질문마다 구간을 다시 더하는지(sum(arr[a:b])나 안쪽 for는 질문마다 O(N)), 누적 배열을 한 번 만들고 P[b] - P[a-1]로 답하는지, 배열 크기 n+1과 경계',
     challenge: '도전으로, 누적 배열 없이 질문마다 직접 더하면 덧셈이 몇 번 일어나는지 세어 보고 지금 풀이와 비교해 보세요.',
-    link: { href: raceHref('range-sums'), label: '구간 합 경주에서 차이 보기' },
+    link: { href: raceHref('range-sums'), label: '구간 합 비교에서 차이 보기' },
   },
   {
     key: 'two-pointer',

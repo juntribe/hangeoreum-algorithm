@@ -296,7 +296,7 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .pc-out li{opacity:.7}
 .score.pc-bad{color:var(--bad)}.score.pc-ok{color:var(--ok)}
 
-/* list로만 풀면? 경주 */
+/* 왜 자료구조를 쓸까? */
 .race-dialog{width:min(920px,calc(100% - 24px))}
 .race-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .race-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -318,6 +318,33 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .race-why h4,.race-code h4{margin:0 0 6px}
 .race-code textarea{width:100%;font-family:var(--mono,monospace);font-size:13px}
 .race-ds{margin:0;white-space:pre;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.why-question{border-inline-start:4px solid var(--acc);padding:4px 14px;margin:14px 0}
+.why-question h3{font-size:24px;margin:0 0 4px}
+.why-question p{margin:0}
+.why-step{display:flex;align-items:center;gap:10px;font-size:19px;margin:28px 0 8px}
+.why-step span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px}
+.race-dialog .why-story .stage.lab3d{height:clamp(340px,50vh,500px)}
+.why-lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}
+.why-lane{display:grid;gap:10px}
+.why-lane .lab-say{min-height:112px}
+.why-lane-head{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.why-lane-head i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px}
+.why-lane-head b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.why-lane .lab-code{overflow-x:auto}
+.why-big{font-size:17px}
+.why-mine{margin-top:14px}
+.why-mine summary{cursor:pointer;font-weight:600}
+.why-so{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--box)}
+.why-so>p{margin:0 0 10px}
+.why-rule{font-size:20px;font-weight:700}
+.why-so dl{display:grid;gap:8px;margin:0}
+.why-so dl div{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:8px}
+.why-so dt{font-weight:700}
+.why-so dd{margin:0}
+.why-problems{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.why-problems a{display:grid;gap:4px;height:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.why-problems a:hover,.why-problems a:focus-visible{border-color:var(--acc2)}
+.why-problems span{font-size:14px;color:var(--mute)}
 .web-badge{display:inline-block;font-size:12px;border:1px solid var(--acc2);color:var(--acc2);border-radius:999px;padding:1px 8px;margin-bottom:4px}
 /* 사이트 메뉴와 화면(대화상자 대신 주소가 있는 화면) */
 .page-wrap[hidden]{display:none}

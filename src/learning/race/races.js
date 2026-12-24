@@ -1,4 +1,5 @@
-// "list로만 풀면?" 경주: 같은 일을 list 풀이와 자료구조 풀이로 돌려 걸음 수를 비교한다.
+// "왜 자료구조를 쓸까?"의 큰 입력 비교: 같은 일을 list 풀이와 자료구조 풀이로 돌려 걸음 수를 센다.
+// 작은 입력을 한 걸음씩 보여 주는 이야기와 설명 글은 why.js에 있다.
 // 걸음 1 = 값 하나를 비교하거나 옮기는 일 1번. 파이썬의 `x in list`, `list.pop(0)`은 코드로는 한 줄이지만
 // 안에서는 여러 걸음을 쓰기 때문에, 줄 수를 세지 않고 여기서 같은 동작을 그대로 따라 하며 센다.
 // 실제 시간은 경주 화면이 Pyodide로 두 코드를 그대로 실행해서 잰다.
@@ -30,11 +31,8 @@ export const RACES = [
     tool: 'hash',
     title: '이미 본 적 있나?',
     situation: '방문 기록 N개가 차례로 들어와요. 이미 온 적 있는 방문자는 몇 번 나왔을까요?',
-    web: '웹에서는 같은 결제 요청이 두 번 왔는지, 이미 읽은 알림인지 확인할 때 이 모양이에요.',
     listName: 'list에서 찾기',
     dsName: 'set에서 찾기',
-    listWhy: '`x in seen`은 한 줄이지만, list는 앞에서부터 하나씩 비교해요. 이미 본 사람이 많을수록 한 번 찾는 데 걸음이 늘어요.',
-    dsWhy: 'set은 값으로 자리(이름표)를 바로 계산해서, 몇 명을 저장했든 평균 1걸음에 찾아요.',
     listCode: `n = int(input())
 visitors = list(map(int, input().split()))
 seen = []
@@ -74,12 +72,9 @@ print(again)`,
     tool: 'queue',
     title: '줄 맨 앞에서 꺼내기',
     situation: 'N명이 줄을 서 있고, 맨 앞 사람부터 한 명씩 입장해요. 입장한 사람의 번호를 모두 더하면?',
-    web: '웹에서는 작업 큐, 메시지 큐에서 먼저 온 일부터 꺼내 처리할 때 이 모양이에요. JS 배열 shift()도 대개 같은 문제를 겪어요.',
     listName: 'list.pop(0)',
     dsName: 'deque.popleft()',
-    listWhy: 'list는 값이 빈틈없이 붙어 있어서, 맨 앞을 빼면 뒤에 남은 사람이 모두 한 칸씩 당겨 서요. 줄이 길수록 한 번 꺼내는 데 걸음이 늘어요.',
-    dsWhy: 'deque는 양쪽 끝을 따로 기억해서, 맨 앞을 빼도 아무도 움직이지 않아요. 꺼낼 때마다 1걸음이에요.',
-    timeNote: '파이썬은 한 칸씩 당기는 일을 한 덩어리로 아주 빨리 해서, 실제 시간은 걸음 어림보다 훨씬 짧아요. 그래도 N이 2배가 되면 시간이 약 4배로 늘어나는 건 같아서, 코테 입력이 수십만~백만이면 결국 시간 초과가 나요.',
+    timeNote: '파이썬과 자바는 한 칸씩 당기는 일을 한 덩어리로 아주 빨리 해서, 실제 시간은 걸음 어림보다 훨씬 짧아요. 그래도 N이 2배가 되면 시간이 약 4배로 늘어나는 건 같아서, 코테 입력이 수십만~백만이면 결국 시간 초과가 나요.',
     listCode: `n = int(input())
 line = list(map(int, input().split()))
 total = 0
@@ -111,11 +106,8 @@ print(total)`,
     ask: 'ds',
     title: '가장 급한 것 꺼내기',
     situation: '작업 N개의 급한 정도(작을수록 급함)가 있어요. 가장 급한 작업부터 하나씩 처리하면서, 처리 순서 × 급한 정도를 모두 더하면?',
-    web: '웹에서는 작업 스케줄러가 다음에 실행할 작업을 고르거나, 급한 알림부터 보낼 때 이 모양이에요.',
     listName: 'min() + remove()',
     dsName: 'heapq.heappop()',
-    listWhy: '매번 min()으로 남은 작업을 모두 훑고, remove()로 그 자리를 찾아 뒤를 당겨요. 한 번 꺼낼 때마다 남은 개수만큼 두 번 걸어요.',
-    dsWhy: '힙은 가장 급한 것을 늘 맨 위에 두고, 꺼낸 뒤에는 트리 높이(log₂ N)만큼만 자리를 고쳐요. 10만 개여도 한 번에 17걸음쯤이에요.',
     stepNote: '힙 쪽 걸음은 "꺼낼 때마다 트리 높이만큼"으로 센 어림이에요.',
     listCode: `n = int(input())
 tasks = list(map(int, input().split()))
@@ -151,11 +143,8 @@ print(total)`,
     tool: 'stack',
     title: '다음에 더 따뜻한 날',
     situation: 'N일의 기온이 있어요. 날마다 "며칠 뒤에 처음으로 더 따뜻해지나?"를 구해 모두 더하면? (더 따뜻한 날이 없으면 0)',
-    web: '웹에서는 주가·지표 차트에서 "다음 고점까지 며칠" 같은 표시나, 되돌리기(undo)처럼 가장 최근 것부터 처리할 때 이 모양이에요.',
     listName: '날마다 앞으로 훑기',
     dsName: '스택에 기다리게 하기',
-    listWhy: '날마다 그다음 날부터 하나씩 비교해요. 기온이 계속 내려가다 마지막에 오르면, 거의 모든 날이 끝까지 훑어요.',
-    dsWhy: '아직 답을 못 찾은 날을 스택에 쌓아 두고, 더 따뜻한 날이 오면 맨 위부터 꺼내 답을 정해요. 날마다 한 번 넣고 한 번 빼서 2N걸음 정도예요.',
     listCode: `n = int(input())
 t = list(map(int, input().split()))
 total = 0
@@ -201,11 +190,8 @@ print(total)`,
     tool: 'union-find',
     title: '같은 그룹 합치기',
     situation: 'N명이 처음엔 모두 따로예요. "a와 b는 같은 그룹" 소식이 N개 들어오면, 마지막에 그룹은 몇 개일까요?',
-    web: '웹에서는 같은 사람의 계정 합치기, 친구 무리 묶기, 서로 연결된 서버 묶음 찾기가 이 모양이에요.',
     listName: '이름표 list 고쳐 쓰기',
     dsName: '유니온 파인드',
-    listWhy: '사람마다 그룹 이름표를 list에 적어 두면, 두 그룹을 합칠 때 N명의 이름표를 모두 확인해 바꿔야 해요.',
-    dsWhy: '그룹마다 대표 한 명만 가리키게 하고, 합칠 때는 대표끼리만 이어요. 대표를 찾으며 지나간 사람은 대표를 바로 가리키게 고쳐서 점점 더 빨라져요.',
     listCode: `n = int(input())
 group = list(range(n))            # 사람마다 그룹 이름표
 for _ in range(n):
@@ -265,11 +251,8 @@ print(groups)`,
     ask: 'ds',
     title: '구간 합 질문 N개',
     situation: '숫자 N개가 있고, "l번째부터 r번째까지의 합은?" 질문이 N개 들어와요. 모든 답을 더하면?',
-    web: '웹에서는 대시보드의 기간별 합계(이번 달 매출, 지난 7일 방문자)를 여러 번 물을 때 이 모양이에요.',
     listName: '질문마다 다시 더하기',
     dsName: '누적 합',
-    listWhy: 'sum(a[l:r+1])은 한 줄이지만 구간의 숫자를 하나씩 더해요. 구간이 길고 질문이 많으면 같은 덧셈을 수없이 반복해요.',
-    dsWhy: '앞에서부터의 합을 한 번(N걸음) 만들어 두면, 질문마다 뺄셈 한 번으로 답해요.',
     listCode: `n = int(input())
 a = list(map(int, input().split()))
 total = 0
@@ -316,7 +299,7 @@ export const racesFor = tool => RACES.filter(race => race.tool === tool);
 
 // N을 10배로 늘리면 list 쪽 걸음은 몇 배가 될까? 예측 문제의 선택지와 정답.
 // race.ask가 'ds'면 자료구조 쪽을 묻는다. 같은 답(100배)만 반복되지 않게 섞는다.
-export function growthQuestion(race) {
+export function growthQuestion(race, names = { list: race.listName, ds: race.dsName }) {
   const side = race.ask === 'ds' ? 'ds' : 'list';
   const ratio = race.run(10000)[side] / race.run(1000)[side];
   const options = [
@@ -327,9 +310,9 @@ export function growthQuestion(race) {
   const nearest = options.reduce((best, item) => Math.abs(Math.log(item.x / ratio)) < Math.abs(Math.log(best.x / ratio)) ? item : best);
   const why = side === 'list'
     ? 'N이 10배가 되면 찾거나 옮길 대상도 10배, 그 일을 하는 횟수도 10배라서 곱하면 약 100배가 돼요.'
-    : race.dsName + ' 쪽은 한 번에 드는 걸음이 거의 그대로라서, 일이 10배면 걸음도 10배쯤이에요. list 쪽은 그사이 약 100배가 돼요.';
+    : names.ds + ' 쪽은 한 번에 드는 걸음이 거의 그대로라서, 일이 10배면 걸음도 10배쯤이에요. list 쪽은 그사이 약 100배가 돼요.';
   return {
-    q: 'N을 1,000에서 10,000으로 10배 늘리면, ' + (side === 'list' ? race.listName : race.dsName) + ' 쪽 걸음 수는 몇 배가 될까요?',
+    q: 'N을 1,000에서 10,000으로 10배 늘리면, ' + names[side] + ' 쪽 걸음 수는 몇 배가 될까요?',
     options: options.map(item => ({ ...item, ok: item === nearest })), ratio, why,
   };
 }

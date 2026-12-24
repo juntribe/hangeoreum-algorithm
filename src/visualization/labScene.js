@@ -17,6 +17,7 @@ import { canvasTex, createEnvironment, createRobot, createStage, createStageTip,
     robot:     { x, y, z } | null               로봇이 설 자리
     focus:     { x, y, z, box } | null          카메라 따라가기가 다가갈 곳. box: 이때 화면에 함께 담을 점 [{x,y,z}]
     bounds:    { minX, maxX, minZ, maxZ, maxY }  전체 보기에 담을 범위
+    fitBounds: true면 블록이 드나들어도 카메라가 흔들리지 않게 늘 bounds 전체를 담는다
   }
 */
 
@@ -245,6 +246,11 @@ export function createLabScene(host, canvas) {
     // 그림이 실제로 차지하는 점(블록·막대·로봇·글자판)이 있으면 그것으로, 없으면 범위 상자로 맞춘다.
     const points = [];
     const box = (x, y, z, w, h, d) => { for (const sx of [-w / 2, w / 2]) for (const sy of [0, h]) for (const sz of [-d / 2, d / 2]) points.push({ x: x + sx, y: y + sy, z: z + sz }); };
+    if (view?.fitBounds) {
+      box((b.minX + b.maxX) / 2, 0, b.maxZ, b.maxX - b.minX, 0, 0);
+      box((b.minX + b.maxX) / 2, b.maxY, b.minZ, b.maxX - b.minX, 0, 0);
+      return fitPoints(cam, OFF, points, { minDistance: 13, ...pads() });
+    }
     for (const o of view?.blocks ?? []) box(o.x, o.y, o.z, BLOCK.w + .3, BLOCK.h, BLOCK.w + .3);
     for (const o of view?.marks ?? []) { const size = o.size ?? .6; box(o.x, o.y - size / 2, o.z, size * (1 + o.text.length * .6), size, 0); }
     for (const o of view?.plates ?? []) box(o.x, o.y - .5, o.z, 3, 1, .6);

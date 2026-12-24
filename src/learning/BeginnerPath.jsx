@@ -52,8 +52,8 @@ function ToolLinks({ item, onPractice, onRace }) {
         </p>
       )}
       {races.length > 0 && (
-        <p className="tool-practice"><b>list로만 풀면?</b>
-          {races.map(race => <button type="button" key={race.id} className="small" onClick={() => onRace(race.id)}>{race.title} 경주</button>)}
+        <p className="tool-practice"><b>왜 이 도구를 쓸까?</b>
+          {races.map(race => <button type="button" key={race.id} className="small" onClick={() => onRace(race.id)}>{race.title}</button>)}
         </p>
       )}
     </div>
