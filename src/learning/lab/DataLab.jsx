@@ -73,7 +73,7 @@ export default function DataLab({ initial, onChoose }) {
   const hasPrev = fi > 0 || run.cursor > 0;
   const entries = run.history.slice(1, run.cursor + 1).map(item => item.entry);
   const finishedEntries = complete ? entries : entries.slice(0, -1);
-  const total = finishedEntries.reduce((sum, entry) => ({ cost: sum.cost + entry.cost, listCost: sum.listCost + entry.listCost }), { cost: 0, listCost: 0 });
+  const total = finishedEntries.reduce((sum, entry) => sum + entry.cost, 0);
 
   // 주소(#/learn/lab/<id>)가 바뀌면 그 실험실로 바꾼다.
   useEffect(() => { if (initial && initial !== labId && labById(initial)) choose(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
@@ -166,7 +166,7 @@ export default function DataLab({ initial, onChoose }) {
       <div className="dialog-heading">
         <div>
           <h2 id="labTitle">자료구조 실험실</h2>
-          <p>자료구조 하나를 골라 넣고 빼고 찾아봐요. 실행 전에 결과를 먼저 예측하고, 같은 일을 list로 했을 때와 걸음 수를 비교해요.</p>
+          <p>자료구조 하나를 골라 넣고 빼고 찾아봐요. 실행 전에 결과를 먼저 예측하고, 한 단계씩 어떻게 움직이는지 봐요.</p>
         </div>
       </div>
       <div className="race-tabs" role="group" aria-label="자료구조 고르기">
@@ -288,7 +288,7 @@ export default function DataLab({ initial, onChoose }) {
 
       {complete && cur.entry && cur.entry.note !== f.say && <div className="msg" role="status">{cur.entry.note}</div>}
       <div className="runbar lab-steps">
-        <span className="lab-total">지금까지 걸음 <b>{lab.title} {total.cost}</b> · 같은 일을 list로 하면 <b>{total.listCost}</b></span>
+        <span className="lab-total">지금까지 <b>{total}걸음</b></span>
       </div>
 
       <div className="lab-log">
@@ -302,7 +302,7 @@ export default function DataLab({ initial, onChoose }) {
         </div>
         {entries.length ? (
           <table className="race-table">
-            <thead><tr><th scope="col">#</th><th scope="col">코드 한 줄</th><th scope="col">결과</th><th scope="col">{lab.title} 걸음</th><th scope="col">list 걸음</th></tr></thead>
+            <thead><tr><th scope="col">#</th><th scope="col">코드 한 줄</th><th scope="col">결과</th><th scope="col">걸음</th></tr></thead>
             <tbody>
               {entries.map((entry, index) => (
                 <tr key={index}>
@@ -311,8 +311,7 @@ export default function DataLab({ initial, onChoose }) {
                   {index < finishedEntries.length ? <>
                     <td>{inLanguage(entry.result, lang) ?? '-'}</td>
                     <td>{entry.cost}</td>
-                    <td className={entry.listCost > entry.cost ? 'lab-worse' : undefined}>{entry.listCost}</td>
-                  </> : <td colSpan={3}>단계 진행 중</td>}
+                  </> : <td colSpan={2}>단계 진행 중</td>}
                 </tr>
               ))}
             </tbody>

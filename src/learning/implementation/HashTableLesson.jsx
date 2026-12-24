@@ -54,7 +54,7 @@ function describeStep(step, example, bucket, waiting) {
 }
 
 function HashDemo({ example }) {
-  const [{ frames, bucket, sum, listComparisons }] = useState(() => traceHashTable(example));
+  const [{ frames, bucket, sum }] = useState(() => traceHashTable(example));
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const step = frames[index];
@@ -124,7 +124,7 @@ function HashDemo({ example }) {
       <div className="implementation-analysis">
         <h3>키가 같은 버킷에 모이면 어떻게 될까요?</h3>
         <p>서로 다른 키가 같은 버킷에 들어가는 일을 충돌이라고 해요. 해시 테이블은 그 버킷의 연결 리스트에서만 키를 비교해요. 키 N개가 버킷 B개에 고르게 퍼지면 한 버킷에 평균 N/B개가 들어가요. 한 버킷에 모두 모이면 최악에는 N개를 훑어요.</p>
-        {done && <p role="status">이 연산에서 <b>버킷 안의 키 비교 {step.comparisons}회</b>가 필요했어요. 같은 키를 하나의 리스트에서 처음부터 찾아보면 <b>{listComparisons}회</b> 비교해요.</p>}
+        {done && <p role="status">이 연산에서 <b>버킷 안의 키 비교 {step.comparisons}회</b>가 필요했어요.</p>}
       </div>
     </>
   );

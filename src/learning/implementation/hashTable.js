@@ -33,7 +33,7 @@ export function traceHashTable({ keys, op, key }) {
     });
   }
   frames.push({ kind: 'done', buckets: hashLab.slots(result.state), comparisons, found });
-  return { frames, bucket, sum: codeSum(key), listComparisons: keys.length ? result.listCost : 0 };
+  return { frames, bucket, sum: codeSum(key) };
 }
 
 // 채점을 통과한 뒤에만 보여 준다.
