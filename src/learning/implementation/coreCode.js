@@ -89,3 +89,16 @@ export function visibleParts({ parts }, open = []) {
 }
 
 export const fullCode = lines => lines.map(({ parts }) => parts.map(part => (Array.isArray(part) ? part[0] : part)).join('')).join('\n');
+
+// 함수가 여럿인 핵심 코드에서 n번째 함수만 고른다(빈 줄로 나뉜다). 실험실이 연산 하나의 코드만 보여 줄 때 쓴다.
+export function functionOf(code, n) {
+  const pick = lines => {
+    const groups = [[]];
+    for (const row of lines) {
+      if (row.parts.length) groups.at(-1).push(row);
+      else groups.push([]);
+    }
+    return groups[n];
+  };
+  return { java: pick(code.java), py: pick(code.py) };
+}

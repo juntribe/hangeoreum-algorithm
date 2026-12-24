@@ -5,6 +5,7 @@
 // story() = { cap: 가로 칸 수, frames: [장면...] }
 // 장면 = { at: [지금 도는 코드 줄 이름], say, note: 무대 글자, cells: [{ id, text, pos, row? }], hot: [id], links?: [[자식, 부모]], ... }
 import { coreLines } from '../implementation/coreCode.js';
+import { STRUCTURES } from '../structures.js';
 
 const code = (java, py) => ({ java: coreLines(java), py: coreLines(py) });
 
@@ -13,14 +14,14 @@ const josa = (n, batchim, plain) => n + ('013678'.includes(String(n).at(-1)) ? b
 
 function hashStory() {
   const orders = [15, 30, 10, 30, 35], cap = 7, cells = [];
-  const frames = [{ at: [], note: '칸 번호 = 주문 번호 ÷ 7의 나머지', cells: [], hot: [], say: '번호가 붙은 빈칸이 일곱 개 있어요. 주문 번호가 차례로 들어와요.' }];
+  const frames = [{ at: [], note: '버킷 번호 = 주문 번호 ÷ 7의 나머지', cells: [], hot: [], say: '버킷(번호가 붙은 칸)이 일곱 개 있어요. 주문 번호가 차례로 들어와요.' }];
   for (const v of orders) {
     const slot = v % cap, id = 'o' + v, found = cells.some(cell => cell.id === id);
     frames.push({ at: ['find'], note: `${v} ÷ 7의 나머지 = ${slot}`, cells: [...cells], hot: found ? [id] : [], slot,
-      say: `${v}번 주문의 자리는 계산하면 ${slot}번 칸이에요. 그 칸만 열어 봐요. ` + (found ? '이미 들어 있어요!' : '비어 있으니 처음 온 주문이에요.') });
+      say: `${v}번 주문의 자리는 계산하면 ${slot}번 버킷이에요. 그 버킷만 열어 봐요. ` + (found ? '이미 들어 있어요!' : '비어 있으니 처음 온 주문이에요.') });
     if (!found) cells.push({ id, text: String(v), pos: slot });
-    frames.push({ at: [found ? 'again' : 'add'], note: found ? `${v}번은 이미 처리한 주문` : `${v}번을 ${slot}번 칸에`, cells: [...cells], hot: [id], slot,
-      say: found ? `${v}번은 두 번 들어온 주문이에요. 넣을 때와 찾을 때 같은 계산을 하니 바로 알아챘어요.` : `방금 계산한 ${slot}번 칸에 ${v}번을 넣어요. 다음에 또 오면 이 칸만 보면 돼요.` });
+    frames.push({ at: [found ? 'again' : 'add'], note: found ? `${v}번은 이미 처리한 주문` : `${v}번을 ${slot}번 버킷에`, cells: [...cells], hot: [id], slot,
+      say: found ? `${v}번은 두 번 들어온 주문이에요. 넣을 때와 찾을 때 같은 계산을 하니 바로 알아챘어요.` : `방금 계산한 ${slot}번 버킷에 ${v}번을 넣어요. 다음에 또 오면 이 버킷만 보면 돼요.` });
   }
   return { cap, frames };
 }
@@ -94,7 +95,7 @@ function unionStory() {
   const parent = Array.from({ length: n }, (_, i) => i), size = Array(n).fill(1);
   const cells = parent.map(i => ({ id: 'p' + i, text: String(i), pos: i }));
   const links = () => parent.flatMap((to, i) => (to === i ? [] : [['p' + i, 'p' + to]]));
-  const find = x => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+  const find = x => { if (parent[x] !== x) parent[x] = find(parent[x]); return parent[x]; };
   const frames = [{ at: [], note: '선 = "내 대표는 저 사람"', cells, hot: [], links: [], say: '여섯 명이 아직 모두 따로예요. 저마다 자기가 대표예요.' }];
   for (const [x, y] of pairs) {
     const before = links().length;
@@ -131,14 +132,12 @@ function prefixStory() {
   return { cap: a.length + 1, frames };
 }
 
-export const WHY = [
+const ITEMS = [
   {
-    tool: 'hash', name: '해시', layout: 'slots', story: hashStory,
+    id: 'hash', tool: 'hash', layout: 'slots', story: hashStory,
     need: '"이거 이미 있나?"를 바로 알아야 할 때',
     scene: '결제 버튼을 두 번 누르면 같은 주문 번호가 두 번 들어와요. 이미 처리한 번호인지 그 자리에서 알아야 두 번 결제되지 않아요.',
-    rule: '값을 계산해서 나온 칸에 넣어요.',
-    gain: '찾을 때도 같은 계산을 하면 어느 칸인지 바로 나와요. 아무리 많이 담아도 그 칸만 열어 보면 돼요.',
-    note: '다른 값이 같은 칸에 올 수도 있어요. 그때는 그 칸 안에서만 비교해요. 그래서 O(1)은 값이 칸에 고르게 퍼졌을 때의 평균이고, 한 칸에 몰리면 느려져요.',
+    gain: '찾을 때도 같은 계산을 하면 어느 버킷인지 바로 나와요. 아무리 많이 담아도 그 버킷만 열어 보면 돼요.',
     code: code(`
 |static int again(int[] orders) {
 |    Set<Integer> done = new HashSet<>();
@@ -161,11 +160,6 @@ again|            count += 1
 |        else:
 add|            done.add(v)
 |    return count`),
-    costs: [
-      { op: '넣기', cost: 'O(1)', why: '칸 번호를 한 번 계산하고 그 칸에 넣어요.' },
-      { op: '있는지 찾기', cost: 'O(1)', why: '같은 계산으로 나온 칸 하나만 열어 봐요.' },
-      { op: '빼기', cost: 'O(1)', why: '찾은 칸에서 바로 꺼내요.' },
-    ],
     work: ['같은 결제 요청 막기', '로그인한 사용자의 세션 찾기', '장바구니에 이미 담았는지 확인'],
     signal: ['"중복", "이미 나온"', '"몇 번 나왔나"', '이름으로 값을 찾기'],
     problems: [
@@ -174,10 +168,9 @@ add|            done.add(v)
     ],
   },
   {
-    tool: 'queue', name: '큐', layout: 'row', story: queueStory,
+    id: 'queue', tool: 'queue', layout: 'row', story: queueStory,
     need: '먼저 온 순서대로 처리해야 할 때',
     scene: '주문이 한꺼번에 몰려도 먼저 들어온 주문부터 처리해야 공평해요. 기다리는 일을 순서대로 담아 둘 줄이 필요해요.',
-    rule: '넣을 때는 맨 뒤, 꺼낼 때는 맨 앞이에요.',
     gain: '순서를 따로 적거나 정렬하지 않아도, 꺼내기만 하면 언제나 가장 먼저 온 것이 나와요.',
     code: code(`
 |static List<Integer> serve(int[] people) {
@@ -200,11 +193,6 @@ offer|        line.append(p)
 |    while line:
 poll|        order.append(line.popleft())
 |    return order`),
-    costs: [
-      { op: '맨 뒤에 넣기', cost: 'O(1)', why: '맨 뒤 자리를 기억하고 있어서 바로 넣어요.' },
-      { op: '맨 앞 꺼내기', cost: 'O(1)', why: '맨 앞 자리만 다음 사람으로 바꾸면 끝이에요.' },
-      { op: '맨 앞 보기', cost: 'O(1)', why: '맨 앞이 어디인지 이미 알고 있어요.' },
-    ],
     work: ['주문·메일 발송 대기열', '프린터 인쇄 순서', '들어온 요청을 차례로 처리하는 서버'],
     signal: ['"순서대로 처리"', '"맨 앞을 빼서 맨 뒤로"', '가까운 곳부터 퍼지기(BFS)'],
     problems: [
@@ -213,11 +201,10 @@ poll|        order.append(line.popleft())
     ],
   },
   {
-    tool: 'heap', name: '힙', layout: 'heap', story: heapStory,
+    id: 'heap', tool: 'heap', layout: 'heap', story: heapStory,
     need: '늘 가장 급한 것부터 꺼내야 할 때',
     scene: '응급실은 온 순서가 아니라 급한 순서로 진료해요. 새 환자가 계속 들어와도 "지금 가장 급한 사람"을 바로 알아야 해요.',
-    rule: '위에 있는 값이 바로 아래 값보다 늘 급해요.',
-    gain: '이 규칙만 지키면 맨 위가 언제나 가장 급한 것이에요. 넣고 뺄 때는 위아래로 이어진 길만 고치면 돼요.',
+    gain: '급한 정도를 숫자로 적어 작을수록 급하다고 하면, 맨 위가 언제나 가장 급한 것이에요. 넣고 뺄 때는 위아래로 이어진 길만 고치면 돼요.',
     code: code(`
 |static List<Integer> work(int[] tasks) {
 |    var heap = new PriorityQueue<Integer>();
@@ -239,11 +226,6 @@ add|        heapq.heappush(heap, t)
 |    while heap:
 take|        order.append(heapq.heappop(heap))
 |    return order`),
-    costs: [
-      { op: '가장 급한 것 보기', cost: 'O(1)', why: '언제나 맨 위에 있어요.' },
-      { op: '넣기', cost: 'O(log N)', why: '맨 아래에서 위로 이어진 길만 올라가요. 한 층마다 자리가 두 배라 10만 개도 17층이에요.' },
-      { op: '가장 급한 것 꺼내기', cost: 'O(log N)', why: '맨 위로 올린 값이 아래로 이어진 길 하나만 내려가요.' },
-    ],
     work: ['급한 알림부터 보내기', '예약 시각이 가장 빠른 작업 실행', '길 찾기에서 가장 가까운 곳 고르기'],
     signal: ['"가장 작은(큰) 것을 꺼내고 다시 넣기"', '"실시간으로 상위 K개"', '다익스트라 최단 경로'],
     problems: [
@@ -252,10 +234,9 @@ take|        order.append(heapq.heappop(heap))
     ],
   },
   {
-    tool: 'stack', name: '스택', layout: 'tower', story: stackStory,
+    id: 'stack', tool: 'stack', layout: 'tower', story: stackStory,
     need: '가장 최근 것부터 되짚어야 할 때',
     scene: '되돌리기를 누르면 방금 한 일부터 취소돼요. 괄호도 가장 나중에 연 것부터 닫혀야 해요. 마지막에 넣은 것이 먼저 필요해요.',
-    rule: '넣는 곳도 꺼내는 곳도 맨 위 하나뿐이에요.',
     gain: '맨 위에는 언제나 가장 최근 것이 있어요. 무엇이 마지막이었는지 따로 기억하지 않아도 돼요.',
     code: code(`
 |static boolean matched(String s) {
@@ -282,11 +263,6 @@ push|            open.append(c)
 pop|        elif not open or open.pop() != pair[c]:
 |            return False
 end|    return not open`),
-    costs: [
-      { op: '넣기', cost: 'O(1)', why: '맨 위에 올리기만 해요.' },
-      { op: '꺼내기', cost: 'O(1)', why: '맨 위에서 하나만 집어요. 아래는 건드리지 않아요.' },
-      { op: '맨 위 보기', cost: 'O(1)', why: '가장 최근 것이 늘 맨 위에 있어요.' },
-    ],
     work: ['편집기의 되돌리기', '브라우저 뒤로 가기', '함수가 끝나면 부른 곳으로 돌아가기'],
     signal: ['"짝이 맞는지"', '"가장 최근"', '"뒤에서 처음 나오는 더 큰 값"'],
     problems: [
@@ -295,18 +271,16 @@ end|    return not open`),
     ],
   },
   {
-    tool: 'union-find', name: '유니온 파인드', layout: 'links', story: unionStory,
+    id: 'union-find', tool: 'union-find', layout: 'links', story: unionStory,
     need: '"둘이 같은 무리인가?"를 계속 물을 때',
     scene: '친구 소식이 하나씩 들어올 때마다 무리가 합쳐져요. 친구의 친구까지 이어진 두 사람이 같은 무리인지 바로 답해야 해요.',
-    rule: '무리마다 대표 한 명을 두고, 선을 따라가면 대표가 나와요.',
     gain: '대표가 같은지만 보면 같은 무리인지 알아요. 합칠 때는 대표끼리 선 하나만 이으면 끝이에요.',
     code: code(`
 |static int find(int[] parent, int x) {
-find|    while (parent[x] != x) {
-find|        parent[x] = parent[parent[x]];
-find|        x = parent[x];
+find|    if (parent[x] != x) {
+find|        parent[x] = find(parent, parent[x]);
 |    }
-|    return x;
+find|    return parent[x];
 |}
 |static int groups(int n, int[][] pairs) {
 |    int[] parent = new int[n];
@@ -330,10 +304,9 @@ link|        parent[b] = a;
 |    return count;
 |}`, `
 |def find(parent, x):
-find|    while parent[x] != x:
-find|        parent[x] = parent[parent[x]]
-find|        x = parent[x]
-|    return x
+find|    if parent[x] != x:
+find|        parent[x] = find(parent, parent[x])
+find|    return parent[x]
 |def groups(n, pairs):
 |    parent = [i for i in range(n)]
 |    size = [1] * n
@@ -348,11 +321,6 @@ link|        parent[b] = a
 |        size[a] += size[b]
 |        count -= 1
 |    return count`),
-    costs: [
-      { op: '대표 찾기', cost: '거의 O(1)', why: '따라간 길을 대표 가까이로 고쳐 두니 선이 아주 짧게 유지돼요.' },
-      { op: '합치기', cost: '거의 O(1)', why: '대표 둘을 찾은 뒤 선 하나만 이어요.' },
-      { op: '같은 무리인지 묻기', cost: '거의 O(1)', why: '두 사람의 대표를 찾아 같은지만 봐요.' },
-    ],
     work: ['같은 사람의 여러 계정 합치기', '서로 연결된 서버 묶음 찾기', '사진에서 이어진 영역 묶기'],
     signal: ['"친구의 친구도 친구"', '"연결된 묶음은 몇 개"', '합치기와 확인이 섞여 들어옴'],
     problems: [
@@ -361,7 +329,7 @@ link|        parent[b] = a
     ],
   },
   {
-    tool: 'prefix-sum', name: '누적 합', layout: 'row', story: prefixStory,
+    id: 'prefix-sum', tool: 'prefix-sum', name: '누적 합', kind: 'technique', layout: 'row', story: prefixStory,
     need: '기간을 바꿔 가며 합계를 계속 물을 때',
     scene: '매출 화면에서 "2일부터 5일까지", "1일부터 3일까지"처럼 기간만 바꿔 합계를 물어요. 어떤 기간이든 바로 답해야 해요.',
     rule: '값 대신 "처음부터 여기까지의 합계"를 담아요.',
@@ -401,10 +369,16 @@ answer|        answers.append(s[r + 1] - s[l])
   },
 ];
 
-export const whyFor = tool => WHY.find(item => item.tool === tool) ?? null;
+// 자료구조의 이름·순서·규칙·비용은 세 화면이 함께 쓰는 structures.js에서 온다. 자료구조가 아닌 기법(누적 합)은 맨 뒤에 따로 둔다.
+export const WHY = [
+  ...STRUCTURES.flatMap(({ id, name, rule, costs, note }) => ITEMS.filter(item => item.id === id).map(item => ({ ...item, name, rule, costs, note }))),
+  ...ITEMS.filter(item => item.kind === 'technique'),
+];
+
+export const whyFor = id => WHY.find(item => item.id === id) ?? null;
 
 const stories = new Map();
-export function storyOf(tool) {
-  if (!stories.has(tool)) stories.set(tool, whyFor(tool).story());
-  return stories.get(tool);
+export function storyOf(id) {
+  if (!stories.has(id)) stories.set(id, whyFor(id).story());
+  return stories.get(id);
 }

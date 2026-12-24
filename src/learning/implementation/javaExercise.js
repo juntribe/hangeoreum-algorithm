@@ -1,4 +1,4 @@
-const beforeMethods = 'import java.util.Scanner;\npublic class Main {\n';
+const beforeMethods = 'import java.util.*;\npublic class Main {\n';
 
 export const exerciseLineOffset = beforeMethods.split('\n').length - 1;
 

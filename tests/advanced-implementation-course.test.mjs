@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { advancedLessons } from '../src/learning/implementation/advancedLessons.js';
+import { advancedLessons, stackLesson } from '../src/learning/implementation/advancedLessons.js';
 import { advancedSolutions as solutions } from '../src/learning/implementation/advancedSolutions.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
 
-for (const { id, demos, exercise } of advancedLessons) {
+for (const { id, demos, exercise } of [stackLesson, ...advancedLessons]) {
   test(`${id}: each demo has complete rows, a reachable quiz and valid route`, () => {
     assert.deepEqual(parseRoute(implementationHref(id, 'java')), { page: 'learn', sub: 'implementation', id, view: 'java' });
     for (const demo of demos) {

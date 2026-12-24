@@ -1,5 +1,22 @@
 // 채점을 통과한 뒤에만 보여 주는 모범 코드. 열쇠는 단원 id다.
 export const advancedSolutions = {
+  stack: `static void push(int value) {
+    if (size == data.length) grow();
+    data[size] = value;
+    size++;
+}
+
+static Integer pop() {
+    if (size == 0) return null;
+    int top = data[size - 1];
+    size--;
+    return top;
+}
+
+static Integer peek() {
+    if (size == 0) return null;
+    return data[size - 1];
+}`,
   'union-find': `static int find(int x) {
     if (parent[x] != x) parent[x] = find(parent[x]);
     return parent[x];
@@ -18,36 +35,33 @@ static boolean unite(int a, int b) {
     size[a] += size[b];
     return true;
 }`,
-  'graph-traversal': `static String bfs(int[][] graph, int start) {
-    int[] queue = new int[graph.length];
-    boolean[] seen = new boolean[graph.length];
-    int head = 0;
-    int tail = 0;
-    queue[tail++] = start;
+  'graph-traversal': `static String bfs(List<List<Integer>> graph, int start) {
+    boolean[] seen = new boolean[graph.size()];
+    Queue<Integer> queue = new ArrayDeque<>();
+    queue.offer(start);
     seen[start] = true;
     String order = "";
-    while (head < tail) {
-        int u = queue[head++];
+    while (!queue.isEmpty()) {
+        int u = queue.poll();
         order += " " + u;
-        for (int v = 0; v < graph.length; v++) {
-            if (graph[u][v] != 0 && !seen[v]) {
-                seen[v] = true;
-                queue[tail++] = v;
-            }
+        for (int v : graph.get(u)) {
+            if (seen[v]) continue;
+            seen[v] = true;
+            queue.offer(v);
         }
     }
     return order.trim();
 }
 
-static String dfs(int[][] graph, int start) {
-    return visit(graph, start, new boolean[graph.length]).trim();
+static String dfs(List<List<Integer>> graph, int start) {
+    return visit(graph, start, new boolean[graph.size()]).trim();
 }
 
-static String visit(int[][] graph, int u, boolean[] seen) {
+static String visit(List<List<Integer>> graph, int u, boolean[] seen) {
     seen[u] = true;
     String order = " " + u;
-    for (int v = 0; v < graph.length; v++) {
-        if (graph[u][v] != 0 && !seen[v]) order += visit(graph, v, seen);
+    for (int v : graph.get(u)) {
+        if (!seen[v]) order += visit(graph, v, seen);
     }
     return order;
 }`,

@@ -503,3 +503,5 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .cr-next{font-size:14px;color:var(--mute)}
 .cr-retest{margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
 .cr-retest pre{margin:0;padding:6px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:9em;overflow:auto}
+.structure-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.structure-costs h3{font-size:17px;margin:20px 0 6px}

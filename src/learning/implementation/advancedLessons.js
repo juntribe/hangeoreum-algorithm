@@ -1,15 +1,31 @@
-import { csHref, implementationHref, labHref } from '../../routes.js';
+import { csHref, implementationHref } from '../../routes.js';
+import { structureOf } from '../structures.js';
+import { stackDemo } from './stack.js';
 import {
   backtrackingExercise, dynamicProgrammingExercise, greedyExercise, shortestPathExercise,
-  spanningTreeExercise, topologicalExercise, traversalExercise, unionFindExercise,
+  spanningTreeExercise, stackExercise, topologicalExercise, traversalExercise, unionFindExercise,
 } from './advancedExercises.js';
 import { backtrackingDemo, dynamicProgrammingDemo, greedyDemo } from './advancedDesign.js';
 import { shortestPathDemo, spanningTreeDemo, topologicalDemo, traversalDemo, unionFindDemo } from './advancedGraphs.js';
 
+export const stackLesson = {
+  id: 'stack',
+  name: structureOf('stack').name,
+  title: '배열로 스택 만들기',
+  traceLabel: '맨 위에 넣고 꺼내기',
+  demos: [stackDemo()],
+  exercise: stackExercise,
+  practice: 'push, pop, peek 구현하러 가기',
+  next: { href: implementationHref('circular-queue'), label: '원형 큐에서 배열 칸 다시 쓰기' },
+  problem: { href: '#bracket', label: '괄호 짝 맞추기 문제로 가기' },
+  related: { href: csHref('return-address'), label: '함수 호출이 쌓이는 스택 살펴보기' },
+  explanation: 'push, pop, peek은 모두 맨 위 칸 하나만 다뤄서 O(1)이에요. pop은 값을 지우지 않고 size만 줄여요. 남은 값은 다음 push가 덮어써요. 배열이 꽉 차면 동적 배열처럼 두 배로 옮기므로, push의 O(1)은 여러 번 넣었을 때의 평균이에요.',
+};
+
 export const advancedLessons = [
   {
     id: 'union-find',
-    name: '유니온 파인드',
+    name: structureOf('union-find').name,
     title: '유니온 파인드로 집합 합치기',
     traceLabel: '대표와 경로 압축',
     demos: [unionFindDemo()],
@@ -21,7 +37,7 @@ export const advancedLessons = [
   },
   {
     id: 'graph-traversal',
-    name: 'BFS·DFS',
+    name: structureOf('graph').name + ' (BFS·DFS)',
     title: 'BFS와 DFS로 그래프 탐색하기',
     traceLabel: '대기열과 호출 경로',
     demos: [traversalDemo(true), traversalDemo(false)],
@@ -29,9 +45,8 @@ export const advancedLessons = [
     practice: 'bfs와 dfs 구현하러 가기',
     next: { href: implementationHref('topological-sort'), label: '선행 조건을 위상 정렬하기' },
     problem: { href: '#maze-bfs', label: '미로 최단 거리 문제로 가기' },
-    lab: { href: labHref('graph'), label: '3D 실험실에서 그래프 조작하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
-    explanation: 'BFS는 간선의 비용이 모두 같을 때 시작점에 가까운 순서대로 방문해요. DFS는 한 갈래를 끝까지 방문한 뒤 돌아와요. 인접 리스트를 쓰면 둘 다 O(V + E), 이 Java 실습처럼 인접 행렬을 훑으면 O(V²)입니다.',
+    explanation: 'BFS는 간선의 비용이 모두 같을 때 시작점에 가까운 순서대로 방문해요. DFS는 한 갈래를 끝까지 방문한 뒤 돌아와요. 점마다 이웃 목록을 두는 인접 리스트를 쓰면 둘 다 O(V + E)예요. 모든 점의 쌍을 표로 두는 인접 행렬은 줄마다 V칸을 훑어야 해서 O(V²)이에요.',
   },
   {
     id: 'topological-sort',

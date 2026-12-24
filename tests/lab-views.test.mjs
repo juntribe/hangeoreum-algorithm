@@ -97,7 +97,7 @@ test('BST 무대: 로봇은 어느 값도 가리지 않는 오른쪽 끝에 선�
   }
 });
 
-test('해시 무대: 서랍 색은 값 블록과 다르고 범례와 같다', () => {
+test('해시 무대: 버킷 색은 값 블록과 다르고 범례와 같다', () => {
   const lab = LABS.find(item => item.id === 'hash');
   const view = viewFor('hash')(lab.initial(), { slot: 2 });
   const legend = lab.legend3d.map(([color]) => color);

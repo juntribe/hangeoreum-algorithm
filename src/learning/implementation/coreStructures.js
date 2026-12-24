@@ -28,6 +28,45 @@ put|    data[size] = value
 put|    size += 1`),
 };
 
+// 실험실의 스택도 이 코드를 연산별로 나눠 쓴다. 가림 1 = 맨 위 값이 있는 칸.
+export const stackCore = {
+  java: coreLines(`
+|static void push(int value) {
+room|    if (size == data.length) grow();
+put|    data[size] = value;
+put|    size++;
+|}
+|
+|static Integer pop() {
+empty|    if (size == 0) return null;
+look|    int top = ⟦1:data[size - 1]⟧;
+take|    size--;
+take|    return top;
+|}
+|
+|static Integer peek() {
+peek|    if (size == 0) return null;
+peek|    return ⟦1:data[size - 1]⟧;
+|}`),
+  py: coreLines(`
+|def push(value):
+|    global size
+room|    if size == len(data): grow()
+put|    data[size] = value
+put|    size += 1
+|
+|def pop():
+|    global size
+empty|    if size == 0: return None
+look|    top = ⟦1:data[size - 1]⟧
+take|    size -= 1
+take|    return top
+|
+|def peek():
+peek|    if size == 0: return None
+peek|    return ⟦1:data[size - 1]⟧`),
+};
+
 // 가림 1 = 배열 끝에서 처음으로 돌아가는 계산.
 export const circularQueueCore = {
   java: coreLines(`
@@ -328,16 +367,16 @@ return|    return node`),
 // 가림 1 = 버킷 번호 계산, 2 = 노드를 지울 때 이을 곳.
 const bucketJava = `
 |static int bucketOf(String key) {
-|    int sum = 0;
-|    for (int i = 0; i < key.length(); i++) {
-|        sum += key.charAt(i);
-|    }
+sum|    int sum = 0;
+sum|    for (int i = 0; i < key.length(); i++) {
+sum|        sum += key.charAt(i);
+sum|    }
 bucket|    return ⟦1:sum % heads.length⟧;
 |}
 |`;
 const bucketPy = `
 |def bucket_of(key):
-|    total = sum(ord(c) for c in key)
+sum|    total = sum(ord(c) for c in key)
 bucket|    return ⟦1:total % len(heads)⟧
 |`;
 export const hashTableCore = {

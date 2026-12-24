@@ -21,7 +21,7 @@ test('모든 연산에 두 언어의 핵심 코드가 있고, 예측을 묻는 �
       const asks = Boolean(lab.predict(lab.initial(), id, needsValue ? value : undefined));
       for (const lang of ['java', 'py']) {
         assert.equal(shown(code[lang], []).includes('▢▢▢'), asks, `${lab.id} ${id} ${lang}`);
-        assert.equal(shown(code[lang], [1]), fullCode(code[lang]));
+        assert.equal(shown(code[lang], [1, 2]), fullCode(code[lang]));
         for (const line of fullCode(code[lang]).split('\n')) assert.ok(line.length <= 48, line);
       }
     }
@@ -63,10 +63,10 @@ for (const [id, { names, script }] of Object.entries(linear)) {
   });
 }
 
-test('해시: 보이는 Java 코드가 같은 서랍을 쓰고 있음·없음이 실험실과 같다', () => {
+test('해시: 보이는 Java 코드가 같은 버킷을 쓰고 있음·없음이 실험실과 같다', () => {
   const lab = LABS.find(item => item.id === 'hash');
   let state = { order: [] };
-  const body = [`for (int i = 0; i < ${HASH_SLOTS}; i++) table.add(new ArrayList<>());`], expected = [];
+  const body = [], expected = [];
   const script = [...lab.initial().order.map(key => ['add', key]), ['add', 'choi'], ['add', 'kim'], ['has', 'lee'], ['has', 'nope'], ['remove', 'park'], ['remove', 'park'], ['add', '김'], ['has', '김']];
   for (const [op, key] of script) {
     const result = lab.apply(state, op, key);
@@ -74,10 +74,18 @@ test('해시: 보이는 Java 코드가 같은 서랍을 쓰고 있음·없음이
     body.push(`System.out.println(${{ add: 'add', has: 'contains', remove: 'remove' }[op]}("${key}"));`);
     expected.push(String(op === 'has' ? result.result === 'True' : result.result === null));
   }
-  body.push(`for (int i = 0; i < ${HASH_SLOTS}; i++) System.out.println(String.join(" ", table.get(i)));`);
-  const out = run('static List<List<String>> table = new ArrayList<>();\n' + javaOf('hash'), body.join('\n'));
-  while (out.length < expected.length + HASH_SLOTS) out.push('');
-  assert.deepEqual(out, [...expected, ...lab.slots(state).map(drawer => drawer.join(' '))]);
+  body.push('for (int head : heads) { String row = "|"; for (int n = head; n != 0; n = next[n]) row += keys[n] + "|"; System.out.println(row); }');
+  const helpers = `
+static int[] heads = new int[${HASH_SLOTS}];
+static int[] next = new int[20];
+static String[] keys = new String[20];
+static int used = 0;
+static int makeNode(String key) { used++; keys[used] = key; return used; }
+`;
+  // 세 연산이 저마다 같은 bucketOf를 보여 주므로 하나만 남긴다.
+  const [first, ...rest] = Object.values(LAB_CORE.hash).map(code => fullCode(code.java));
+  const members = [first, ...rest.map(code => code.replace(/static int bucketOf[\s\S]*?\n}\n/, ''))].join('\n');
+  assert.deepEqual(run(helpers + members, body.join('\n')), [...expected, ...lab.slots(state).map(chain => ['', ...chain, ''].join('|').replace(/^\|\|$/, '|') || '|')]);
 });
 
 test('그래프: 보이는 Java 코드의 거리와 이웃이 실험실과 같다', () => {

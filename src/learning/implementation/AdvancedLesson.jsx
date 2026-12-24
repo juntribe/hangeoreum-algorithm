@@ -83,9 +83,9 @@ export function AdvancedTrace({ lesson }) {
 }
 
 export function AdvancedExercise({ lesson }) {
-  const { rules, ...exercise } = lesson.exercise;
+  const { rules, draft = 'v1', ...exercise } = lesson.exercise;
   return (
-    <JavaExercise {...exercise} solution={advancedSolutions[lesson.id]} draftKey={`hg-${lesson.id}-java-v1`}>
+    <JavaExercise {...exercise} solution={advancedSolutions[lesson.id]} draftKey={`hg-${lesson.id}-java-${draft}`}>
       <ul className="implementation-rules">
         {rules.map(rule => <li key={rule}>{rule}</li>)}
       </ul>

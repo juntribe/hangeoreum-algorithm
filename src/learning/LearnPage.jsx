@@ -59,7 +59,7 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
       {lab && (
         <p className="lab-link"><a className="pn-link" href={labHref(lab.id)}>자료구조 실험실에서 {lab.title} 직접 해 보기 ▶</a></p>
       )}
-      {whyFor(item.tool) && <div id="tool-why"><WhyPage tool={item.tool} /></div>}
+      {whyFor(item.tool) && <div id="tool-why"><WhyPage id={item.tool} /></div>}
       <div className="runbar tool-steps">
         {prev && <a className="pn-link" href={toolHref(prev.tool)}>◀ {toolLabel(prev.tool)}</a>}
         <a className="pn-link" href={toolHref()}>도구 도감 전체</a>
@@ -77,7 +77,7 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   } else if (route.sub === 'implementation') {
     body = <ImplementationCourse pageId={route.id} view={route.view} />;
   } else if (route.sub === 'why') {
-    body = <WhyPage tool={route.id} onChoose={tool => go(whyHref(tool))} />;
+    body = <WhyPage id={route.id} onChoose={id => go(whyHref(id))} />;
   } else if (route.sub === 'lab') {
     body = <DataLab initial={route.id} onChoose={id => go(labHref(id))} />;
   } else if (route.sub === 'cs') {

@@ -2,11 +2,13 @@
 // 연산마다 (1) 실행 전에 결과를 예측하고 (2) 그 연산에 든 걸음을 세고
 // (3) 그 연산을 Python·Java 코드 한 줄로 보여 준다. 상태는 바꾸지 않고 늘 새 상태를 돌려준다.
 
+import { STRUCTURES } from '../structures.js';
+
 export const LAB_COLOR = { base: '#9aa5ae', hot: '#2f6fed', out: '#f08a24', ok: '#00a862', shelf: '#e2ecf7' };
 
 const q = text => JSON.stringify(text);
 
-// 이름표 계산: 글자 코드를 모두 더해 서랍 수로 나눈 나머지. 실제 해시 함수보다 단순하지만 "값으로 자리를 바로 계산한다"는 생각은 같다.
+// 이름표 계산: 글자 코드를 모두 더해 버킷 수로 나눈 나머지. 실제 해시 함수보다 단순하지만 "값으로 자리를 바로 계산한다"는 생각은 같다.
 export const HASH_SLOTS = 7;
 export const codeSum = key => [...String(key)].reduce((sum, char) => sum + char.codePointAt(0), 0);
 export const slotOf = key => codeSum(key) % HASH_SLOTS;
@@ -31,8 +33,7 @@ function choices(right, wrongs, labelOf = String) {
 const stack = {
   id: 'stack',
   tool: 'stack',
-  title: '스택',
-  about: '맨 위에만 넣고 맨 위에서만 꺼내요. 마지막에 넣은 것이 먼저 나와요.',
+  about: '마지막에 넣은 것이 먼저 나와요.',
   web: '브라우저 뒤로 가기, 되돌리기(Ctrl+Z), 함수 호출 스택이 이렇게 움직여요.',
   // 3D 읽는 법: 색 뜻과 이름표 뜻. 장면 아래 범례로 보여 준다.
   legend: [[LAB_COLOR.base, '쌓여 있는 값'], [LAB_COLOR.hot, '방금 넣었거나 본 맨 위 값']],
@@ -81,8 +82,7 @@ const stack = {
 const queue = {
   id: 'queue',
   tool: 'queue',
-  title: '큐·덱',
-  about: '줄처럼 한쪽 끝에 넣고 반대쪽 끝에서 꺼내요. 덱은 양쪽 끝에서 모두 넣고 꺼내요.',
+  about: '줄 서기와 같아요. 여기서는 양쪽 끝을 모두 쓰는 덱으로 해 봐요. 뒤에 넣고 앞에서만 꺼내면 큐예요.',
   web: '작업 큐, 메시지 큐, 최근 본 상품 N개만 남기기가 이렇게 움직여요.',
   legend: [[LAB_COLOR.base, '줄 서 있는 값'], [LAB_COLOR.hot, '방금 줄에 선 값']],
   legend3d: [['#f6f0e4', '줄 서 있는 값 (블록 하나 = 값 하나)'], ['#ff5a1f', '방금 줄에 선 값']],
@@ -145,20 +145,19 @@ const queue = {
 const hash = {
   id: 'hash',
   tool: 'hash',
-  title: '해시 (집합)',
-  about: `값으로 서랍 번호를 바로 계산해서 넣고 찾아요. 여기서는 글자 코드를 모두 더해 ${HASH_SLOTS}로 나눈 나머지를 서랍 번호로 써요.`,
+  about: `여기서는 이름만 담는 집합으로 해 봐요. 글자 코드를 모두 더해 ${HASH_SLOTS}로 나눈 나머지를 버킷 번호로 써요.`,
   web: '캐시, 세션 저장소, 같은 요청이 두 번 왔는지 확인할 때 이렇게 찾아요. JS의 Map·Set, 파이썬 dict·set이 해시예요.',
-  legend: [[LAB_COLOR.shelf, `서랍 (0번~${HASH_SLOTS - 1}번)`], [LAB_COLOR.hot, '방금 계산해서 연 서랍'], [LAB_COLOR.ok, '연 서랍에 든 값'], [LAB_COLOR.base, '다른 서랍에 든 값']],
-  legend3d: [['#5fa3a8', `서랍 (0번~${HASH_SLOTS - 1}번)`], ['#ff9a66', '방금 계산해서 연 서랍'], ['#f6f0e4', '서랍에 든 값 (블록 하나 = 값 하나)']],
-  reading3d: '낮은 단이 서랍이고, 그 위에 쌓인 블록이 서랍에 든 값이에요. 한 서랍에 블록이 둘 이상이면 충돌이에요. 찾을 때는 주황빛 서랍 하나만 열고, 로봇이 그 서랍 뒤에 서 있어요.',
-  reading: '납작한 판이 서랍이고, 그 위에 쌓인 블록이 서랍에 든 값이에요. 한 서랍에 블록이 둘 이상이면 충돌이에요. 찾을 때는 파랗게 빛나는 서랍 하나만 열어요.',
+  legend: [[LAB_COLOR.shelf, `버킷 (0번~${HASH_SLOTS - 1}번)`], [LAB_COLOR.hot, '방금 계산해서 연 버킷'], [LAB_COLOR.ok, '연 버킷에 든 값'], [LAB_COLOR.base, '다른 버킷에 든 값']],
+  legend3d: [['#5fa3a8', `버킷 (0번~${HASH_SLOTS - 1}번)`], ['#ff9a66', '방금 계산해서 연 버킷'], ['#f6f0e4', '버킷에 든 값 (블록 하나 = 값 하나)']],
+  reading3d: '낮은 단이 버킷이고, 그 위에 쌓인 블록이 버킷에 든 값이에요. 한 버킷에 블록이 둘 이상이면 충돌이에요. 찾을 때는 주황빛 버킷 하나만 열고, 로봇이 그 버킷 뒤에 서 있어요.',
+  reading: '납작한 판이 버킷이고, 그 위에 쌓인 블록이 버킷에 든 값이에요. 한 버킷에 블록이 둘 이상이면 충돌이에요. 찾을 때는 파랗게 빛나는 버킷 하나만 열어요.',
   initial: () => ({ order: ['kim', 'lee', 'park'] }),
   ops: [
     { id: 'add', label: 'add (넣기)', needsValue: true },
     { id: 'has', label: 'in (있나 찾기)', java: 'contains (있나 찾기)', needsValue: true },
     { id: 'remove', label: 'remove (빼기)', needsValue: true },
   ],
-  // 서랍마다 들어온 순서대로 쌓인다(같은 서랍에 겹치면 차례로 비교).
+  // 버킷마다 들어온 순서대로 쌓인다(같은 버킷에 겹치면 차례로 비교).
   slots(state) {
     const slots = Array.from({ length: HASH_SLOTS }, () => []);
     for (const key of state.order) slots[slotOf(key)].push(key);
@@ -170,16 +169,16 @@ const hash = {
     const drawer = this.slots(state)[slot];
     const at = drawer.indexOf(key);
     const compares = at >= 0 ? at + 1 : drawer.length;
-    const calc = `${q(key)}의 글자 코드 합 ${codeSum(key)} % ${HASH_SLOTS} = ${slot}번 서랍`;
+    const calc = `${q(key)}의 글자 코드 합 ${codeSum(key)} % ${HASH_SLOTS} = ${slot}번 버킷`;
     const base = { cost: 1 + compares, slot, py: '', java: '' };
     if (op === 'add') {
       if (at >= 0) return { ...base, state, result: '이미 있음', py: `seen.add(${q(key)})`, java: `set.add(${q(key)});`, note: `${calc}. 이미 들어 있어서 그대로예요. 집합은 같은 값을 두 번 넣지 않아요.` };
       return { ...base, state: { order: [...state.order, key] }, result: null, py: `seen.add(${q(key)})`, java: `set.add(${q(key)});`,
-        note: `${calc}. 그 서랍에 넣었어요.` + (drawer.length ? ` 이미 ${drawer.length}개가 있어 겹쳤어요(충돌). 겹친 값끼리는 차례로 비교해요.` : '') };
+        note: `${calc}. 그 버킷에 넣었어요.` + (drawer.length ? ` 이미 ${drawer.length}개가 있어 겹쳤어요(충돌). 겹친 값끼리는 차례로 비교해요.` : '') };
     }
     if (op === 'has') {
       return { ...base, state, result: at >= 0 ? 'True' : 'False', py: `${q(key)} in seen`, java: `set.contains(${q(key)});`,
-        note: `${calc}만 열어 봤어요. ${at >= 0 ? '있어요.' : '없어요.'} 다른 서랍은 열지 않아서, 값이 많아도 걸음이 거의 늘지 않아요.` };
+        note: `${calc}만 열어 봤어요. ${at >= 0 ? '있어요.' : '없어요.'} 다른 버킷은 열지 않아서, 값이 많아도 걸음이 거의 늘지 않아요.` };
     }
     if (at < 0) return { ...base, state, result: '없음', py: `seen.discard(${q(key)})`, java: `set.remove(${q(key)});`, note: `${calc}에 없어서 그대로예요.` };
     return { ...base, state: { order: state.order.filter(item => item !== key) }, result: null, out: true, py: `seen.discard(${q(key)})`, java: `set.remove(${q(key)});`, note: `${calc}에서 뺐어요.` };
@@ -190,8 +189,8 @@ const hash = {
     const right = slotOf(key);
     const sum = codeSum(key);
     return {
-      q: `${q(key)}의 글자 코드 합은 ${sum}이에요. 몇 번 서랍을 열까요? (${sum} % ${HASH_SLOTS})`,
-      options: choices(right, [(right + 1) % HASH_SLOTS, (right + 3) % HASH_SLOTS, sum % 10], slot => slot + '번 서랍'),
+      q: `${q(key)}의 글자 코드 합은 ${sum}이에요. 몇 번 버킷을 열까요? (${sum} % ${HASH_SLOTS})`,
+      options: choices(right, [(right + 1) % HASH_SLOTS, (right + 3) % HASH_SLOTS, sum % 10], slot => slot + '번 버킷'),
     };
   },
   items(state, mark = {}) {
@@ -258,8 +257,7 @@ function occurrenceIds(values, prefix) {
 const heap = {
   id: 'heap',
   tool: 'heap',
-  title: '힙',
-  about: '부모가 늘 자식보다 작은 나무예요(최소 힙). 맨 위에 가장 작은 값이 있어서 "지금 제일 급한 것"을 바로 꺼내요. 넣고 뺄 때는 나무 높이만큼만 자리를 바꿔요.',
+  about: '나무 모양으로 놓고, 위에 있는 부모가 아래 자식보다 늘 작거나 같게 지켜요(최소 힙). 맨 위에 가장 작은 값이 있어서 "지금 제일 급한 것"을 바로 꺼내요. 넣고 뺄 때는 나무 높이만큼만 자리를 바꿔요.',
   web: '알림·작업 우선순위, 예약 작업(가장 빠른 시각 먼저), 실시간 순위 상위 N개 유지가 이렇게 움직여요.',
   legend: [[LAB_COLOR.base, '값 (원판 하나 = 값 하나)'], [LAB_COLOR.hot, '방금 자리를 잡은 값'], ['#8396aa', '선 = 부모와 자식']],
   reading: '나무를 위에서 내려다본 모습이에요. 가장 안쪽 "맨 위" 표시가 붙은 원판이 꼭대기(가장 작은 값)이고, 앞으로 올수록 아래층이에요. 선을 따라 올라가면 값이 늘 작아져요.',
@@ -362,8 +360,7 @@ const BST_PICKS = [45, 65, 10, 35, 75, 55, 25, 85, 5, 90, 15, 95];
 const bst = {
   id: 'bst',
   tool: 'dfs',
-  title: '이진 탐색 트리',
-  about: '왼쪽에는 작은 값, 오른쪽에는 큰 값을 두는 나무예요. 찾을 때 한 번 비교할 때마다 반쪽을 버려서, 나무가 고르면 비교 횟수가 나무 높이만큼이에요. 작은 값부터 차례로 넣으면 한쪽으로 길게 늘어져서 반쪽을 버리지 못하고 하나씩 비교하게 돼요.',
+  about: '찾을 때 한 번 비교할 때마다 반쪽을 버려서, 나무가 고르면 비교 횟수가 나무 높이만큼이에요. 작은 값부터 차례로 넣으면 한쪽으로 길게 늘어져서 반쪽을 버리지 못하고 하나씩 비교하게 돼요.',
   web: '데이터베이스 인덱스(B-트리), 정렬된 지도(Java TreeMap), 범위로 찾기(가격 1만~2만원)가 이 생각을 써요. 폴더·메뉴·DOM도 나무 모양이라 DFS로 훑어요.',
   legend: [[LAB_COLOR.base, '값 (원판 하나 = 값 하나)'], [LAB_COLOR.hot, '방금 비교하며 지나간 길'], ['#8396aa', '선 = 부모와 자식']],
   legend3d: [['#f6f0e4', '값 (블록 하나 = 값 하나)'], ['#ff5a1f', '방금 비교하며 지나간 길'], ['#3f5f66', '관 = 부모와 자식']],
@@ -446,8 +443,7 @@ function bfsFrom(edges, start) {
 const graph = {
   id: 'graph',
   tool: 'bfs',
-  title: '그래프',
-  about: '점(노드)과 잇는 선(간선)이에요. 점마다 "나와 이어진 점" 목록(인접 리스트)을 두면 이웃을 바로 꺼내요.',
+  about: '점(노드)과 점을 잇는 선(간선)으로 관계를 나타내요. 목록이 있으니 이웃을 바로 꺼내요.',
   web: '친구 추천(친구의 친구), 지하철 경로, 페이지 링크, 패키지 의존 관계, 권한 상속이 그래프예요.',
   legend: [[LAB_COLOR.base, '점 (A~G)'], [LAB_COLOR.ok, '시작한 점'], [LAB_COLOR.hot, '방문했거나 방금 이은 점과 선'], ['#8396aa', '선 = 이어진 길']],
   legend3d: [['#f6f0e4', '점 (A~G)'], ['#ff5a1f', '방문했거나 방금 이은 점과 길'], ['#3f5f66', '관 = 이어진 길']],
@@ -526,7 +522,9 @@ const graph = {
   },
 };
 
-export const LABS = [stack, queue, hash, heap, bst, graph];
+// 이름·순서는 세 화면이 함께 쓰는 structures.js를 따른다.
+const ALL = [stack, queue, heap, bst, hash, graph];
+export const LABS = STRUCTURES.flatMap(({ id, name, rule }) => ALL.filter(lab => lab.id === id).map(lab => Object.assign(lab, { title: name, rule })));
 export const labById = id => LABS.find(lab => lab.id === id) ?? null;
 export const labFor = tool => LABS.find(lab => lab.tool === tool) ?? null;
 
