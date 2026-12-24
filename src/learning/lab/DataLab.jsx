@@ -3,6 +3,7 @@ import { LABS, labById, parseValue, suggestValue } from './labs.js';
 import { viewFor } from './labViews.js';
 import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from './labTraces.js';
 import CameraControls from '../../visualization/CameraControls.jsx';
+import StageHint from '../../visualization/StageHint.jsx';
 
 function useScene(host, canvas) {
   const scene = useRef(null);
@@ -201,7 +202,7 @@ export default function DataLab({ initial, onChoose }) {
             <canvas ref={canvas} aria-label={lab.title + ' 상태를 보여 주는 3D 장면'} hidden={sceneState === false} />
             {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 단계 설명과 변수 표로 따라갈 수 있어요.</p>}
             {sceneState && <CameraControls overview={() => scene.current?.overview()} changeFollow={setFollow} follow={follow} />}
-            {sceneState && <span className="hint">휠: 확대 · 드래그: 회전 · 블록에 마우스를 올리면 설명</span>}
+            {sceneState && <StageHint mouse="휠: 확대 · 드래그: 회전 · 블록에 마우스를 올리면 설명" />}
           </div>
           <div className="lab3d-legend" aria-label="3D 화면 읽는 법">
             {(lab.legend3d ?? lab.legend).map(([color, text]) => <span key={text}><i style={{ background: color }} />{text}</span>)}

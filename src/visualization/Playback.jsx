@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CameraControls from './CameraControls.jsx';
+import StageHint from './StageHint.jsx';
 
 export default function Playback({step, locked, playing, scene, session, hidden}) {
   const [follow, setFollow] = useState(false);
@@ -24,7 +25,7 @@ export default function Playback({step, locked, playing, scene, session, hidden}
         {!!step.count && <span className="count">{step.current + 1} / {step.count}</span>}
         {scene === false ?
           <p>3D 화면을 열지 못했습니다. 사이트가 방금 새로 바뀌었다면 새로고침하면 열려요. 단계 설명, 변수 표, 코드 실행은 그대로 쓸 수 있습니다. <button type="button" className="small" onClick={() => window.location.reload()}>새로고침</button></p> :
-          <span className="hint">{scene ? "드래그: 회전 · 휠: 확대/축소" : "3D 화면 불러오는 중…"}</span>}
+          (scene ? <StageHint /> : <span className="hint">3D 화면 불러오는 중…</span>)}
         {scene && !!step.legend?.length && (
           <div className="lab3d-legend" aria-label="3D 색의 뜻">
             {step.legend.map(({color, label}) => <span key={color}><i style={{background: color}} />{label}</span>)}

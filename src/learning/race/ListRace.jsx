@@ -3,6 +3,7 @@ import { createRunner } from '../../runtimes/runner.js';
 import { RACES, RACE_SIZES, RACE_COLOR as COLOR, RACE_FRAMES as FRAMES, estimateMs, formatMs, formatSteps, growthQuestion, raceById, verdict } from './races.js';
 import { raceView } from '../lab/labViews.js';
 import CameraControls from '../../visualization/CameraControls.jsx';
+import StageHint from '../../visualization/StageHint.jsx';
 
 // 실제로 돌리면 이보다 오래 걸릴 것 같은 크기는 걸음 수 비율로 어림한다.
 const RUN_LIMIT_MS = 3000;
@@ -184,7 +185,7 @@ export default function ListRace({ initial, onChoose, pool = RACES, title = 'lis
             <canvas ref={canvas} aria-label="두 풀이의 걸음 수를 막대로 비교하는 3D 장면" hidden={sceneState === false} />
             {sceneState === false && <p>이 브라우저에서 3D 화면을 열 수 없어요. 아래 표로 비교할 수 있어요.</p>}
             {size === null && sceneState !== false && <span className="hint">위에서 N을 골라 경주를 시작하세요</span>}
-            {sceneState && <span className="lab3d-hint">드래그: 회전 · 휠: 확대/축소</span>}
+            {sceneState && <StageHint className="lab3d-hint" />}
           </div>
           <div className="race-legend">
             <span><i style={{ background: COLOR.list }} />{race.listName} (list 풀이)</span>

@@ -411,12 +411,13 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 }
 /* 실험실·경주 3D 무대(labScene.js): 바탕은 사이트 .stage의 남색 하늘 그대로 */
 .stage.lab3d{height:clamp(380px,62vh,680px)}
-.stage.lab3d canvas,.stage.orbit-stage canvas{touch-action:none}
 .stage.orbit-stage{height:clamp(350px,52vh,520px)}
 .stage.s0-stage.orbit-stage{height:clamp(300px,44vh,420px)}
 .stage.lab3d .count,.stage.orbit-stage .count{left:auto;right:12px;top:12px}
 .stage.orbit-stage .lab3d-hud{max-width:calc(100% - 95px)}
 .stage.orbit-stage .hint{color:#d7e6f2;background:rgba(12,21,28,.65);padding:3px 10px;border-radius:99px;top:60px;bottom:auto;right:12px}
+/* 0단계 화면은 색 뜻 줄이 없으므로 좁을 때 안내를 아래로 내려 단추와 겹치지 않게 한다 */
+@media(max-width:600px){.stage.s0-stage.orbit-stage .hint{top:auto;bottom:10px}}
 .lab3d-hud{position:absolute;left:12px;top:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px}
 .lab3d-hud button,.lab3d-hud label{font:600 14px "Noto Sans KR",sans-serif;background:rgba(255,255,255,.92);color:#15171a;border:0;border-radius:999px;padding:8px 14px;min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .lab3d-legend{position:absolute;left:12px;bottom:10px;right:12px;z-index:1;display:flex;flex-wrap:wrap;gap:6px 8px;pointer-events:none;max-width:calc(100% - 24px)}
@@ -426,7 +427,9 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .lab3d-tip{position:absolute;z-index:3;pointer-events:none;background:rgba(21,23,26,.94);color:#fff;border-radius:10px;padding:8px 11px;font-size:14px;line-height:1.45;max-width:calc(100% - 16px);overflow-wrap:anywhere;display:flex;flex-direction:column}
 .lab3d-tip b{color:#ffb08f}
 .lab3d-tip[hidden]{display:none}
-@media(max-width:700px){.lab3d-hint{display:none}}
+@media(max-width:700px) and (pointer:fine){.lab3d-hint{display:none}}
+.by-touch{display:none}
+@media(hover:none) and (pointer:coarse){.by-touch{display:inline}.by-mouse{display:none}}
 .race-dialog .stage.lab3d{height:clamp(320px,52vh,540px)}
 .stage.lab3d .hint{color:#d7e6f2;background:rgba(12,21,28,.6);padding:3px 10px;border-radius:99px;left:50%;right:auto;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 /* 실험실 단계 패널: 단계 설명·버튼 / 코드 / 배열 / 변수 표 */

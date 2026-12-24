@@ -572,7 +572,7 @@ export function createScene(host, canvas){
   listen(cv, 'pointermove', e => {
     if (pressed?.id === e.pointerId && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) >= 6) {
       pressed = null;
-      stopTracking();
+      if (e.pointerType !== 'touch') stopTracking(); // 한 손가락 쓸기는 페이지 스크롤이라 카메라 따라가기를 끄지 않는다
     }
     if (e.buttons) { hovered = null; tip.hide(); return; }
     if (e.timeStamp - lastHover < 40) return; // 마우스 이동마다가 아니라 0.04초에 한 번만 검사

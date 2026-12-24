@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { keepPageScroll } from './touch.js';
 
 const FONT = '"Noto Sans KR", "Jua", system-ui, sans-serif';
 const INK = '#26323a';
@@ -18,7 +19,9 @@ export function createStage(canvas) {
   const sc = new T.Scene();
   sc.fog = new T.Fog(lin(0x22384f), 60, 140); // 사이트 3D와 같은 어두운 남색 하늘(바탕은 CSS 그라데이션)
   const cam = new T.PerspectiveCamera(36, 1, .1, 400);
+  keepPageScroll(canvas);
   const controls = new OrbitControls(cam, canvas);
+  controls.touches.TWO = T.TOUCH.DOLLY_ROTATE;
   controls.enableDamping = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.minDistance = 6; controls.maxDistance = 90; controls.maxPolarAngle = 1.38;
 
   sc.add(new T.HemisphereLight(0xeaf4ff, 0xc9b99a, .8));
