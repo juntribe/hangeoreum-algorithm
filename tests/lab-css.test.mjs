@@ -23,9 +23,9 @@ const classesIn = file => {
   return used;
 };
 
-test('전역 CSS가 숨기는 이름(.hl 등)을 실험실·경주 화면이 상태 클래스로 쓰지 않는다', () => {
+test('전역 CSS가 숨기는 이름(.hl 등)을 실험실·왜 쓸까 화면이 상태 클래스로 쓰지 않는다', () => {
   assert.ok(hiding.has('hl'), '이 검사가 .hl 규칙을 찾아야 한다');
-  for (const file of ['../src/learning/lab/DataLab.jsx', '../src/learning/race/ListRace.jsx']) {
+  for (const file of ['../src/learning/lab/DataLab.jsx', '../src/learning/why/WhyPage.jsx']) {
     const clash = [...classesIn(file)].filter(name => hiding.has(name));
     assert.deepEqual(clash, [], `${file}이(가) 전역에서 숨겨지는 클래스를 쓴다: ${clash.join(', ')}`);
   }

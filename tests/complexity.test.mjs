@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { problems } from '../src/problems.js';
 import { parseRoute } from '../src/routes.js';
@@ -47,6 +48,11 @@ test('막대는 N을 키우면 자라고, 제한선은 1억 걸음에 맞는다'
   assert.equal(verdict(KINDS[4].steps(1e5)), 'over');
   assert.equal(shortNumber(1e10), '100억');
   assert.equal(shortNumber(1e5 * Math.log2(1e5)), '166만');
+});
+
+test('3D 무대가 막대를 그린다 (이 단원만 쓰는 도형이라 지워지면 화면이 빈다)', () => {
+  const scene = readFileSync(new URL('../src/visualization/labScene.js', import.meta.url), 'utf8');
+  assert.match(scene, /syncBars\(v\.bars\)/);
 });
 
 test('퀴즈의 답은 보기에 하나씩 있고, 걸음 수와 맞는다', () => {

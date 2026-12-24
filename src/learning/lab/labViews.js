@@ -1,5 +1,4 @@
 import { GRAPH_NODES, GRAPH_POS, HASH_SLOTS, adjacency, bstTree, slotOf } from './labs.js';
-import { RACE_COLOR, RACE_FRAMES, formatSteps } from '../race/races.js';
 
 // 실험실 3D 장면(visualization/labScene.js)에 넘길 그림 설명을 만든다. three.js 없이 계산만 해서 테스트할 수 있다.
 // 모양은 labScene.js 맨 위 주석을 보면 된다. 색은 뜻이 하나뿐이다: 방금 다룬 값만 주황(hot), 나머지는 크림색.
@@ -203,22 +202,6 @@ export function graphView(state, mark = {}) {
     robot: { x: maxX + 2, y: base, z: minZ + .4 },
     focus: null,
     bounds: { minX: minX - 3, maxX: maxX + 5.6, minZ: minZ - 3, maxZ: maxZ + 3, maxY: 4 },
-  };
-}
-
-// 경주: 두 풀이의 걸음 수가 같은 빠르기로 자라는 막대. 다 자라면 이름표에 "끝"이 붙는다.
-export function raceView(counts, frame, names) {
-  const most = Math.max(counts.list, counts.ds, 1), done = Math.min(1, frame / RACE_FRAMES) * most;
-  const bar = (id, x, total) => {
-    const now = Math.min(total, done);
-    return { id, x, z: 0, w: 2.4, d: 2.4, h: Math.max(.15, 7 * now / most), color: RACE_COLOR[id],
-      text: (now >= total ? '끝 · ' : '') + formatSteps(Math.round(now)) + '걸음', name: names[id] };
-  };
-  return {
-    platforms: [slab('base', 1, 0, 13, 5.5, .35, '#dbe8dd')], plates: [], marks: [], blocks: [], pipes: [],
-    bars: [bar('list', -2.6, counts.list), bar('ds', 2.6, counts.ds)],
-    robot: { x: 6.2, y: .35, z: .6 }, focus: null,
-    bounds: { minX: -5.5, maxX: 8.6, minZ: -3, maxZ: 3.6, maxY: 9 },
   };
 }
 

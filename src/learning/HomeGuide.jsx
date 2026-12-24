@@ -54,7 +54,7 @@ export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solv
       <Stop n={0} title="생각 기초" about="코드 없이 순서·값·흐름을 생각해요."
         count={`${step0Solved.length}/${STEP0.length}`} ratio={step0Solved.length / STEP0.length}
         state={stateOf(0, step0Done(step0Solved))} onOpen={() => go('#/learn/step0')} />
-      <Stop n={1} title="도구 만나기" about="도구 카드를 3D로 체험하고 확인 문제를 풀어요. list 경주도 여기서."
+      <Stop n={1} title="도구 만나기" about="도구 카드를 3D로 체험하고 확인 문제를 풀어요. 왜 필요한지도 여기서 봐요."
         count={`${count}/${UNLOCK_COUNT} 익힘`} ratio={count / UNLOCK_COUNT}
         state={stateOf(1, count >= UNLOCK_COUNT)} onOpen={onTools} />
       <Stop n={2} title="문제 풀기" about="생각하기 → 코드 쓰기 → 풀이 보기 순서로 풀어요."

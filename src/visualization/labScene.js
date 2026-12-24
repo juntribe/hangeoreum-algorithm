@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { canvasTex, createEnvironment, createRobot, createStage, createStageTip, faceTex, fitPoints, lin } from './stage3d.js';
 
 /*
-  자료구조 실험실과 경주의 도형 및 애니메이션.
+  자료구조 실험실과 '왜 자료구조를 쓸까?'의 도형 및 애니메이션.
   밝은 무대 위에 값이 새겨진 입체 블록, 굵은 관, 층 단, 큰 로봇을 그린다.
   무엇을 어디에 둘지는 실험실마다 view 함수(src/learning/lab/labViews.js)가 정하고, 여기서는 그 설명대로 그리고 움직이기만 한다.
 
@@ -13,10 +13,11 @@ import { canvasTex, createEnvironment, createRobot, createStage, createStageTip,
     marks:     [{ id, text, x, y, z, size? }]   앞을 보는 작은 글자판 (예: 칸 번호 "[3]"), size는 높이(기본 .6)
     blocks:    [{ id, text, x, y, z, hot, tip }] 값 블록. y는 블록 바닥 높이, hot이면 주황
     pipes:     [{ id, from, to, hot, arch, low, foot }] 두 블록(id)을 잇는 관. arch만큼 가운데를 들어 올려 다른 블록 위로 넘기고, low면 바닥에 붙인다. foot이면 부모 블록 앞 바닥에서 나와 단을 타고 내려가 앞면 숫자를 가리지 않는다
-    bars:      [{ id, x, z, w, d, h, color, text, name }] 높이가 자라는 막대(경주). text는 막대 위, name은 막대 앞
+    bars:      [{ id, x, z, w, d, h, color, text, name }] 높이가 자라는 막대(시간 복잡도 단원). text는 막대 위, name은 막대 앞
     robot:     { x, y, z } | null               로봇이 설 자리
     focus:     { x, y, z, box } | null          카메라 따라가기가 다가갈 곳. box: 이때 화면에 함께 담을 점 [{x,y,z}]
     bounds:    { minX, maxX, minZ, maxZ, maxY }  전체 보기에 담을 범위
+    fitBounds: true면 블록이 드나들어도 카메라가 흔들리지 않게 늘 bounds 전체를 담는다
   }
 */
 
@@ -152,7 +153,7 @@ export function createLabScene(host, canvas) {
     paintGlow();
   }
 
-  /* ---------- 막대(경주) ---------- */
+  /* ---------- 막대(시간 복잡도 단원) ---------- */
   const barGeo = shared(new RoundedBoxGeometry(1, 1, 1, 4, .06));
   const bars = new Map();
   function syncBars(list = []) {
@@ -245,6 +246,11 @@ export function createLabScene(host, canvas) {
     // 그림이 실제로 차지하는 점(블록·막대·로봇·글자판)이 있으면 그것으로, 없으면 범위 상자로 맞춘다.
     const points = [];
     const box = (x, y, z, w, h, d) => { for (const sx of [-w / 2, w / 2]) for (const sy of [0, h]) for (const sz of [-d / 2, d / 2]) points.push({ x: x + sx, y: y + sy, z: z + sz }); };
+    if (view?.fitBounds) {
+      box((b.minX + b.maxX) / 2, 0, b.maxZ, b.maxX - b.minX, 0, 0);
+      box((b.minX + b.maxX) / 2, b.maxY, b.minZ, b.maxX - b.minX, 0, 0);
+      return fitPoints(cam, OFF, points, { minDistance: 13, ...pads() });
+    }
     for (const o of view?.blocks ?? []) box(o.x, o.y, o.z, BLOCK.w + .3, BLOCK.h, BLOCK.w + .3);
     for (const o of view?.marks ?? []) { const size = o.size ?? .6; box(o.x, o.y - size / 2, o.z, size * (1 + o.text.length * .6), size, 0); }
     for (const o of view?.plates ?? []) box(o.x, o.y - .5, o.z, 3, 1, .6);
