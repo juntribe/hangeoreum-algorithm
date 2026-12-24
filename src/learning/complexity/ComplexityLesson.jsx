@@ -1,5 +1,5 @@
 // 배우기 '시간 복잡도': 걸음을 세고 → N을 키우고 → 코드에서 읽고 → 입력 크기로 통과할지 판단한다.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { problems } from '../../problems.js';
 import { toolHref } from '../../routes.js';
 import CameraControls from '../../visualization/CameraControls.jsx';
@@ -73,14 +73,14 @@ function Question({ item, lang, onRight, children }) {
   );
 }
 
-function Quiz({ title, items, lang }) {
+function Quiz({ title, items, lang, onDone }) {
   const [index, setIndex] = useState(0);
   const last = index === items.length - 1;
   const [done, setDone] = useState(false);
   return (
     <section className="race-predict cxl-quiz" aria-label={title}>
       <p className="qh">{title} <small>{index + 1}/{items.length}</small></p>
-      <Question key={index} item={items[index]} lang={lang} onRight={() => { if (last) setDone(true); }}>
+      <Question key={index} item={items[index]} lang={lang} onRight={() => { if (last) { setDone(true); onDone(); } }}>
         {!last && <div className="runbar"><button type="button" className="go" onClick={() => setIndex(index + 1)}>다음 문제 ▶</button></div>}
       </Question>
       {done && <div className="runbar"><b>모두 맞혔어요!</b> <button type="button" className="small" onClick={() => { setIndex(0); setDone(false); }}>처음부터 다시</button></div>}
@@ -93,7 +93,7 @@ const guessFor = (kind, n) => ({
   why: "'다음'을 눌러 정말 그런지 세어 봐요.", retry: "아직이에요. '다음'을 눌러 걸음을 세어 본 뒤 다시 골라 보세요.",
 });
 
-function StepsTab({ language }) {
+function StepsTab({ language, onDone }) {
   const [kindId, setKindId] = useState('one');
   const [n, setN] = useState(8);
   const [at, setAt] = useState(0);
@@ -111,6 +111,8 @@ function StepsTab({ language }) {
     const timer = setTimeout(() => { setAt(at + 1); if (at + 1 >= total) setAuto(false); }, Math.max(110, Math.min(1000, 7000 / total)));
     return () => clearTimeout(timer);
   }, [auto, at, total]);
+
+  useEffect(() => { if (done) onDone(); }, [done, onDone]);
 
   function reset(change) { change(); setAt(0); setAuto(false); }
   function move(next) { setAuto(false); setAt(next); }
@@ -149,7 +151,7 @@ function StepsTab({ language }) {
   );
 }
 
-function GrowthTab() {
+function GrowthTab({ onDone }) {
   const [n, setN] = useState(2);
   const view = useMemo(() => growthView(n), [n]);
   const at = GROWTH_SIZES.indexOf(n);
@@ -163,7 +165,7 @@ function GrowthTab() {
         </div>
       </div>
       <Stage wide view={view} label={`N이 ${n}일 때 다섯 복잡도의 걸음 수 막대`} legend={[['#f6f0e4', '막대 높이 = 걸음 수 (다섯 막대의 눈금이 같아요)']]} />
-      <Quiz title="N이 2배가 되면?" items={GROWTH_QUIZ} />
+      <Quiz title="N이 2배가 되면?" items={GROWTH_QUIZ} onDone={onDone} />
       <h3>N이 아주 커지면</h3>
       <div className="scroll">
         <table className="race-table cxl-table">
@@ -180,7 +182,7 @@ function GrowthTab() {
   );
 }
 
-function CodeTab({ language: [lang, setLang] }) {
+function CodeTab({ language: [lang, setLang], onDone }) {
   return (
     <>
       <p>코드를 돌려 보지 않아도 반복문을 보면 복잡도를 읽을 수 있어요.</p>
@@ -191,13 +193,13 @@ function CodeTab({ language: [lang, setLang] }) {
         <li><b>절반씩 줄면 log N이에요</b><span>2로 나누거나 2배씩 커지는 반복</span></li>
       </ul>
       <Choices label="코드 언어" items={Object.entries(coreLanguages)} value={lang} onChange={setLang} />
-      <Quiz title="이 코드의 시간 복잡도는?" items={CODE_QUIZ} lang={lang} />
+      <Quiz title="이 코드의 시간 복잡도는?" items={CODE_QUIZ} lang={lang} onDone={onDone} />
       <p className="mute">정렬 함수 한 줄도 공짜가 아니에요. Java의 Arrays.sort와 Python의 sort는 O(N log N)으로 세요.</p>
     </>
   );
 }
 
-function LimitTab() {
+function LimitTab({ onDone }) {
   const [n, setN] = useState(1000);
   const view = useMemo(() => limitView(n), [n]);
   return (
@@ -215,7 +217,7 @@ function LimitTab() {
         })}
       </ul>
       <p className="mute">제한선을 넘은 막대는 다 그리면 너무 커서 선 바로 위에서 잘랐어요. 1억은 어림값이에요. Python은 Java보다 느려서 1,000만 걸음쯤으로 낮춰 잡는 편이 안전해요.</p>
-      <Quiz title="이 풀이, 1초 안에 통과할까요?" items={LIMIT_QUIZ} />
+      <Quiz title="이 풀이, 1초 안에 통과할까요?" items={LIMIT_QUIZ} onDone={onDone} />
       <h3>N을 보고 거꾸로 고르기</h3>
       <div className="scroll">
         <table className="race-table cxl-table">
@@ -235,18 +237,20 @@ function LimitTab() {
 
 const BODIES = { steps: StepsTab, growth: GrowthTab, code: CodeTab, limit: LimitTab };
 
-export default function ComplexityLesson({ tabId }) {
+export default function ComplexityLesson({ tabId, onDone }) {
   const language = useCoreLanguage();
   const index = Math.max(0, LESSON_TABS.findIndex(tab => tab.id === tabId));
   const Body = BODIES[LESSON_TABS[index].id];
   const next = LESSON_TABS[index + 1];
+  const tab = LESSON_TABS[index].id;
+  const finish = useCallback(() => onDone(tab), [onDone, tab]);
   return (
     <section className="lesson-dialog lesson-page cxl" aria-labelledby="cxlTitle">
       <div className="dialog-heading"><h2 id="cxlTitle">시간 복잡도</h2></div>
       <nav className="cxl-tabs" aria-label="시간 복잡도 순서">
         {LESSON_TABS.map((tab, i) => <a key={tab.id} href={tabHref(i)} aria-current={i === index ? 'page' : undefined}>{tab.label}</a>)}
       </nav>
-      <Body key={LESSON_TABS[index].id} language={language} />
+      <Body key={tab} language={language} onDone={finish} />
       <div className="runbar cxl-next">
         {index > 0 && <a className="pn-link" href={tabHref(index - 1)}>◀ {LESSON_TABS[index - 1].label}</a>}
         {next ? <a className="pn-link" href={tabHref(index + 1)}>{next.label} ▶</a> : <a className="pn-link" href={toolHref()}>도구 도감으로 ▶</a>}

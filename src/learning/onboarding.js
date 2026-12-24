@@ -76,7 +76,7 @@ export const TOOL_WEB = {
   },
   hash: {
     web: '캐시, 세션 저장소, 같은 결제 요청이 두 번 오면 막기, 장바구니에 이미 담았는지 확인',
-    everyday: 'JS Map·Set과 객체 키, Python dict·set이 해시예요. list에서 찾으면 하나씩 비교하지만 해시는 이름표로 바로 찾아요.',
+    everyday: 'JS Map·Set과 객체 키, Python dict·set이 해시예요. 이름표로 자리를 계산해서 바로 찾아요.',
   },
   'two-pointer': {
     web: '정렬된 두 목록 합치기(병합), 두 시간표에서 겹치는 시간 찾기',
