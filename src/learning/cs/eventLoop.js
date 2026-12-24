@@ -1,3 +1,5 @@
+import { ask } from './stories/story.js';
+
 // 이벤트 루프 모형. 코드는 실제 JavaScript로도 돌아가고, 테스트가 진짜 실행 결과와 모형의 출력을 비교한다.
 function createTrace() {
   const state = { stack: [], microtasks: [], tasks: [], output: [] };
@@ -21,10 +23,6 @@ function createTrace() {
     runMicrotask(line, message) { state.stack.push(state.microtasks.shift()); record(line, message); },
   };
 }
-
-const ask = (prompt, options, answer, explanation, hint) => ({
-  prompt, options: options.map(value => ({ value, label: value })), answer, explanation, hint,
-});
 
 const queueHint = '호출 스택이 비면 마이크로태스크 큐를 먼저 모두 비우고, 그다음 태스크를 하나 꺼내요.';
 
