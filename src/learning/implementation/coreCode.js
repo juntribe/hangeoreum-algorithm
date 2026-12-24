@@ -3,6 +3,18 @@
 // 가림 번호가 붙은 부분은 예측 퀴즈의 답이라서, 화면이 그 번호를 열어 줄 때까지 ▢▢▢로 보인다.
 const line = (at, ...parts) => ({ at, parts });
 
+// 여러 줄을 한 번에 적는 꼴: '이름|코드'. 가릴 부분은 ⟦번호:글자⟧로 감싼다.
+export const coreLines = text => text.trim().split('\n').map(row => {
+  const bar = row.indexOf('|');
+  const parts = row.slice(bar + 1).split(/⟦(\d):(.*?)⟧/);
+  const joined = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i]) joined.push(parts[i]);
+    if (parts[i + 1]) joined.push([parts[i + 2], Number(parts[i + 1])]);
+  }
+  return line(row.slice(0, bar).trim(), ...joined);
+});
+
 // 삽입 정렬 가림: 1 = 무엇을 비교하는지(카드 밀기 퀴즈), 2 = 같은 값도 미는지(같은 값 퀴즈).
 export const insertionCore = {
   java: [

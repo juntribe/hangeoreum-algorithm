@@ -54,6 +54,39 @@ export function traceMergeSort(values) {
   return steps;
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const mergeSortSolution = `static void mergeSort(int[] values, int[] ids) {
+    int[] buffer = new int[values.length];
+    int[] bufferIds = new int[ids.length];
+    sort(values, ids, buffer, bufferIds, 0, values.length);
+}
+
+static void sort(int[] values, int[] ids, int[] buffer, int[] bufferIds, int lo, int hi) {
+    if (hi - lo < 2) return;
+    int mid = lo + (hi - lo) / 2;
+    sort(values, ids, buffer, bufferIds, lo, mid);
+    sort(values, ids, buffer, bufferIds, mid, hi);
+    int i = lo;
+    int j = mid;
+    for (int k = lo; k < hi; k++) {
+        int take;
+        if (j == hi || (i < mid && values[i] <= values[j])) {
+            take = i;
+            i++;
+        } else {
+            take = j;
+            j++;
+        }
+        buffer[k] = values[take];
+        bufferIds[k] = ids[take];
+    }
+    for (int k = lo; k < hi; k++) {
+        values[k] = buffer[k];
+        ids[k] = bufferIds[k];
+    }
+}
+`;
+
 export const mergeSortStarter = `static void mergeSort(int[] values, int[] ids) {
     // 임시 배열은 여기에서 한 번 만들고 재귀 호출에 전달할 수 있어요.
     // 배열 전체를 정렬하도록 sort를 호출하세요.

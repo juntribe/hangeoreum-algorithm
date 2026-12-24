@@ -1,10 +1,10 @@
 import JavaExercise from './JavaExercise.jsx';
-import { dynamicArrayCases, dynamicArraySource, dynamicArrayStarter } from './dynamicArray.js';
+import { dynamicArrayCases, dynamicArraySolution, dynamicArraySource, dynamicArrayStarter } from './dynamicArray.js';
 
 export default function DynamicArrayExercise() {
   return (
     <JavaExercise draftKey="hg-dynamic-array-java-v1" starter={dynamicArrayStarter} sourceOf={dynamicArraySource}
-      cases={dynamicArrayCases} title="Java로 add와 get 구현하기" instruction="data와 size를 사용해 두 메서드의 빈 부분을 채워 보세요.">
+      cases={dynamicArrayCases} solution={dynamicArraySolution} title="Java로 add와 get 구현하기" instruction="data와 size를 사용해 두 메서드의 빈 부분을 채워 보세요.">
       <ul className="implementation-rules">
         <li>처음에는 용량이 2인 배열과 <code>size = 0</code>으로 시작해요.</li>
         <li><code>add</code>는 빈칸이 없을 때만 용량을 두 배로 늘려요. 값을 순서대로 복사한 뒤 새 값을 맨 뒤에 넣어요.</li>

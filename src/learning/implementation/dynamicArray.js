@@ -39,6 +39,27 @@ const harness = `
 }
 `;
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const dynamicArraySolution = `static int[] data = new int[2];
+static int size = 0;
+
+static void add(int value) {
+    if (size == data.length) {
+        int[] larger = new int[data.length * 2];
+        for (int i = 0; i < size; i++) {
+            larger[i] = data[i];
+        }
+        data = larger;
+    }
+    data[size] = value;
+    size++;
+}
+
+static int get(int index) {
+    return data[index];
+}
+`;
+
 export const dynamicArrayStarter = `static int[] data = new int[2];
 static int size = 0;
 

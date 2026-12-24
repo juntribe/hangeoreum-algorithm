@@ -1,55 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hashTableCases, hashTableExamples, hashTableSource, hashTableStarter, traceHashTable } from '../src/learning/implementation/hashTable.js';
+import { hashTableCases, hashTableExamples, hashTableSolution as model, hashTableSource, hashTableStarter, traceHashTable } from '../src/learning/implementation/hashTable.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
-
-const model = `static int bucketOf(String key) {
-    int sum = 0;
-    for (int i = 0; i < key.length(); i++) sum += key.charAt(i);
-    return sum % heads.length;
-}
-
-static boolean contains(String key) {
-    int node = heads[bucketOf(key)];
-    while (node != 0) {
-        if (keys[node].equals(key)) return true;
-        node = next[node];
-    }
-    return false;
-}
-
-static boolean add(String key) {
-    int bucket = bucketOf(key);
-    int prev = 0;
-    int node = heads[bucket];
-    while (node != 0) {
-        if (keys[node].equals(key)) return false;
-        prev = node;
-        node = next[node];
-    }
-    int entry = makeNode(key);
-    if (prev == 0) heads[bucket] = entry;
-    else next[prev] = entry;
-    return true;
-}
-
-static boolean remove(String key) {
-    int bucket = bucketOf(key);
-    int prev = 0;
-    int node = heads[bucket];
-    while (node != 0) {
-        if (keys[node].equals(key)) {
-            if (prev == 0) heads[bucket] = next[node];
-            else next[prev] = next[node];
-            return true;
-        }
-        prev = node;
-        node = next[node];
-    }
-    return false;
-}
-`;
 
 test('a collision scans a single bucket and appends an absent key without changing earlier frames', () => {
   const result = traceHashTable(hashTableExamples[0]);

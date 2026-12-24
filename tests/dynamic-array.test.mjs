@@ -1,30 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dynamicArrayCases, dynamicArraySource, dynamicArrayStarter, dynamicArraySteps } from '../src/learning/implementation/dynamicArray.js';
+import { dynamicArrayCases, dynamicArraySolution as model, dynamicArraySource, dynamicArrayStarter, dynamicArraySteps } from '../src/learning/implementation/dynamicArray.js';
 import { runJava } from '../src/runtimes/java.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
-
-const model = `
-static int[] data = new int[2];
-static int size = 0;
-
-static void add(int value) {
-    if (size == data.length) {
-        int[] larger = new int[data.length * 2];
-        for (int i = 0; i < size; i++) {
-            larger[i] = data[i];
-        }
-        data = larger;
-    }
-    data[size] = value;
-    size++;
-}
-
-static int get(int index) {
-    return data[index];
-}
-`;
 
 test('dynamic array doubles only when full and counts each copied value', () => {
   assert.deepEqual(dynamicArraySteps.map(step => step.capacity), [2, 2, 2, 4, 4, 8, 8, 8, 8, 16]);

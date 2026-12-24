@@ -1,27 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { linkedListCases, linkedListSource, linkedListStarter, linkedListSteps } from '../src/learning/implementation/linkedList.js';
+import { linkedListCases, linkedListSolution as model, linkedListSource, linkedListStarter, linkedListSteps } from '../src/learning/implementation/linkedList.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
-
-const model = `
-static int head = 0;
-static int[] values = {14, 6, 18, 11, 9, -5};
-static int[] next = {2, -1, 4, -1, -1, -1};
-
-static void insertAfter(int anchor, int node) {
-    next[node] = next[anchor];
-    next[anchor] = node;
-}
-
-static Integer removeAfter(int anchor) {
-    int target = next[anchor];
-    if (target == -1) return null;
-    next[anchor] = next[target];
-    return values[target];
-}
-`;
 
 test('insertion links the new node to the existing successor before updating the anchor', () => {
   const detached = linkedListSteps.findIndex(step => step.detached === 1);

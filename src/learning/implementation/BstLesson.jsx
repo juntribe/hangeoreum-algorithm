@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import CoreCode from './CoreCode.jsx';
 import JavaExercise from './JavaExercise.jsx';
-import { bstCases, bstExamples, bstNodes, bstSource, bstStarter, traceBst } from './bst.js';
+import { bstCore } from './coreStructures.js';
+import { bstLines } from './coreSteps.js';
+import { bstCases, bstExamples, bstNodes, bstSolution, bstSource, bstStarter, traceBst } from './bst.js';
 
 const directions = [
   { value: 'left', label: '왼쪽으로' },
@@ -85,49 +88,54 @@ function BstDemo({ example }) {
   const expected = choosingSuccessor ? steps.at(-1).active : step.direction;
   const correct = predicting && answer === expected;
   const waiting = predicting && !correct;
+  const quizStep = steps[op === 'insert' ? steps.length - 2 : 0];
+  const solved = answer === (op === 'remove' ? steps.at(-1).active : quizStep.direction);
   const options = choosingSuccessor ? example.choices.map(value => ({ value, label: String(value) })) : directions;
 
   return (
     <>
       <div className="implementation-workspace">
-        <BstBoard step={step} columns={columns} />
-        <section className="implementation-card" aria-labelledby="bst-action-heading">
-          <h3 id="bst-action-heading">
-            {op === 'find' ? `${key} 찾기` : op === 'insert' ? `${key}을 넣을 자리 찾기` : `${key}을 지우고 다시 연결하기`}
-          </h3>
-          <p className="mute sorting-note">왼쪽 서브트리에는 현재 값보다 작은 키, 오른쪽에는 큰 키가 있어요.</p>
-          <p className="implementation-message" role="status" aria-atomic="true">
-            {waiting ? choosingSuccessor ? '지울 노드의 양쪽에 자식이 있어 새로 연결할 값이 필요해요.'
-              : `현재 노드는 ${step.active}이에요.`
-              : describeStep(step, example)}
-          </p>
-          {predicting && (
-            <fieldset className="implementation-quiz">
-              <legend>{choosingSuccessor ? '오른쪽 서브트리에서 어느 값이 삭제한 자리를 대신할까요?' : `${key}이(가) 갈 방향은 어디일까요?`}</legend>
-              <div className="implementation-answers">
-                {options.map(option => (
-                  <button key={option.value} type="button" aria-pressed={answer === option.value} aria-disabled={correct || undefined}
-                    onClick={() => { if (!correct) setAnswer(option.value); }}>
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <p role="status" className={correct ? 'fb ok' : 'fb no'}>
-                {correct ? '맞았어요. 다음 단계에서 경로를 확인해 보세요.'
-                  : answer !== null ? choosingSuccessor ? '오른쪽 자식에서 시작해 더 작은 값이 있는 방향을 따라가 보세요.'
-                    : `현재 노드의 값 ${step.active}과 ${key}을(를) 비교해 보세요.`
-                  : ''}
-              </p>
-            </fieldset>
-          )}
-          <div className="runbar">
-            <button type="button" disabled={index === 0 && answer === null}
-              onClick={() => { setIndex(0); setAnswer(null); }}>처음부터</button>
-            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
-            <button type="button" className="go" disabled={done || waiting} onClick={() => setIndex(index + 1)}>다음 단계</button>
-          </div>
-          <p className="mute sorting-note">{index + 1} / {steps.length} 단계</p>
-        </section>
+        <div className="implementation-column">
+          <BstBoard step={step} columns={columns} />
+          <section className="implementation-card" aria-labelledby="bst-action-heading">
+            <h3 id="bst-action-heading">
+              {op === 'find' ? `${key} 찾기` : op === 'insert' ? `${key}을 넣을 자리 찾기` : `${key}을 지우고 다시 연결하기`}
+            </h3>
+            <p className="mute sorting-note">왼쪽 서브트리에는 현재 값보다 작은 키, 오른쪽에는 큰 키가 있어요.</p>
+            <p className="implementation-message" role="status" aria-atomic="true">
+              {waiting ? choosingSuccessor ? '지울 노드의 양쪽에 자식이 있어 새로 연결할 값이 필요해요.'
+                : `현재 노드는 ${step.active}이에요.`
+                : describeStep(step, example)}
+            </p>
+            {predicting && (
+              <fieldset className="implementation-quiz">
+                <legend>{choosingSuccessor ? '오른쪽 서브트리에서 어느 값이 삭제한 자리를 대신할까요?' : `${key}이(가) 갈 방향은 어디일까요?`}</legend>
+                <div className="implementation-answers">
+                  {options.map(option => (
+                    <button key={option.value} type="button" aria-pressed={answer === option.value} aria-disabled={correct || undefined}
+                      onClick={() => { if (!correct) setAnswer(option.value); }}>
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <p role="status" className={correct ? 'fb ok' : 'fb no'}>
+                  {correct ? '맞았어요. 다음 단계에서 경로를 확인해 보세요.'
+                    : answer !== null ? choosingSuccessor ? '오른쪽 자식에서 시작해 더 작은 값이 있는 방향을 따라가 보세요.'
+                      : `현재 노드의 값 ${step.active}과 ${key}을(를) 비교해 보세요.`
+                    : ''}
+                </p>
+              </fieldset>
+            )}
+            <div className="runbar">
+              <button type="button" disabled={index === 0 && answer === null}
+                onClick={() => { setIndex(0); setAnswer(null); }}>처음부터</button>
+              <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
+              <button type="button" className="go" disabled={done || waiting} onClick={() => setIndex(index + 1)}>다음 단계</button>
+            </div>
+            <p className="mute sorting-note">{index + 1} / {steps.length} 단계</p>
+          </section>
+        </div>
+        <CoreCode code={bstCore[op]} {...bstLines(step, op, waiting)} open={solved ? [1] : []} />
       </div>
       <div className="implementation-analysis">
         <h3>같은 값으로 만든 트리의 높이가 왜 다를까요?</h3>
@@ -154,7 +162,7 @@ export function BstTrace() {
 export function BstExercise() {
   return (
     <JavaExercise draftKey="hg-bst-java-v1" starter={bstStarter} sourceOf={bstSource}
-      cases={bstCases} title="Java로 이진 탐색 트리 구현하기"
+      cases={bstCases} solution={bstSolution} title="Java로 이진 탐색 트리 구현하기"
       instruction="노드 번호로 연결된 트리에서 contains, insert, remove를 구현해 주세요.">
       <ul className="implementation-rules">
         <li><code>keys[node]</code>는 키, <code>left[node]</code>와 <code>right[node]</code>는 자식의 노드 번호예요. 번호 <code>0</code>은 빈 자리이고, 키 값 <code>0</code>도 저장할 수 있어요.</li>

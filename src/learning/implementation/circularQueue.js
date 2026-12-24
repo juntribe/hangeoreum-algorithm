@@ -56,6 +56,27 @@ export function traceCircularQueue(ops, capacity = queueCapacity) {
 
 export const circularQueueSteps = traceCircularQueue(operations);
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const circularQueueSolution = `static int[] data = new int[4];
+static int front = 0;
+static int size = 0;
+
+static boolean enqueue(int value) {
+    if (size == data.length) return false;
+    data[(front + size) % data.length] = value;
+    size++;
+    return true;
+}
+
+static Integer dequeue() {
+    if (size == 0) return null;
+    int value = data[front];
+    front = (front + 1) % data.length;
+    size--;
+    return value;
+}
+`;
+
 export const circularQueueStarter = `static int[] data = new int[4];
 static int front = 0;
 static int size = 0;

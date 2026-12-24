@@ -36,6 +36,54 @@ export function traceHashTable({ keys, op, key }) {
   return { frames, bucket, sum: codeSum(key), listComparisons: keys.length ? result.listCost : 0 };
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const hashTableSolution = `static int bucketOf(String key) {
+    int sum = 0;
+    for (int i = 0; i < key.length(); i++) sum += key.charAt(i);
+    return sum % heads.length;
+}
+
+static boolean contains(String key) {
+    int node = heads[bucketOf(key)];
+    while (node != 0) {
+        if (keys[node].equals(key)) return true;
+        node = next[node];
+    }
+    return false;
+}
+
+static boolean add(String key) {
+    int bucket = bucketOf(key);
+    int prev = 0;
+    int node = heads[bucket];
+    while (node != 0) {
+        if (keys[node].equals(key)) return false;
+        prev = node;
+        node = next[node];
+    }
+    int entry = makeNode(key);
+    if (prev == 0) heads[bucket] = entry;
+    else next[prev] = entry;
+    return true;
+}
+
+static boolean remove(String key) {
+    int bucket = bucketOf(key);
+    int prev = 0;
+    int node = heads[bucket];
+    while (node != 0) {
+        if (keys[node].equals(key)) {
+            if (prev == 0) heads[bucket] = next[node];
+            else next[prev] = next[node];
+            return true;
+        }
+        prev = node;
+        node = next[node];
+    }
+    return false;
+}
+`;
+
 export const hashTableStarter = `static int bucketOf(String key) {
     int sum = 0;
     for (int i = 0; i < key.length(); i++) sum += key.charAt(i);

@@ -18,8 +18,9 @@ export function traceLinkedList() {
 
   function insert(anchor, node) {
     const successor = next[anchor];
-    record(`새 노드 ${node}의 삽입 위치는 노드 ${anchor} 바로 뒤예요.`, successor === -1 ? {} : {
-      question: {
+    record(`새 노드 ${node}의 삽입 위치는 노드 ${anchor} 바로 뒤예요.`, {
+      now: ['insert'],
+      question: successor === -1 ? undefined : {
         prompt: `새 노드 ${node}의 next를 먼저 어디에 연결할까요?`,
         options: [-1, anchor, successor],
         answer: successor,
@@ -29,6 +30,7 @@ export function traceLinkedList() {
 
     next[node] = successor;
     record(`새 노드 ${node}의 next는 이제 ${successor}입니다. 이제 앞 노드의 연결을 바꿀 차례예요.`, {
+      now: ['link'],
       detached: node,
       updated: node,
     });
@@ -39,14 +41,15 @@ export function traceLinkedList() {
     const moves = shifted.length;
     array.splice(index, 0, node);
     totalMoves += moves;
-    record(`노드 ${anchor}의 next를 ${node}로 바꿨어요. 배열에서는 뒤의 값 ${moves}개를 옮겼어요.`, { updated: anchor, shifted });
+    record(`노드 ${anchor}의 next를 ${node}로 바꿨어요. 배열에서는 뒤의 값 ${moves}개를 옮겼어요.`, { now: ['join'], updated: anchor, shifted });
   }
 
   function removeAfter(anchor) {
     const removed = next[anchor];
     const successor = next[removed];
-    record(`삭제할 대상은 노드 ${anchor} 바로 뒤의 노드 ${removed}입니다.`, successor === -1 ? {} : {
-      question: {
+    record(`삭제할 대상은 노드 ${anchor} 바로 뒤의 노드 ${removed}입니다.`, {
+      now: ['target'],
+      question: successor === -1 ? undefined : {
         prompt: `노드 ${removed}를 건너뛰려면 노드 ${anchor}의 next에 무엇을 넣을까요?`,
         options: [successor, -1, removed],
         answer: successor,
@@ -60,10 +63,10 @@ export function traceLinkedList() {
     const moves = shifted.length;
     array.splice(index, 1);
     totalMoves += moves;
-    record(`노드 ${anchor}의 next를 ${successor}로 바꿨어요. 배열에서는 뒤의 값 ${moves}개를 옮겼어요.`, { updated: anchor, shifted });
+    record(`노드 ${anchor}의 next를 ${successor}로 바꿨어요. 배열에서는 뒤의 값 ${moves}개를 옮겼어요.`, { now: ['skip'], updated: anchor, shifted });
   }
 
-  record('두 표현은 같은 순서로 값 14, 18, 9를 저장하고 있어요.');
+  record('두 표현은 같은 순서로 값 14, 18, 9를 저장하고 있어요.', { now: [] });
   insert(0, 1);
   removeAfter(1);
   insert(4, 3);
@@ -72,6 +75,24 @@ export function traceLinkedList() {
 }
 
 export const linkedListSteps = traceLinkedList();
+
+// 채점을 통과한 뒤에만 보여 준다.
+export const linkedListSolution = `static int head = 0;
+static int[] values = {14, 6, 18, 11, 9, -5};
+static int[] next = {2, -1, 4, -1, -1, -1};
+
+static void insertAfter(int anchor, int node) {
+    next[node] = next[anchor];
+    next[anchor] = node;
+}
+
+static Integer removeAfter(int anchor) {
+    int target = next[anchor];
+    if (target == -1) return null;
+    next[anchor] = next[target];
+    return values[target];
+}
+`;
 
 export const linkedListStarter = `static int head = 0;
 static int[] values = {14, 6, 18, 11, 9, -5};

@@ -34,6 +34,44 @@ export function heapLessonSteps({ state, op, value }) {
   return steps;
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const heapSolution = `static int offer(int[] heap, int size, int value) {
+    int i = size;
+    heap[i] = value;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (heap[p] <= heap[i]) break;
+        swap(heap, p, i);
+        i = p;
+    }
+    return size + 1;
+}
+
+static int removeMin(int[] heap, int size) {
+    int minimum = heap[0];
+    int remaining = size - 1;
+    if (remaining == 0) return minimum;
+    heap[0] = heap[remaining];
+    int i = 0;
+    while (2 * i + 1 < remaining) {
+        int left = 2 * i + 1;
+        int right = left + 1;
+        int child = left;
+        if (right < remaining && heap[right] < heap[left]) child = right;
+        if (heap[i] <= heap[child]) break;
+        swap(heap, i, child);
+        i = child;
+    }
+    return minimum;
+}
+
+static void swap(int[] heap, int i, int j) {
+    int old = heap[i];
+    heap[i] = heap[j];
+    heap[j] = old;
+}
+`;
+
 export const heapStarter = `static int offer(int[] heap, int size, int value) {
     // heap[size]에 새 값을 붙인 뒤 부모와 비교하며 위로 올려 보세요.
     return size + 1;
