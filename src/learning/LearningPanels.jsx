@@ -107,7 +107,6 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
           <button type="button" className="small" data-lang="java">Java</button>
           <button type="button" className="small" data-lang="py">Python</button>
         </div>
-        <p className="mute guide-intro" id="guideLangNote" hidden>이 문제의 단계 풀이는 아직 Python으로만 볼 수 있어요. Java 답안은 아래 '모범 답안 코드 보기'에 있어요.</p>
         <pre className="code" id="code"></pre>
         <div className="runbar"><select id="gwhich" aria-label="따라갈 예제"></select><label className="tog"><input type="checkbox" id="predict" defaultChecked /> 예측 퀴즈</label><span className="score" id="score"></span>
           <button id="answer">모범 답안 코드 보기</button></div>

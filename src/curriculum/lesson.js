@@ -114,7 +114,7 @@ export function defineLesson(config) {
       }
       const last = steps.at(-1);
       steps.push({
-        ...last, line: code.findLastIndex(line => /^\s*print\(/.test(line)), vars:{...last.vars, '결과':answer},
+        ...last, line: code.findLastIndex(line => /\bprint\(/.test(line)), vars:{...last.vars, '결과':answer},
         msg:'계산을 마쳤어요. 출력: ' + answer, out:answer, done:true, quiz:undefined, pick:undefined,
       });
       return steps;

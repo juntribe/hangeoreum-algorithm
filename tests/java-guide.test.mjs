@@ -33,7 +33,14 @@ test('③ Java 풀이: 보여 주는 코드가 채점 입력을 모두 통과한
   }
 });
 
-test('1~3단계 문제는 모두 Java 풀이가 있고, 아직 없는 문제는 null이다', () => {
-  for (const problem of problems.filter(item => /^[123]\./.test(item.stage))) assert.ok(javaGuide(problem.id), problem.id);
-  assert.equal(javaGuide('없는 문제'), null);
+test('모든 문제에 Java 풀이가 있다', () => {
+  assert.deepEqual(problems.filter(problem => !javaGuide(problem.id)).map(problem => problem.id), []);
+});
+
+test('③ 단계 설명은 코드 조각이 아니라 문장이고, 마지막 단계는 출력 줄을 가리킨다', () => {
+  for (const problem of problems) {
+    const steps = problem.steps(problem.parse(problem.ex[0][0]));
+    for (const { msg } of steps) assert.ok(msg && !problem.code.some(line => line.includes(msg)), `${problem.id}: ${msg}`);
+    assert.ok(problem.code[steps.at(-1).line], problem.id);
+  }
 });

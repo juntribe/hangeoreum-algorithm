@@ -52,30 +52,32 @@ print(solve(mask,a*c+b,d*c+e))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static int solve(int mask,int p,int q,int r,int c){
-        if((mask & (1<<p))==0) return 0;
-        int win=0, lose=0;
-        int[] dx={1,-1,0,0}, dy={0,0,1,-1};
-        for(int i=0;i<4;i++){
-            int x=p/c+dx[i],y=p%c+dy[i];
-            if(x>=0 && x<r && y>=0 && y<c && (mask & (1<<(x*c+y)))!=0){
-                int turns=1+solve(mask ^ (1<<p),q,x*c+y,r,c);
-                if(turns%2==1) win=win==0?turns:Math.min(win,turns);
-                else lose=Math.max(lose,turns);
+    static int solve(int mask, int p, int q, int r, int c) {
+        if ((mask & (1 << p)) == 0) return 0;
+        int win = 0, lose = 0;
+        int[] dx = {1, -1, 0, 0}, dy = {0, 0, 1, -1};
+        for (int i = 0; i < 4; i++) {
+            int x = p / c + dx[i], y = p % c + dy[i];
+            if (x >= 0 && x < r && y >= 0 && y < c && (mask & (1 << (x * c + y))) != 0) {
+                int turns = 1 + solve(mask ^ (1 << p), q, x * c + y, r, c);
+                if (turns % 2 == 1) win = win == 0 ? turns : Math.min(win, turns);
+                else lose = Math.max(lose, turns);
             }
         }
-        return win==0?lose:win;
+        return win == 0 ? lose : win;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int r=s.nextInt(),c=s.nextInt(),mask=0;
-        for(int i=0;i<r;i++){
-            String row=s.next();
-            for(int j=0;j<c;j++) if(row.charAt(j)=='1') mask|=1<<(i*c+j);
+        int r = s.nextInt(), c = s.nextInt(), mask = 0;
+        for (int i = 0; i < r; i++) {
+            String row = s.next();
+            for (int j = 0; j < c; j++) if (row.charAt(j) == '1') mask |= 1 << (i * c + j);
         }
-        int p=s.nextInt()*c+s.nextInt(), q=s.nextInt()*c+s.nextInt();
-        System.out.println(solve(mask,p,q,r,c));
+        int p = s.nextInt() * c + s.nextInt(), q = s.nextInt() * c + s.nextInt();
+        System.out.println(solve(mask, p, q, r, c));
     }
 }
 `,
@@ -148,24 +150,28 @@ print(round_no)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),coin=s.nextInt(),initial=n/3;
-        int[] deck=new int[n],positions=new int[n+1],ready=new int[3];
-        for(int i=0;i<n;i++){deck[i]=s.nextInt();positions[deck[i]]=i;}
-        for(int i=0;i<initial;i++) if(positions[n+1-deck[i]]<i) ready[0]++;
-        int round=1;
-        for(int start=initial;start<n;start+=2){
-            for(int i=start;i<start+2;i++){
-                int other=positions[n+1-deck[i]];
-                if(other<i) ready[other<initial?1:2]++;
+        int n = s.nextInt(), coin = s.nextInt(), initial = n / 3;
+        int[] deck = new int[n], positions = new int[n + 1], ready = new int[3];
+        for (int i = 0; i < n; i++) {
+            deck[i] = s.nextInt();
+            positions[deck[i]] = i;
+        }
+        for (int i = 0; i < initial; i++) if (positions[n + 1 - deck[i]] < i) ready[0]++;
+        int round = 1;
+        for (int start = initial; start < n; start += 2) {
+            for (int i = start; i < start + 2; i++) {
+                int other = positions[n + 1 - deck[i]];
+                if (other < i) ready[other < initial ? 1 : 2]++;
             }
-            int cost=0;
-            while(cost<3 && ready[cost]==0) cost++;
-            if(cost==3 || coin<cost) break;
-            coin-=cost;
+            int cost = 0;
+            while (cost < 3 && ready[cost] == 0) cost++;
+            if (cost == 3 || coin < cost) break;
+            coin -= cost;
             ready[cost]--;
             round++;
         }

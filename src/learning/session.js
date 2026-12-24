@@ -80,11 +80,9 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   // ③ 풀이 코드: 단계(step.line)는 Python 줄 번호라서, Java를 고르면 이어 둔 Java 줄로 바꿔 강조한다.
   let guide = null;
   function showGuideCode(){
-    const ready = javaGuide(prob.id);
-    guide = lang === 'java' ? ready : null;
+    guide = lang === 'java' ? javaGuide(prob.id) : null;
     $('code').innerHTML = (guide?.code ?? prob.code).map(l => `<div>${sxLine(l, Boolean(guide))}</div>`).join('');
     for (const button of $('guideLang').children) button.setAttribute('aria-pressed', button.dataset.lang === lang);
-    $('guideLangNote').hidden = lang !== 'java' || Boolean(ready);
   }
   const guideLines = step => (guide ? guide.lines[step?.line] ?? [] : [step?.line]);
 
