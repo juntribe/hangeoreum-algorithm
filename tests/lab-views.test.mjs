@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LABS } from '../src/learning/lab/labs.js';
-import { RACES, RACE_FRAMES } from '../src/learning/race/races.js';
-import { heapView, raceView, viewFor } from '../src/learning/lab/labViews.js';
+import { heapView, viewFor } from '../src/learning/lab/labViews.js';
 
 // 3D 무대 설명이 상태와 맞는지: 값마다 블록 하나, 관은 있는 블록끼리, 주황은 방금 다룬 값 하나뿐.
 function checkView(view, values, { manyHot = false } = {}) {
@@ -88,16 +87,6 @@ test('BST 무대: 비교한 길만 주황이고 관도 길을 따라 주황이�
   const view = viewFor('bst')(lab.initial(), { path: result.path });
   assert.deepEqual(view.blocks.filter(b => b.hot).map(b => b.text).sort(), result.path.map(String).sort());
   assert.equal(view.pipes.filter(p => p.hot).length, result.path.length - 1);
-});
-
-test('경주 무대: 막대는 프레임마다 자라고 다 자라면 끝이 붙는다', () => {
-  const counts = { list: 5000, ds: 100 };
-  const names = { list: 'list', ds: 'set' };
-  const early = raceView(counts, 2, names), late = raceView(counts, RACE_FRAMES, names);
-  assert.ok(late.bars[0].h > early.bars[0].h);
-  assert.ok(late.bars[0].text.startsWith('끝') && late.bars[1].text.startsWith('끝'));
-  assert.ok(late.bars[1].h < late.bars[0].h);
-  for (const race of RACES) assert.ok(raceView(race.run(10), 5, { list: race.listName, ds: race.dsName }).bars.length === 2);
 });
 
 test('BST 무대: 로봇은 어느 값도 가리지 않는 오른쪽 끝에 선다', () => {

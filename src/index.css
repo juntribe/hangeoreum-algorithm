@@ -296,28 +296,34 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .pc-out li{opacity:.7}
 .score.pc-bad{color:var(--bad)}.score.pc-ok{color:var(--ok)}
 
-/* list로만 풀면? 경주 */
-.race-dialog{width:min(920px,calc(100% - 24px))}
+/* 왜 자료구조를 쓸까? */
+.why-step{display:flex;align-items:center;gap:10px;font-size:19px;margin:28px 0 8px}
+.why-step span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px}
+.why-need{border-inline-start:4px solid var(--acc);padding:4px 14px}
+.why-need p{margin:0}
+.why-need b{font-size:22px}
+.why-rule,.why-use{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.why-rule>div,.why-use>div{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--box)}
+.why-rule p{margin:4px 0 0;font-size:17px}
+.why-use ul{margin:6px 0 0;padding-inline-start:20px}
+.why-say{min-height:128px}
+.why-costs th[scope=row],.why-costs td b{white-space:nowrap}
+.why-problems{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.why-problems a{display:grid;gap:4px;height:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.why-problems a:hover,.why-problems a:focus-visible{border-color:var(--acc2)}
+.why-problems span{font-size:14px;color:var(--mute)}
 .race-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .race-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .race-predict{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
-.race-sizes{align-items:center}
 .race-stage{height:min(34vh,300px);min-height:200px}
-.race-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin:6px 0 10px}
 .stage .count.lab-now{font-family:inherit;font-size:13px;font-weight:600;line-height:1.5;max-width:calc(100% - 24px)}
 .stage .count.lab-now code{font-size:12px;margin-inline-start:4px}
 .stage .count.lab-now small{opacity:.7}
 .lab-legend{margin-bottom:2px}
 .lab-reading{font-size:13px;margin:0 0 8px}
-.race-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
 .race-table{width:100%;border-collapse:collapse;font-size:14px}
 .race-table th,.race-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
 .race-table td small{display:block;color:var(--mute)}
-.race-table tr.on{background:var(--hl)}
-.race-why,.race-code{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}
-.race-why h4,.race-code h4{margin:0 0 6px}
-.race-code textarea{width:100%;font-family:var(--mono,monospace);font-size:13px}
-.race-ds{margin:0;white-space:pre;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px}
 .web-badge{display:inline-block;font-size:12px;border:1px solid var(--acc2);color:var(--acc2);border-radius:999px;padding:1px 8px;margin-bottom:4px}
 /* 사이트 메뉴와 화면(대화상자 대신 주소가 있는 화면) */
 .page-wrap[hidden]{display:none}
@@ -410,7 +416,7 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
   .lab-total{margin-inline-start:0;flex-basis:100%}
   .lab-log{overflow-x:auto}
 }
-/* 실험실·경주 3D 무대(labScene.js): 바탕은 사이트 .stage의 남색 하늘 그대로 */
+/* 실험실·왜 쓸까 3D 무대(labScene.js): 바탕은 사이트 .stage의 남색 하늘 그대로 */
 .stage.lab3d{height:clamp(380px,62vh,680px)}
 .stage.lab3d canvas,.stage.orbit-stage canvas{touch-action:none}
 .stage.orbit-stage{height:clamp(350px,52vh,520px)}
@@ -428,7 +434,6 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .lab3d-tip b{color:#ffb08f}
 .lab3d-tip[hidden]{display:none}
 @media(max-width:700px){.lab3d-hint{display:none}}
-.race-dialog .stage.lab3d{height:clamp(320px,52vh,540px)}
 .stage.lab3d .hint{color:#d7e6f2;background:rgba(12,21,28,.6);padding:3px 10px;border-radius:99px;left:50%;right:auto;bottom:12px;transform:translateX(-50%);white-space:nowrap}
 /* 실험실 단계 패널: 단계 설명·버튼 / 코드 / 배열 / 변수 표 */
 .lab-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0;scroll-margin-block:12px}

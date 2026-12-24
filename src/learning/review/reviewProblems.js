@@ -1,4 +1,4 @@
-import { csHref, labHref, raceHref } from '../../routes.js';
+import { csHref, labHref, whyHref } from '../../routes.js';
 import { topicFor } from './topics.js';
 
 // '내 코드 개선 방향 보기'는 모든 문제(Python·Java)에서 보인다. 기본 설정은 문제 태그로 고른 주제(topics.js)에서 오고,
@@ -58,7 +58,7 @@ export const REVIEW_PROBLEMS = {
     focus: '질문마다 구간을 다시 더하는지(sum(arr[a-1:b])나 안쪽 for는 질문마다 O(N), 전체 O(N·Q)), 누적 합 배열을 한 번 만들고 P[b] - P[a-1]로 답하는지(O(N+Q)), a-1 경계',
     focusJava: '질문마다 안쪽 for로 구간을 다시 더하는지(전체 O(N·Q)), 누적 합 배열을 한 번 만들고 P[b] - P[a-1]로 답하는지(O(N+Q)), 배열 크기 n+1과 a-1 경계',
     challenge: '도전으로, 누적 합 없이 질문마다 직접 더하면 덧셈이 몇 번(N×Q) 일어나는지 세어 보고, 지금 풀이의 횟수(N+Q)와 비교해 보세요.',
-    link: { href: raceHref('range-sums'), label: '구간 합 경주에서 차이 보기' },
+    link: { href: whyHref('prefix-sum'), label: '누적 합은 왜 쓰는지 보기' },
   },
   'er-heap': {
     good: '등급이 낮은 환자부터, 같은 등급이면 먼저 온 환자부터 꺼내는 우선순위 흐름을 잡았어요.',
@@ -76,7 +76,7 @@ export const REVIEW_PROBLEMS = {
     focus: '날마다 뒤의 날을 모두 살펴보는 이중 반복(O(N²))인지, 답을 못 찾은 날의 번호를 스택에 쌓아 한 번씩만 넣고 빼는지(O(N)), 같은 기온은 더 따뜻한 날이 아니라는 비교(<)',
     focusJava: '날마다 뒤의 날을 모두 살펴보는 이중 반복(O(N²))인지, 답을 못 찾은 날의 번호를 ArrayDeque(push·pop·peek)에 쌓아 한 번씩만 넣고 빼는지(O(N)), 같은 기온은 더 따뜻한 날이 아니라는 비교(<)',
     challenge: '도전으로, 날마다 뒤를 모두 살펴보는 이중 반복 풀이를 손으로 따라가 비교 횟수를 세어 보세요. 스택 풀이에서는 날마다 한 번 들어가고 한 번 나와서 많아야 2N번이에요.',
-    link: { href: raceHref('next-warmer'), label: '더 따뜻한 날 경주에서 차이 보기' },
+    link: { href: whyHref('stack'), label: '스택은 왜 쓰는지 보기' },
   },
   'same-group': {
     good: '사람마다 대표를 따라 올라가 같은 대표인지로 그룹을 확인하는 흐름을 잡았어요.',
@@ -85,7 +85,7 @@ export const REVIEW_PROBLEMS = {
     focus: '합칠 때마다 모든 사람의 그룹 번호를 바꾸는지(합치기 한 번에 O(N)), parent 배열과 find로 대표를 찾는지, find에서 경로 줄이기, 작은 그룹을 큰 그룹 밑에 붙이기',
     focusJava: '합칠 때마다 for로 모든 사람의 그룹 번호를 바꾸는지(합치기 한 번에 O(N)), static parent 배열과 find로 대표를 찾는지, find에서 경로 줄이기, 작은 그룹을 큰 그룹 밑에 붙이기',
     challenge: '도전으로, find의 경로 줄이기 줄(parent[x] = parent[parent[x]])을 빼고 1-2, 2-3, 3-4…처럼 한 줄로 이어 붙이면 find가 몇 번 올라가는지 세어 보세요.',
-    link: { href: raceHref('same-group'), label: '같은 그룹 경주에서 차이 보기' },
+    link: { href: whyHref('union-find'), label: '유니온 파인드는 왜 쓰는지 보기' },
   },
   stairs: {
     good: '작은 칸의 방법 수로 다음 칸의 방법 수를 만드는 점화식 흐름을 잡았어요.',

@@ -1,16 +1,16 @@
-// 배우기: 왼쪽 목록(0단계 · 도구 도감 · 경주 모음)과 오른쪽 내용. 새 학습 기능은 여기 한 칸으로 들어온다.
+// 배우기: 왼쪽 목록(0단계 · 도구 도감 · 왜 자료구조를 쓸까)과 오른쪽 내용. 새 학습 기능은 여기 한 칸으로 들어온다.
 import BeginnerPath, { ToolCard } from './BeginnerPath.jsx';
 import ImplementationCourse from './implementation/ImplementationCourse.jsx';
 import ThinkingBasics from './step0/ThinkingBasics.jsx';
-import ListRace from './race/ListRace.jsx';
-import { RACES, racesFor } from './race/races.js';
+import WhyPage from './why/WhyPage.jsx';
+import { WHY, whyFor } from './why/why.js';
 import CsLab from './cs/CsLab.jsx';
 import DataLab from './lab/DataLab.jsx';
 import { LABS, labFor } from './lab/labs.js';
 import { STEP0 } from './step0/problems.js';
 import { CARD_TOOLS, STARTER_TOOLS, UNLOCK_COUNT, learnedCount } from './onboarding.js';
 import { toolLabel } from './judgments.js';
-import { go, csHref, implementationHref, labHref, raceHref, toolHref } from '../routes.js';
+import { go, csHref, implementationHref, labHref, toolHref, whyHref } from '../routes.js';
 
 function LearnNav({ route, learned, step0Solved }) {
   const here = (sub, id = null) => (route.sub === sub && (id === null || route.id === id) ? 'page' : undefined);
@@ -31,7 +31,7 @@ function LearnNav({ route, learned, step0Solved }) {
           ))}
         </ul>
       )}
-      <a href="#/learn/race" aria-current={here('race')}><span>list로만 풀면? 경주 모음</span><small>{RACES.length}</small></a>
+      <a href={whyHref()} aria-current={here('why')}><span>왜 자료구조를 쓸까?</span><small>{WHY.length}</small></a>
       <a href={labHref()} aria-current={here('lab')}><span>자료구조 실험실</span><small>{LABS.length}</small></a>
       <a href={implementationHref()} aria-current={here('implementation')}>알고리즘 구현 과정</a>
       <a href={csHref()} aria-current={here('cs')}>CS 실험실</a>
@@ -39,9 +39,8 @@ function LearnNav({ route, learned, step0Solved }) {
   );
 }
 
-// 도구 하나를 크게: 카드 + 그 도구의 list 경주 + 앞뒤 도구로 이동.
+// 도구 하나를 크게: 카드 + 그 도구가 왜 필요한지 + 앞뒤 도구로 이동.
 function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
-  const races = racesFor(item.tool);
   const lab = labFor(item.tool);
   const index = CARD_TOOLS.indexOf(item);
   const prev = CARD_TOOLS[index - 1];
@@ -52,16 +51,12 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
       <p className="mute">{starter ? `체험 도구 ${index + 1}/${UNLOCK_COUNT}` : '자료구조 더 만나기 (잠금 조건에 세지 않아요)'}</p>
       <ul className="tool-cards one">
         <ToolCard key={item.tool + ':' + resets} item={item} learned={learned} onLearn={onLearn} onTry={onTry} onPractice={onPractice}
-          onRace={id => document.getElementById('race-' + id)?.scrollIntoView({ behavior: 'smooth' })} />
+          onWhy={() => document.getElementById('tool-why')?.scrollIntoView({ behavior: 'smooth' })} />
       </ul>
       {lab && (
         <p className="lab-link"><a className="pn-link" href={labHref(lab.id)}>자료구조 실험실에서 {lab.title} 직접 해 보기 ▶</a></p>
       )}
-      {races.map(race => (
-        <div key={race.id} id={'race-' + race.id}>
-          <ListRace initial={race.id} pool={[race]} title={`list로만 풀면? · ${race.title}`} />
-        </div>
-      ))}
+      {whyFor(item.tool) && <div id="tool-why"><WhyPage tool={item.tool} /></div>}
       <div className="runbar tool-steps">
         {prev && <a className="pn-link" href={toolHref(prev.tool)}>◀ {toolLabel(prev.tool)}</a>}
         <a className="pn-link" href={toolHref()}>도구 도감 전체</a>
@@ -76,8 +71,8 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   let body;
   if (route.sub === 'implementation') {
     body = <ImplementationCourse pageId={route.id} view={route.view} />;
-  } else if (route.sub === 'race') {
-    body = <ListRace initial={route.id} onChoose={id => go(raceHref(id))} />;
+  } else if (route.sub === 'why') {
+    body = <WhyPage tool={route.id} onChoose={tool => go(whyHref(tool))} />;
   } else if (route.sub === 'lab') {
     body = <DataLab initial={route.id} onChoose={id => go(labHref(id))} />;
   } else if (route.sub === 'cs') {
