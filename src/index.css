@@ -388,6 +388,7 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .tk details[open] .tk-note{display:none}
 .tk-go{border-style:dashed}
 .guide-intro{font-size:14px}
+.guide-lang{margin:8px 0}
 /* 휴대폰: 상단 메뉴 4개를 화면 아래 탭 막대로 */
 @media(max-width:600px){
   body{padding-bottom:64px}
