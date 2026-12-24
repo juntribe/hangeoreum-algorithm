@@ -228,6 +228,18 @@ export const LIMITS = {
   'course-personality': r => { r.times(r.int(1, 8), () => r.text(/^(?:AB|BA|CD|DC|EF|FE|GH|HG) [1-7]$/)); },
   'course-gifts': r => { const [n, m] = r.row([2, 5], [0, 12]); need(edges(r, n, m).every(([a, b]) => a !== b)); },
   'course-card-rounds': r => { const [n, c] = r.row([6, 12], [0, 12]); need((n === 6 || n === 12) && c <= n); distinct(r.ints(n, 1, n)); },
+  'window-peak': r => { const [n, k] = r.row([1, 10], [1, 10]); need(k <= n); r.ints(n, -20, 40); },
+  'mural-tiles': r => { const n = r.int(1, 8); need([1, 2, 4, 8].includes(n)); grid(r, n, n, '01'); },
+  'all-lights': one(1, 4),
+  'leaf-count': r => { const n = r.int(2, 10); need(r.ints(n - 1, 1, n).every((parent, i) => parent < i + 2)); },
+  'one-transfer': r => { const [n] = r.row([1, 8], [1, 100]); r.times(2, () => r.ints(n, 1, 50)); },
+  'find-leader': r => {
+    const n = r.int(1, 8), next = r.ints(n, 1, n);
+    // 누구에게서 출발해도 N번 안에 자기 자신을 가리키는 대장에 닿아야 한다.
+    need(next.every((_, i) => { let v = i + 1; for (let k = 0; k < n; k++) v = next[v - 1]; return next[v - 1] === v; }));
+    r.ints(r.int(1, 5), 1, n);
+  },
+  'typo-fix': r => { r.times(2, () => r.text(/^[a-z]{1,6}$/)); },
 };
 
 // true: 문제의 형식·범위·보장을 모두 지킨 입력, false: 채점에 나올 수 없는 입력, null: 이 문제의 제한을 모름.

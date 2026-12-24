@@ -453,6 +453,9 @@ test('범위·개수·줄 나눔·보장을 어긴 입력은 제한 밖이다', 
     ['course-party', '3 2 1\n1 2 1\n1 3 1'], // 돌아올 수 없음
     ['course-sudoku-four', '1 1 3 4\n3 4 1 2\n2 1 4 3\n4 3 2 0'], // 해가 없음
     ['fruit-stock', '1\nout apple 1'],
+    ['find-leader', '3\n2 1 3\n1\n1'], // 대장이 없이 맴돎
+    ['leaf-count', '3\n1 3'], // 부모 번호가 자기 번호보다 작지 않음
+    ['mural-tiles', '3\n000\n000\n000'],
     ['add-two', ''],
   ]) assert.equal(withinLimits(id, input), false, `${id}: ${JSON.stringify(input)}`);
 });
