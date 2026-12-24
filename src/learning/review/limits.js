@@ -239,7 +239,7 @@ export const LIMITS = {
     need(next.every((_, i) => { let v = i + 1; for (let k = 0; k < n; k++) v = next[v - 1]; return next[v - 1] === v; }));
     r.ints(r.int(1, 5), 1, n);
   },
-  'typo-fix': r => { r.times(2, () => r.text(/^[a-z]{1,6}$/)); },
+  'typo-fix': r => { r.times(2, () => r.text(/^[a-z]{1,7}$/)); },
 };
 
 // true: 문제의 형식·범위·보장을 모두 지킨 입력, false: 채점에 나올 수 없는 입력, null: 이 문제의 제한을 모름.

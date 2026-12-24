@@ -247,8 +247,7 @@ export function createLabScene(host, canvas) {
     const box = (x, y, z, w, h, d) => { for (const sx of [-w / 2, w / 2]) for (const sy of [0, h]) for (const sz of [-d / 2, d / 2]) points.push({ x: x + sx, y: y + sy, z: z + sz }); };
     for (const o of view?.blocks ?? []) box(o.x, o.y, o.z, BLOCK.w + .3, BLOCK.h, BLOCK.w + .3);
     for (const o of view?.marks ?? []) { const size = o.size ?? .6; box(o.x, o.y - size / 2, o.z, size * (1 + o.text.length * .6), size, 0); }
-    // 좁은 화면(휴대폰)에서는 값이 먼저 크게 보이도록 층 이름판은 잘려도 둔다.
-    if (cam.aspect > 1.2) for (const o of view?.plates ?? []) box(o.x, o.y - .5, o.z, 3, 1, .6);
+    for (const o of view?.plates ?? []) box(o.x, o.y - .5, o.z, 3, 1, .6);
     if (view?.robot) box(view.robot.x, view.robot.y ?? 0, view.robot.z, 1.9, 3.1, 1);
     // 막대는 다 자랐을 때 높이(bounds.maxY)까지 비워 둬서 자라는 동안 카메라가 흔들리지 않게 한다.
     for (const o of view?.bars ?? []) box(o.x, 0, o.z, o.w + 2.6, b.maxY, o.d + 1.8);
