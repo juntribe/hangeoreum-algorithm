@@ -1,5 +1,5 @@
 // 3D 자료구조 실험실: 자료구조 하나를 골라 넣기·빼기·찾기를 직접 해 본다.
-// 연산마다 (1) 실행 전에 결과를 예측하고 (2) 자료구조가 쓴 걸음과 같은 일을 list로 했을 때의 걸음을 나란히 세고
+// 연산마다 (1) 실행 전에 결과를 예측하고 (2) 그 연산에 든 걸음을 세고
 // (3) 그 연산을 Python·Java 코드 한 줄로 보여 준다. 상태는 바꾸지 않고 늘 새 상태를 돌려준다.
 
 export const LAB_COLOR = { base: '#9aa5ae', hot: '#2f6fed', out: '#f08a24', ok: '#00a862', shelf: '#e2ecf7' };
@@ -47,16 +47,16 @@ const stack = {
   ],
   apply(state, op, value) {
     if (op === 'push') {
-      return { state: [...state, value], result: null, cost: 1, listCost: 1, touched: state.length,
+      return { state: [...state, value], result: null, cost: 1, touched: state.length,
         py: `st.append(${value})`, java: `stack.push(${value});`, note: `${value}을(를) 맨 위에 올렸어요. 아래 값은 그대로라 1걸음이에요.` };
     }
     if (!state.length) return { error: '스택이 비어 있어요. 먼저 push로 넣어 보세요.' };
     const top = state[state.length - 1];
     if (op === 'pop') {
-      return { state: state.slice(0, -1), result: top, cost: 1, listCost: 1, touched: state.length - 1, out: true,
-        py: 'st.pop()', java: 'stack.pop();', note: `맨 위의 ${top}이(가) 나왔어요. 파이썬 list도 끝에서 빼면 1걸음이라 그대로 스택으로 써요.` };
+      return { state: state.slice(0, -1), result: top, cost: 1, touched: state.length - 1, out: true,
+        py: 'st.pop()', java: 'stack.pop();', note: `맨 위의 ${top}이(가) 나왔어요. 맨 위 하나만 집으니 1걸음이에요.` };
     }
-    return { state, result: top, cost: 1, listCost: 1, touched: state.length - 1,
+    return { state, result: top, cost: 1, touched: state.length - 1,
       py: 'st[-1]', java: 'stack.peek();', note: `맨 위는 ${top}이에요. 꺼내지 않고 보기만 했어요.` };
   },
   predict(state, op) {
@@ -95,26 +95,25 @@ const queue = {
     { id: 'appendleft', label: 'appendleft (앞에 넣기)', java: 'offerFirst (앞에 넣기)', needsValue: true },
     { id: 'pop', label: 'pop (뒤에서 꺼내기)', java: 'pollLast (뒤에서 꺼내기)' },
   ],
-  // list로 같은 일을 하면: 앞에서 넣고 빼면 뒤의 값이 모두 한 칸씩 움직인다.
   apply(state, op, value) {
     const n = state.length;
     if (op === 'append') {
-      return { state: [...state, value], cost: 1, listCost: 1, touched: n, result: null,
-        py: `dq.append(${value})`, java: `queue.offerLast(${value});`, note: `${value}이(가) 줄 맨 뒤에 섰어요. list.append도 1걸음이에요.` };
+      return { state: [...state, value], cost: 1, touched: n, result: null,
+        py: `dq.append(${value})`, java: `queue.offerLast(${value});`, note: `${value}이(가) 줄 맨 뒤에 섰어요. 뒤쪽 끝에 바로 서니 1걸음이에요.` };
     }
     if (op === 'appendleft') {
-      return { state: [value, ...state], cost: 1, listCost: n + 1, touched: 0, result: null,
+      return { state: [value, ...state], cost: 1, touched: 0, result: null,
         py: `dq.appendleft(${value})`, java: `queue.offerFirst(${value});`,
-        note: `${value}이(가) 줄 맨 앞에 섰어요. 덱은 1걸음이지만, list.insert(0, x)였다면 ${n}개가 한 칸씩 밀려 ${n + 1}걸음이에요.` };
+        note: `${value}이(가) 줄 맨 앞에 섰어요. 덱은 앞쪽 끝에도 바로 넣을 수 있어서 1걸음이에요.` };
     }
     if (!n) return { error: '줄이 비어 있어요. 먼저 넣어 보세요.' };
     if (op === 'popleft') {
-      return { state: state.slice(1), cost: 1, listCost: n, touched: -1, out: 'front', result: state[0],
+      return { state: state.slice(1), cost: 1, touched: -1, out: 'front', result: state[0],
         py: 'dq.popleft()', java: 'queue.pollFirst();',
-        note: `맨 앞의 ${state[0]}이(가) 나왔어요. 덱은 1걸음이지만, list.pop(0)이었다면 남은 ${n - 1}개가 한 칸씩 당겨져 ${n}걸음이에요.` };
+        note: `맨 앞의 ${state[0]}이(가) 나왔어요. 앞쪽 끝에서 바로 빼니 1걸음이에요.` };
     }
-    return { state: state.slice(0, -1), cost: 1, listCost: 1, touched: -1, out: 'back', result: state[n - 1],
-      py: 'dq.pop()', java: 'queue.pollLast();', note: `맨 뒤의 ${state[n - 1]}이(가) 나왔어요. 끝에서 빼는 건 list도 1걸음이에요.` };
+    return { state: state.slice(0, -1), cost: 1, touched: -1, out: 'back', result: state[n - 1],
+      py: 'dq.pop()', java: 'queue.pollLast();', note: `맨 뒤의 ${state[n - 1]}이(가) 나왔어요. 뒤쪽 끝에서 바로 빼니 1걸음이에요.` };
   },
   predict(state, op) {
     if (!state.length || (op !== 'popleft' && op !== 'pop')) return null;
@@ -171,11 +170,8 @@ const hash = {
     const drawer = this.slots(state)[slot];
     const at = drawer.indexOf(key);
     const compares = at >= 0 ? at + 1 : drawer.length;
-    // list로 같은 일을 하면: 앞에서부터 하나씩 비교한다.
-    const listAt = state.order.indexOf(key);
-    const listCompares = listAt >= 0 ? listAt + 1 : state.order.length;
     const calc = `${q(key)}의 글자 코드 합 ${codeSum(key)} % ${HASH_SLOTS} = ${slot}번 서랍`;
-    const base = { cost: 1 + compares, listCost: Math.max(1, listCompares), slot, py: '', java: '' };
+    const base = { cost: 1 + compares, slot, py: '', java: '' };
     if (op === 'add') {
       if (at >= 0) return { ...base, state, result: '이미 있음', py: `seen.add(${q(key)})`, java: `set.add(${q(key)});`, note: `${calc}. 이미 들어 있어서 그대로예요. 집합은 같은 값을 두 번 넣지 않아요.` };
       return { ...base, state: { order: [...state.order, key] }, result: null, py: `seen.add(${q(key)})`, java: `set.add(${q(key)});`,
@@ -277,20 +273,19 @@ const heap = {
     { id: 'pop', label: 'pop (가장 작은 값 꺼내기)', java: 'poll (가장 작은 값 꺼내기)' },
     { id: 'peek', label: 'peek (맨 위 보기)' },
   ],
-  // list로 같은 일을 하면: 넣기는 append 1걸음, 가장 작은 값 찾기는 처음부터 끝까지 n걸음.
   apply(state, op, value) {
     const n = state.length;
     if (op === 'push') {
       const next = [...state, value];
       const { at, swaps } = siftUp(next, n);
-      return { state: next, result: null, cost: 1 + swaps, listCost: 1, touched: at,
+      return { state: next, result: null, cost: 1 + swaps, touched: at,
         py: `heapq.heappush(h, ${value})`, java: `pq.offer(${value});`,
-        note: `${value}을(를) 맨 끝에 붙이고 부모보다 작은 동안 위로 ${swaps}번 올렸어요. list.append는 1걸음이라 넣기만 보면 list가 빨라요. 대신 꺼낼 때 차이가 나요.` };
+        note: `${value}을(를) 맨 끝에 붙이고 부모보다 작은 동안 위로 ${swaps}번 올렸어요. 부모로 이어진 길만 올라가서, 아무리 멀어도 나무 높이만큼이에요.` };
     }
     if (!n) return { error: '힙이 비어 있어요. 먼저 push로 넣어 보세요.' };
     if (op === 'peek') {
-      return { state, result: state[0], cost: 1, listCost: n, touched: 0, py: 'h[0]', java: 'pq.peek();',
-        note: `맨 위가 가장 작은 값 ${state[0]}이에요. list라면 min()으로 ${n}개를 모두 봐야 해요.` };
+      return { state, result: state[0], cost: 1, touched: 0, py: 'h[0]', java: 'pq.peek();',
+        note: `맨 위가 가장 작은 값 ${state[0]}이에요. 늘 맨 위에 있어서 1걸음이에요.` };
     }
     const next = state.slice(0, -1);
     let swaps = 0;
@@ -298,9 +293,9 @@ const heap = {
       next[0] = state[n - 1];
       swaps = siftDown(next, 0).swaps;
     }
-    return { state: next, result: state[0], cost: 1 + swaps, listCost: n, touched: 0, out: true,
+    return { state: next, result: state[0], cost: 1 + swaps, touched: 0, out: true,
       py: 'heapq.heappop(h)', java: 'pq.poll();',
-      note: `가장 작은 ${state[0]}이(가) 나왔어요. 맨 끝 값을 위로 올리고 아래로 ${swaps}번 내려 자리를 맞췄어요. list라면 ${n}개를 다 훑어 가장 작은 값을 찾아야 해요.` };
+      note: `가장 작은 ${state[0]}이(가) 나왔어요. 맨 끝 값을 위로 올리고 아래로 ${swaps}번 내려 자리를 맞췄어요.` + (next.length ? ` 이제 맨 위는 다음으로 작은 ${next[0]}이에요.` : ' 이제 힙이 비었어요.') };
   },
   predict(state, op, value) {
     if (op === 'push') {
@@ -368,7 +363,7 @@ const bst = {
   id: 'bst',
   tool: 'dfs',
   title: '이진 탐색 트리',
-  about: '왼쪽에는 작은 값, 오른쪽에는 큰 값을 두는 나무예요. 찾을 때 한 번 비교할 때마다 반쪽을 버려서, 나무가 고르면 비교 횟수가 나무 높이만큼이에요. 작은 값부터 차례로 넣으면 한쪽으로 길게 늘어져 list와 같아져요.',
+  about: '왼쪽에는 작은 값, 오른쪽에는 큰 값을 두는 나무예요. 찾을 때 한 번 비교할 때마다 반쪽을 버려서, 나무가 고르면 비교 횟수가 나무 높이만큼이에요. 작은 값부터 차례로 넣으면 한쪽으로 길게 늘어져서 반쪽을 버리지 못하고 하나씩 비교하게 돼요.',
   web: '데이터베이스 인덱스(B-트리), 정렬된 지도(Java TreeMap), 범위로 찾기(가격 1만~2만원)가 이 생각을 써요. 폴더·메뉴·DOM도 나무 모양이라 DFS로 훑어요.',
   legend: [[LAB_COLOR.base, '값 (원판 하나 = 값 하나)'], [LAB_COLOR.hot, '방금 비교하며 지나간 길'], ['#8396aa', '선 = 부모와 자식']],
   legend3d: [['#f6f0e4', '값 (블록 하나 = 값 하나)'], ['#ff5a1f', '방금 비교하며 지나간 길'], ['#3f5f66', '관 = 부모와 자식']],
@@ -384,23 +379,20 @@ const bst = {
     const used = new Set(state);
     return BST_PICKS.slice(count % BST_PICKS.length).concat(BST_PICKS).find(value => !used.has(value)) ?? 1;
   },
-  // list로 같은 일을 하면: 정렬 안 된 list에서 앞에서부터 하나씩 비교.
   apply(state, op, value) {
     const { path, found } = bstPath(state, value);
-    const at = state.indexOf(value);
-    const listCost = at >= 0 ? at + 1 : Math.max(1, state.length);
     const walk = path.length ? path.join(' → ') : '(빈 나무)';
     if (op === 'find') {
-      return { state, result: found ? 'True' : 'False', cost: Math.max(1, path.length), listCost, path,
+      return { state, result: found ? 'True' : 'False', cost: Math.max(1, path.length), path,
         py: `contains(root, ${value})`, java: `contains(root, ${value});`,
-        note: `${walk} 순서로 ${path.length}번 비교해서 ${found ? '찾았어요' : '없다는 걸 알았어요'}. 정렬 안 된 list였다면 ${listCost}번 비교해요.` };
+        note: `${walk} 순서로 ${path.length}번 비교해서 ${found ? '찾았어요' : '없다는 걸 알았어요'}. 한 번 비교할 때마다 한 층씩 내려가요.` };
     }
-    if (found) return { state, result: '이미 있음', cost: path.length, listCost, path, py: `root = insert(root, ${value})`, java: `root = insert(root, ${value});`, note: `${walk}에서 이미 있는 값이라 그대로예요.` };
+    if (found) return { state, result: '이미 있음', cost: path.length, path, py: `root = insert(root, ${value})`, java: `root = insert(root, ${value});`, note: `${walk}에서 이미 있는 값이라 그대로예요.` };
     const next = [...state, value];
     const depth = bstTree(next).nodes.get(value).depth;
-    return { state: next, result: null, cost: path.length + 1, listCost: 1, path: [...path, value],
+    return { state: next, result: null, cost: path.length + 1, path: [...path, value],
       py: `root = insert(root, ${value})`, java: `root = insert(root, ${value});`,
-      note: `${walk} 순서로 내려가 빈 자리에 달았어요. 이제 맨 위에서 ${depth}칸 아래예요.` + (depth >= 4 ? ' 나무가 한쪽으로 길어지고 있어요. 길어질수록 찾기가 list처럼 느려져요.' : '') };
+      note: `${walk} 순서로 내려가 빈 자리에 달았어요. 이제 맨 위에서 ${depth}칸 아래예요.` + (depth >= 4 ? ' 나무가 한쪽으로 길어지고 있어요. 길어질수록 찾을 때 비교가 늘어나요.' : '') };
   },
   predict(state, op, value) {
     const { path } = bstPath(state, value);
@@ -455,7 +447,7 @@ const graph = {
   id: 'graph',
   tool: 'bfs',
   title: '그래프',
-  about: '점(노드)과 잇는 선(간선)이에요. 점마다 "나와 이어진 점" 목록(인접 리스트)을 두면 이웃을 바로 꺼내요. 간선을 한 list에 몰아 두면 이웃을 찾을 때마다 간선 전체를 훑어야 해요.',
+  about: '점(노드)과 잇는 선(간선)이에요. 점마다 "나와 이어진 점" 목록(인접 리스트)을 두면 이웃을 바로 꺼내요.',
   web: '친구 추천(친구의 친구), 지하철 경로, 페이지 링크, 패키지 의존 관계, 권한 상속이 그래프예요.',
   legend: [[LAB_COLOR.base, '점 (A~G)'], [LAB_COLOR.ok, '시작한 점'], [LAB_COLOR.hot, '방문했거나 방금 이은 점과 선'], ['#8396aa', '선 = 이어진 길']],
   legend3d: [['#f6f0e4', '점 (A~G)'], ['#ff5a1f', '방문했거나 방금 이은 점과 길'], ['#3f5f66', '관 = 이어진 길']],
@@ -487,30 +479,29 @@ const graph = {
   },
   apply(state, op, value) {
     const edges = state.edges;
-    const E = edges.length;
     const graphMap = adjacency(edges);
     if (op === 'connect') {
       const [a, b] = String(value).split('-');
       if (!b) return { error: '선을 이을 두 점을 A-G처럼 적어 주세요.' };
-      if (graphMap[a].includes(b)) return { state, result: '이미 있음', cost: 1 + graphMap[a].length, listCost: E, path: [a, b], py: `graph[${q(a)}].append(${q(b)})`, java: `graph.get(${q(a)}).add(${q(b)});`, note: `${a}와 ${b}는 이미 이어져 있어요.` };
-      return { state: { edges: [...edges, [a, b]] }, result: null, cost: 2, listCost: 1, path: [a, b],
+      if (graphMap[a].includes(b)) return { state, result: '이미 있음', cost: 1 + graphMap[a].length, path: [a, b], py: `graph[${q(a)}].append(${q(b)})`, java: `graph.get(${q(a)}).add(${q(b)});`, note: `${a}와 ${b}는 이미 이어져 있어요.` };
+      return { state: { edges: [...edges, [a, b]] }, result: null, cost: 2, path: [a, b],
         py: `graph[${q(a)}].append(${q(b)}); graph[${q(b)}].append(${q(a)})`, java: `graph.get(${q(a)}).add(${q(b)}); graph.get(${q(b)}).add(${q(a)});`,
-        note: `${a}–${b} 선을 이었어요. 인접 리스트는 양쪽 목록에 하나씩 적어 2걸음, 간선 list는 끝에 붙여 1걸음이에요. 차이는 찾을 때 나요.` };
+        note: `${a}–${b} 선을 이었어요. 인접 리스트는 양쪽 목록에 하나씩 적어서 2걸음이에요. 이제 어느 쪽에서 봐도 이웃으로 나와요.` };
     }
     const start = value;
     if (op === 'neighbors') {
       const list = graphMap[start];
-      return { state, result: list.join(' ') || '없음', cost: Math.max(1, list.length), listCost: Math.max(1, E), path: [start, ...list],
+      return { state, result: list.join(' ') || '없음', cost: Math.max(1, list.length), path: [start, ...list],
         py: `graph[${q(start)}]`, java: `graph.get(${q(start)});`,
-        note: `${start}의 이웃은 ${list.join(', ') || '없음'}이에요. 인접 리스트는 그 목록만 읽어요. 간선 ${E}개를 한 list에 두었다면 ${E}개를 다 훑어야 해요.` };
+        note: `${start}의 이웃은 ${list.join(', ') || '없음'}이에요. 인접 리스트는 그 점의 목록만 읽으면 돼요.` };
     }
     const { dist, order } = bfsFrom(edges, start);
     const far = Math.max(...Object.values(dist));
     const V = order.length;
     const lost = GRAPH_NODES.filter(node => dist[node] === undefined);
-    return { state, result: order.join(' '), cost: V + order.reduce((sum, node) => sum + graphMap[node].length, 0), listCost: V * Math.max(1, E) + V, path: order, dist,
+    return { state, result: order.join(' '), cost: V + order.reduce((sum, node) => sum + graphMap[node].length, 0), path: order, dist,
       py: `bfs(graph, ${q(start)})`, java: `bfs(graph, ${q(start)});`,
-      note: `${start}에서 가까운 순서로 ${order.join(' → ')}를 방문했어요. 가장 먼 곳은 ${far}단계예요.` + (lost.length ? ` ${lost.join(', ')}는 이어지지 않아 못 가요.` : '') + ` 방문한 점마다 이웃 목록만 읽어 걸음이 적어요. 간선 list라면 점마다 간선 ${E}개를 다 훑어요.` };
+      note: `${start}에서 가까운 순서로 ${order.join(' → ')}를 방문했어요. 가장 먼 곳은 ${far}단계예요.` + (lost.length ? ` ${lost.join(', ')}는 이어지지 않아 못 가요.` : '') + ` 방문한 점마다 자기 이웃 목록만 한 번씩 읽었어요.` };
   },
   predict(state, op, value) {
     if (op === 'connect') return null;

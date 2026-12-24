@@ -33,8 +33,10 @@ test('실험실마다 아는 도구를 쓰고 id가 겹치지 않는다', () => 
   }
 });
 
-test('연산마다 결과·코드가 있고 list 걸음은 자료구조 걸음보다 적지 않다', () => {
+test('연산마다 결과·코드·걸음이 있고, 설명은 list와 견주지 않는다', () => {
   for (const lab of LABS) {
+    assert.doesNotMatch(lab.about, /\blist\b/i, lab.id);
+    assert.ok(!('listCost' in lab.apply(lab.initial(), ...SCRIPT[lab.id][0])));
     let state = lab.initial();
     for (const [op, value] of SCRIPT[lab.id]) {
       const result = lab.apply(state, op, value);
@@ -43,8 +45,8 @@ test('연산마다 결과·코드가 있고 list 걸음은 자료구조 걸음�
         continue;
       }
       assert.ok(result.note && result.py && result.java, `${lab.id} ${op}`);
-      assert.ok(result.cost >= 1 && result.listCost >= 1, `${lab.id} ${op}`);
-      if (lab.id === 'stack' || lab.id === 'queue') assert.ok(result.listCost >= result.cost, `${lab.id} ${op}`);
+      assert.ok(result.cost >= 1, `${lab.id} ${op}`);
+      assert.doesNotMatch(result.note, /\blist\b/i, `${lab.id} ${op}`);
       state = result.state;
     }
   }
@@ -75,13 +77,9 @@ test('예측 문제는 정답이 정확히 하나이고, 정답이 실제 결과
   }
 });
 
-test('큐 앞에서 빼기는 list로 n걸음, 앞에 넣기는 n+1걸음', () => {
+test('큐는 줄이 길어도 양쪽 끝에서 1걸음이다', () => {
   const queue = LABS.find(lab => lab.id === 'queue');
-  for (const state of [[1], [1, 2, 3], [5, 5, 5, 5, 5]]) {
-    assert.equal(queue.apply(state, 'popleft').listCost, state.length);
-    assert.equal(queue.apply(state, 'appendleft', 9).listCost, state.length + 1);
-    assert.equal(queue.apply(state, 'popleft').cost, 1);
-  }
+  for (const state of [[1], [1, 2, 3], [5, 5, 5, 5, 5]]) for (const op of ['append', 'appendleft', 'pop', 'popleft']) assert.equal(queue.apply(state, op, 9).cost, 1);
 });
 
 test('해시 서랍 번호는 글자 코드 합을 서랍 수로 나눈 나머지', () => {
@@ -90,7 +88,6 @@ test('해시 서랍 번호는 글자 코드 합을 서랍 수로 나눈 나머�
   const hash = LABS.find(lab => lab.id === 'hash');
   const added = hash.apply(hash.initial(), 'add', 'kim');
   assert.equal(added.result, '이미 있음');
-  assert.equal(hash.apply(hash.initial(), 'has', 'park').listCost, 3);
 });
 
 test('3D 항목 id는 겹치지 않는다(같은 값이 여럿이어도)', () => {
@@ -116,7 +113,6 @@ test('힙: 꺼낼 때마다 가장 작은 값이 나와 결국 정렬된다', ()
   while (state.length) {
     const step = heap.apply(state, 'pop');
     assert.ok(step.cost <= 1 + Math.ceil(Math.log2(state.length + 1)), 'pop은 나무 높이만큼만 자리를 바꾼다');
-    assert.equal(step.listCost, state.length);
     out.push(step.result);
     state = step.state;
   }
@@ -131,12 +127,11 @@ test('BST: 작은 값부터 넣으면 한쪽으로 길어져 비교 횟수가 �
   assert.equal(bst.apply(bst.initial(), 'find', 80).cost, 3);
 });
 
-test('그래프: BFS 거리와 간선 list 걸음', () => {
+test('그래프: BFS 거리와 선 입력', () => {
   const graph = LABS.find(lab => lab.id === 'graph');
   const result = graph.apply(graph.initial(), 'bfs', 'A');
   assert.deepEqual(result.dist, { A: 0, B: 1, C: 1, D: 2, E: 3, F: 4 });
   assert.equal(result.result, 'A B C D E F');
-  assert.ok(result.listCost > result.cost);
   assert.equal(graph.parse('f g', 'connect'), 'F-G');
   assert.equal(graph.parse('g-f', 'connect'), 'F-G');
   assert.equal(graph.parse('A-A', 'connect'), null);

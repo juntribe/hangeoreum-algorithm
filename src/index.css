@@ -411,7 +411,6 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .lab-total{margin-inline-start:auto;font-size:14px}
 .lab-log{margin-top:12px}
 .lab-log .race-table code{white-space:pre}
-.lab-worse{color:var(--bad);font-weight:700}
 .lab-link{margin:10px 0}
 @media(max-width:600px){
   .lab-total{margin-inline-start:0;flex-basis:100%}

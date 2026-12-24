@@ -12,7 +12,6 @@ test('a collision scans a single bucket and appends an absent key without changi
   assert.deepEqual(result.frames[0].buckets[5], ['AB', 'AI', 'AP']);
   assert.deepEqual(result.frames.at(-1).buckets[5], ['AB', 'AI', 'AP', 'AW']);
   assert.equal(result.frames.at(-1).comparisons, 3);
-  assert.equal(result.listComparisons, 6);
 });
 
 test('looking for an existing key, an absent colliding key and an empty bucket counts only visited nodes', () => {
