@@ -49,7 +49,7 @@ const imp = '../src/learning/implementation/';
 const S = await import(imp + 'coreStructures.js');
 const A = await import(imp + 'coreAlgorithms.js');
 const L = await import(imp + 'coreSteps.js');
-const { advancedLessons } = await import(imp + 'advancedLessons.js');
+const { advancedLessons, stackLesson } = await import(imp + 'advancedLessons.js');
 const array = await import(imp + 'dynamicArray.js');
 const queue = await import(imp + 'circularQueue.js');
 const list = await import(imp + 'linkedList.js');
@@ -81,6 +81,7 @@ const hashCode = java(S.hashTableCore.has) + java(S.hashTableCore.add, S.hashTab
 // 화면에 보이는 Java 코드를 그대로 채점기에 넣는다. 화면에 없는 도우미(swap, find 등)만 덧붙인다.
 const displayed = {
   '동적 배열': ['static int[] data = new int[2];\nstatic int size = 0;\nstatic int get(int i) { return data[i]; }\n' + java(S.dynamicArrayCore), array.dynamicArraySource, array.dynamicArrayCases],
+  '스택': [java(S.stackCore), stackLesson.exercise.sourceOf, stackLesson.exercise.cases],
   '원형 큐': ['static int[] data = new int[4];\nstatic int front = 0;\nstatic int size = 0;\n' + java(S.circularQueueCore), queue.circularQueueSource, queue.circularQueueCases],
   '연결 리스트': [list.linkedListStarter.split('\n').slice(0, 3).join('\n') + '\n' + java(S.linkedListCore), list.linkedListSource, list.linkedListCases],
   '퀵 정렬': [java(S.quickSortCore) + swapHelper, quick.quickSortSource, quick.quickSortCases],
@@ -88,7 +89,7 @@ const displayed = {
   '이진 탐색 트리': [java(S.bstCore.find, S.bstCore.insert, S.bstCore.remove), bst.bstSource, bst.bstCases],
   '해시 테이블': [hashCode, hash.hashTableSource, hash.hashTableCases],
   '유니온 파인드': [java(A.unionFindCore), ...exerciseOf('union-find')],
-  'BFS·DFS': [java(A.bfsCore, A.dfsCore) + '\nstatic String dfs(int[][] graph, int start) { return visit(graph, start, new boolean[graph.length]).trim(); }', ...exerciseOf('graph-traversal')],
+  'BFS·DFS': [java(A.bfsCore, A.dfsCore) + '\nstatic String dfs(List<List<Integer>> graph, int start) { return visit(graph, start, new boolean[graph.size()]).trim(); }', ...exerciseOf('graph-traversal')],
   '위상 정렬': [java(A.topologicalCore), ...exerciseOf('topological-sort')],
   '최단 경로': [java(A.shortestPathCore), ...exerciseOf('shortest-path')],
   '최소 신장 트리': [java(A.spanningTreeCore) + findHelper, ...exerciseOf('minimum-spanning-tree')],
@@ -151,7 +152,7 @@ test('every highlighted name exists in the code shown for that step', () => {
   }
   for (const example of bst.bstExamples) for (const step of bst.traceBst(example)) for (const waiting of [true, false]) check(bstCore[example.op], L.bstLines(step, example.op, waiting), 'bst');
   for (const example of hash.hashTableExamples) for (const step of hash.traceHashTable(example).frames) check(hashTableCore[example.op], L.hashTableLines(step, example.op), 'hash');
-  for (const { id, demos } of advancedLessons) for (const demo of demos) for (const step of demo.steps) check(demo.code, step, id);
+  for (const { id, demos } of [stackLesson, ...advancedLessons]) for (const demo of demos) for (const step of demo.steps) check(demo.code, step, id);
 });
 
 test('an unanswered quiz does not highlight the branch that gives its answer away', () => {

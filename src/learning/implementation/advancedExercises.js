@@ -7,6 +7,60 @@ const exercise = (title, instruction, rules, starter, harness, cases) => ({
   sourceOf: methods => withJavaHarness(methods, harness),
 });
 
+export const stackExercise = exercise(
+  'Java로 스택 구현하기',
+  'data와 size를 사용해 push, pop, peek을 완성하세요.',
+  [
+    '값은 data의 0번 칸부터 쌓고, size는 쌓인 개수예요. 맨 위 값은 마지막으로 쌓은 칸에 있어요.',
+    '배열이 꽉 찼을 때 grow()를 부르면 두 배 크기의 배열로 옮겨 줘요. grow는 채점기에 들어 있어요.',
+    'pop과 peek은 스택이 비어 있으면 null을 반환해요. peek은 값을 꺼내지 않아요.',
+  ],
+  `static void push(int value) {
+}
+
+static Integer pop() {
+    return null;
+}
+
+static Integer peek() {
+    return null;
+}
+`,
+  `    static int[] data = new int[2];
+    static int size = 0;
+
+    static void grow() {
+        int[] larger = new int[data.length * 2];
+        for (int i = 0; i < size; i++) larger[i] = data[i];
+        data = larger;
+    }
+
+    static void show(Integer value) {
+        if (value == null) System.out.println("EMPTY");
+        else System.out.println(value);
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int count = sc.nextInt();
+        for (int i = 0; i < count; i++) {
+            int op = sc.nextInt();
+            if (op == 1) push(sc.nextInt());
+            else if (op == 2) show(pop());
+            else if (op == 3) show(peek());
+            else System.out.println(size + " " + data.length);
+        }
+    }
+}
+`,
+  [
+    check('나중에 넣은 값부터 꺼내기', '6\n1 7\n1 -3\n2\n1 0\n2\n2', '-3\n0\n7', '꺼낸 뒤에 새로 넣은 값도 맨 위에서 나와야 합니다.'),
+    check('보기만 하고 꺼내지 않기', '6\n1 4\n3\n3\n0\n2\n0', '4\n4\n1 2\n4\n0 2', 'peek 뒤에는 개수가 그대로이고 pop 뒤에는 하나 줄어야 합니다.'),
+    check('꽉 찬 배열 늘리기', '9\n1 1\n1 2\n1 3\n1 4\n1 5\n0\n2\n2\n3', '5 8\n5\n4\n3', '배열이 늘어난 뒤에도 먼저 넣은 값이 남아 있어야 합니다.'),
+    check('빈 스택', '5\n2\n3\n1 9\n2\n2', 'EMPTY\nEMPTY\n9\nEMPTY', '빈 스택에서 꺼내거나 보면 null을 반환하고, 그 뒤에도 바르게 움직여야 합니다.'),
+  ],
+);
+
 export const unionFindExercise = exercise(
   'Java로 유니온 파인드 구현하기',
   'find와 unite를 완성해 집합을 합치고 대표를 찾아 주세요.',
@@ -62,15 +116,15 @@ export const traversalExercise = exercise(
   'Java로 BFS와 DFS 구현하기',
   '시작점에서 방문한 정점 번호를 공백으로 이어 반환해 주세요.',
   [
-    'graph[u][v]가 1이면 간선이 있는 무방향 그래프예요. 정점 번호가 작은 이웃부터 확인해요.',
-    'BFS는 배열 큐에 정점을 넣을 때 방문 표시를 해요. DFS는 한 갈래씩 재귀로 내려가며 진입할 때 기록해요.',
+    'graph.get(u)는 u와 바로 이어진 정점 목록(인접 리스트)이에요. 번호가 작은 이웃부터 들어 있어요.',
+    'BFS는 큐에 정점을 넣을 때 방문 표시를 해요. DFS는 한 갈래씩 재귀로 내려가며 진입할 때 기록해요.',
     '시작점에서 갈 수 없는 정점은 결과에 넣지 않아요.',
   ],
-  `static String bfs(int[][] graph, int start) {
+  `static String bfs(List<List<Integer>> graph, int start) {
     return "";
 }
 
-static String dfs(int[][] graph, int start) {
+static String dfs(List<List<Integer>> graph, int start) {
     return "";
 }
 `,
@@ -79,12 +133,17 @@ static String dfs(int[][] graph, int start) {
         int n = sc.nextInt();
         int m = sc.nextInt();
         int start = sc.nextInt();
-        int[][] graph = new int[n][n];
+        boolean[][] linked = new boolean[n][n];
         for (int i = 0; i < m; i++) {
             int a = sc.nextInt();
             int b = sc.nextInt();
-            graph[a][b] = 1;
-            graph[b][a] = 1;
+            linked[a][b] = true;
+            linked[b][a] = true;
+        }
+        List<List<Integer>> graph = new ArrayList<>();
+        for (int u = 0; u < n; u++) {
+            graph.add(new ArrayList<>());
+            for (int v = 0; v < n; v++) if (linked[u][v]) graph.get(u).add(v);
         }
         System.out.println(bfs(graph, start));
         System.out.println(dfs(graph, start));
@@ -97,6 +156,8 @@ static String dfs(int[][] graph, int start) {
     check('간선이 없는 그래프', '1 0 0', '0\n0', '시작점 자체는 방문합니다.'),
   ],
 );
+// 그래프를 인접 행렬로 받던 때의 풀이와 섞이지 않게 저장하는 이름을 바꾼다.
+traversalExercise.draft = 'v2';
 
 export const topologicalExercise = exercise(
   'Java로 위상 정렬 구현하기',

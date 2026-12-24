@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import CameraControls from '../../visualization/CameraControls.jsx';
 import { problems } from '../../problems.js';
-import { labHref } from '../../routes.js';
 import CoreCode from '../implementation/CoreCode.jsx';
-import { labFor } from '../lab/labs.js';
+import { CostTable, StructureLinks } from '../StructureNote.jsx';
 import { WHY, storyOf, whyFor } from './why.js';
 import { whyView } from './whyView.js';
 
@@ -32,9 +31,9 @@ function WhyStory({ item }) {
   const [step, setStep] = useState(0);
   const [auto, setAuto] = useState(false);
   const [scene, sceneState] = useScene(host, canvas);
-  const { frames } = storyOf(item.tool), last = frames.length - 1, frame = frames[step];
+  const { frames } = storyOf(item.id), last = frames.length - 1, frame = frames[step];
 
-  useEffect(() => { if (sceneState) scene.current?.set(whyView(item.tool, step)); }, [scene, sceneState, item, step]);
+  useEffect(() => { if (sceneState) scene.current?.set(whyView(item.id, step)); }, [scene, sceneState, item, step]);
   useEffect(() => {
     if (!auto) return undefined;
     const timer = setTimeout(() => { setStep(step + 1); if (step + 1 >= last) setAuto(false); }, STEP_MS);
@@ -73,10 +72,9 @@ function WhyStory({ item }) {
   );
 }
 
-export default function WhyPage({ tool, onChoose }) {
-  const item = whyFor(tool) ?? WHY[0];
-  const lab = labFor(item.tool);
-  const titleId = 'why-' + item.tool;
+export default function WhyPage({ id, onChoose }) {
+  const item = whyFor(id) ?? WHY[0];
+  const titleId = 'why-' + item.id;
   return (
     <section className="lesson-dialog lesson-page why-page" aria-labelledby={titleId}>
       <div className="dialog-heading">
@@ -88,8 +86,8 @@ export default function WhyPage({ tool, onChoose }) {
       {onChoose && (
         <div className="race-tabs" role="group" aria-label="자료구조 고르기">
           {WHY.map(other => (
-            <button type="button" key={other.tool} className={other === item ? 'on' : undefined} aria-pressed={other === item}
-              onClick={() => onChoose(other.tool)}>{other.name}</button>
+            <button type="button" key={other.id} className={other === item ? 'on' : undefined} aria-pressed={other === item}
+              onClick={() => onChoose(other.id)}>{other.name}{other.kind === 'technique' && ' (기법)'}</button>
           ))}
         </div>
       )}
@@ -105,16 +103,10 @@ export default function WhyPage({ tool, onChoose }) {
         <div><b>규칙</b><p>{item.rule}</p></div>
         <div><b>덕분에</b><p>{item.gain}</p></div>
       </div>
-      <WhyStory key={item.tool} item={item} />
+      <WhyStory key={item.id} item={item} />
 
       <h3 className="why-step"><span>3</span>그래서 이만큼 걸려요</h3>
-      <table className="race-table why-costs">
-        <thead><tr><th scope="col">하는 일</th><th scope="col">비용</th><th scope="col">왜 그럴까</th></tr></thead>
-        <tbody>
-          {item.costs.map(({ op, cost, why }) => <tr key={op}><th scope="row">{op}</th><td><b>{cost}</b></td><td>{why}</td></tr>)}
-        </tbody>
-      </table>
-      <p className="mute">N은 담은 개수예요. O(1)은 아무리 많이 담아도 걸음이 늘지 않는다는 뜻이에요.{item.note && ' ' + item.note}</p>
+      <CostTable costs={item.costs} note={item.note} />
 
       <h3 className="why-step"><span>4</span>이런 곳에 써요</h3>
       <div className="why-use">
@@ -125,8 +117,8 @@ export default function WhyPage({ tool, onChoose }) {
       <h3 className="why-step"><span>5</span>직접 풀어 봐요</h3>
       <ul className="why-problems">
         {item.problems.map(({ id, why }) => <li key={id}><a href={'#' + id}><b>{titleOf(id)}</b><span>{why}</span></a></li>)}
-        {lab && <li><a href={labHref(lab.id)}><b>자료구조 실험실: {lab.title}</b><span>값을 직접 넣고 빼며 움직임을 봐요.</span></a></li>}
       </ul>
+      {item.kind !== 'technique' && <StructureLinks id={item.id} here="why" />}
     </section>
   );
 }

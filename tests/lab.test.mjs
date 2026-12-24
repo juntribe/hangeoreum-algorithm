@@ -16,7 +16,7 @@ const SCRIPT = {
 
 // 예측의 정답이 실제로 일어난 일과 같은지: 실험실마다 무엇을 묻는지가 다르다.
 function expectedAnswer(lab, state, op, value, result) {
-  if (lab.id === 'hash') return result.slot + '번 서랍';
+  if (lab.id === 'hash') return result.slot + '번 버킷';
   if (lab.id === 'heap' && op === 'push') return String(result.state[0]);
   if (lab.id === 'bst') return (op === 'insert' && result.result !== '이미 있음' ? result.path.length - 1 : result.path.length) + '번';
   if (lab.id === 'graph' && op === 'neighbors') return result.path.length - 1 + '개';
@@ -82,7 +82,7 @@ test('큐는 줄이 길어도 양쪽 끝에서 1걸음이다', () => {
   for (const state of [[1], [1, 2, 3], [5, 5, 5, 5, 5]]) for (const op of ['append', 'appendleft', 'pop', 'popleft']) assert.equal(queue.apply(state, op, 9).cost, 1);
 });
 
-test('해시 서랍 번호는 글자 코드 합을 서랍 수로 나눈 나머지', () => {
+test('해시 버킷 번호는 글자 코드 합을 버킷 수로 나눈 나머지', () => {
   assert.equal(codeSum('ab'), 97 + 98);
   assert.equal(slotOf('ab'), (97 + 98) % HASH_SLOTS);
   const hash = LABS.find(lab => lab.id === 'hash');

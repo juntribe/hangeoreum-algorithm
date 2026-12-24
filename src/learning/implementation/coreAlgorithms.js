@@ -41,24 +41,20 @@ join|    size[a] += size[b]
 
 export const bfsCore = {
   java: coreLines(`
-|static String bfs(int[][] graph, int start) {
-|    int n = graph.length;
-|    int[] queue = new int[n];
-|    boolean[] seen = new boolean[n];
-|    int head = 0;
-|    int tail = 0;
-start|    queue[tail++] = start;
+|static String bfs(List<List<Integer>> graph,
+|                  int start) {
+|    boolean[] seen = new boolean[graph.size()];
+start|    Queue<Integer> queue = new ArrayDeque<>();
+start|    queue.offer(start);
 start|    seen[start] = true;
 |    String order = "";
-loop|    while (head < tail) {
-visit|        int u = ⟦1:queue[head++]⟧;
+loop|    while (!queue.isEmpty()) {
+visit|        int u = ⟦1:queue.poll()⟧;
 visit|        order += " " + u;
-|        for (int v = 0; v < n; v++) {
-push|            if (graph[u][v] == 1
-push|                && !seen[v]) {
-push|                seen[v] = true;
-push|                queue[tail++] = v;
-|            }
+push|        for (int v : graph.get(u)) {
+push|            if (seen[v]) continue;
+push|            seen[v] = true;
+push|            queue.offer(v);
 |        }
 |    }
 end|    return order.trim();
@@ -73,23 +69,22 @@ start|    seen = {start}
 loop|    while queue:
 visit|        u = ⟦1:queue.popleft()⟧
 visit|        order.append(u)
-|        for v in range(len(graph)):
-push|            if graph[u][v] and v not in seen:
-push|                seen.add(v)
-push|                queue.append(v)
+push|        for v in graph[u]:
+push|            if v in seen: continue
+push|            seen.add(v)
+push|            queue.append(v)
 end|    return order`),
 };
 
 export const dfsCore = {
   java: coreLines(`
-|static String visit(int[][] graph, int u,
-|                    boolean[] seen) {
+|static String visit(List<List<Integer>> graph,
+|                    int u, boolean[] seen) {
 enter|    seen[u] = true;
 enter|    String order = " " + u;
-next|    for (⟦1:int v = 0; v < graph.length; v++⟧) {
-next|        if (graph[u][v] == 1 && !seen[v]) {
-next|            order += visit(graph, v, seen);
-|        }
+next|    for (int v : ⟦1:graph.get(u)⟧) {
+next|        if (seen[v]) continue;
+next|        order += visit(graph, v, seen);
 |    }
 end|    return order;
 |}`),
@@ -97,9 +92,9 @@ end|    return order;
 |def visit(graph, u, seen, order):
 enter|    seen.add(u)
 enter|    order.append(u)
-next|    for v in ⟦1:range(len(graph))⟧:
-next|        if graph[u][v] and v not in seen:
-next|            visit(graph, v, seen, order)
+next|    for v in ⟦1:graph[u]⟧:
+next|        if v in seen: continue
+next|        visit(graph, v, seen, order)
 end|    return order`),
 };
 

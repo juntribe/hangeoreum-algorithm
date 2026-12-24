@@ -7,8 +7,8 @@ const FLOOR = '#a9c3ec', BACK = '#cfdba0', SLOT = '#7f9fd0', OPEN = '#2f6fed';
 const slab = (id, x, z, w, d, h, color) => ({ id, x, z, w, d, h, color });
 const tierOf = pos => Math.floor(Math.log2(pos + 1));
 
-export function whyView(tool, step) {
-  const { layout } = whyFor(tool), { cap, frames } = storyOf(tool), frame = frames[step];
+export function whyView(id, step) {
+  const { layout } = whyFor(id), { cap, frames } = storyOf(id), frame = frames[step];
   const tiers = layout === 'heap' ? 3 : frames[0].cells.some(cell => cell.row) ? 2 : 1;
   const topOf = back => BASE + back * 1.15, zOf = back => -back * DEPTH;
   const xOf = pos => (pos - (cap - 1) / 2) * GAP;

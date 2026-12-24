@@ -1,52 +1,10 @@
 // 실험실 연산마다 보여 주는 핵심 코드(Java·Python). 적는 법은 구현 과정의 coreCode.js coreLines와 같다.
 // 줄 이름은 labTraces.js가 단계마다 강조할 줄을 고를 때 쓴다.
 // 가림(⟦1:…⟧)은 실행 전에 예측을 묻는 연산에만 두고, 예측을 맞혀 실행하면 열린다.
-import { coreLines } from '../implementation/coreCode.js';
-import { bstCore, heapCore } from '../implementation/coreStructures.js';
+import { coreLines, functionOf } from '../implementation/coreCode.js';
+import { bstCore, hashTableCore, heapCore, stackCore } from '../implementation/coreStructures.js';
 
-const stack = {
-  push: {
-    java: coreLines(`
-|static void push(int value) {
-room|    if (size == data.length) grow();
-put|    data[size] = value;
-put|    size++;
-|}`),
-    py: coreLines(`
-|def push(value):
-|    global size
-room|    if size == len(data): grow()
-put|    data[size] = value
-put|    size += 1`),
-  },
-  pop: {
-    java: coreLines(`
-|static Integer pop() {
-|    if (size == 0) return null;
-look|    int top = ⟦1:data[size - 1]⟧;
-take|    size--;
-take|    return top;
-|}`),
-    py: coreLines(`
-|def pop():
-|    global size
-|    if size == 0: return None
-look|    top = ⟦1:data[size - 1]⟧
-take|    size -= 1
-take|    return top`),
-  },
-  peek: {
-    java: coreLines(`
-|static Integer peek() {
-|    if (size == 0) return null;
-look|    return ⟦1:data[size - 1]⟧;
-|}`),
-    py: coreLines(`
-|def peek():
-|    if size == 0: return None
-look|    return ⟦1:data[size - 1]⟧`),
-  },
-};
+const stack = { push: functionOf(stackCore, 0), pop: functionOf(stackCore, 1), peek: functionOf(stackCore, 2) };
 
 // 덱은 원형 배열이다. 앞에서 넣고 빼도 값은 그대로 있고 front만 움직인다.
 const queue = {
@@ -87,86 +45,37 @@ put|    size += 1`),
     java: coreLines(`
 |static Integer pollFirst() {
 |    if (size == 0) return null;
-look|    int first = ⟦1:data[front]⟧;
+look|    int value = ⟦1:data[front]⟧;
 take|    front = (front + 1) % data.length;
 take|    size--;
-take|    return first;
+take|    return value;
 |}`),
     py: coreLines(`
 |def popleft():
 |    global front, size
 |    if size == 0: return None
-look|    first = ⟦1:data[front]⟧
+look|    value = ⟦1:data[front]⟧
 take|    front = (front + 1) % len(data)
 take|    size -= 1
-take|    return first`),
+take|    return value`),
   },
   pop: {
     java: coreLines(`
 |static Integer pollLast() {
 |    if (size == 0) return null;
 look|    int slot = ⟦1:front + size - 1⟧;
-look|    int last = data[slot % data.length];
+look|    int value = data[slot % data.length];
 take|    size--;
-take|    return last;
+take|    return value;
 |}`),
     py: coreLines(`
 |def pop():
 |    global size
 |    if size == 0: return None
 look|    slot = ⟦1:front + size - 1⟧
-look|    last = data[slot % len(data)]
+look|    value = data[slot % len(data)]
 take|    size -= 1
-take|    return last`),
-  },
-};
-
-const drawerJava = `
-sum|    int sum = 0;
-sum|    for (int i = 0; i < key.length(); i++) {
-sum|        sum += key.charAt(i);
-sum|    }
-slot|    int slot = ⟦1:sum % table.size()⟧;
-slot|    List<String> drawer = table.get(slot);`;
-const drawerPy = `
-sum|    total = sum(ord(c) for c in key)
-slot|    slot = ⟦1:total % len(table)⟧
-slot|    drawer = table[slot]`;
-const hash = {
-  add: {
-    java: coreLines(`
-|static boolean add(String key) {${drawerJava}
-check|    if (drawer.contains(key)) return false;
-change|    drawer.add(key);
-change|    return true;
-|}`),
-    py: coreLines(`
-|def add(key):${drawerPy}
-check|    if key in drawer: return False
-change|    drawer.append(key)
-change|    return True`),
-  },
-  has: {
-    java: coreLines(`
-|static boolean contains(String key) {${drawerJava}
-check|    return drawer.contains(key);
-|}`),
-    py: coreLines(`
-|def contains(key):${drawerPy}
-check|    return key in drawer`),
-  },
-  remove: {
-    java: coreLines(`
-|static boolean remove(String key) {${drawerJava}
-check|    if (!drawer.contains(key)) return false;
-change|    drawer.remove(key);
-change|    return true;
-|}`),
-    py: coreLines(`
-|def remove(key):${drawerPy}
-check|    if key not in drawer: return False
-change|    drawer.remove(key)
-change|    return True`),
+take|    return value`),
   },
 };
 
@@ -188,12 +97,12 @@ const graph = {
     java: coreLines(`
 |static List<String> neighbors(
 |        Map<String, List<String>> graph,
-|        String v) {
-look|    return ⟦1:graph.get(v)⟧;
+|        String u) {
+look|    return ⟦1:graph.get(u)⟧;
 |}`),
     py: coreLines(`
-|def neighbors(graph, v):
-look|    return ⟦1:graph[v]⟧`),
+|def neighbors(graph, u):
+look|    return ⟦1:graph[u]⟧`),
   },
   bfs: {
     java: coreLines(`
@@ -206,11 +115,11 @@ start|    dist.put(start, 0);
 start|    Queue<String> queue = new ArrayDeque<>();
 start|    queue.offer(start);
 |    while (!queue.isEmpty()) {
-take|        String v = queue.poll();
-look|        for (String w : graph.get(v)) {
-look|            if (dist.containsKey(w)) continue;
-found|            dist.put(w, ⟦1:dist.get(v) + 1⟧);
-found|            queue.offer(w);
+take|        String u = queue.poll();
+look|        for (String v : graph.get(u)) {
+look|            if (dist.containsKey(v)) continue;
+found|            dist.put(v, ⟦1:dist.get(u) + 1⟧);
+found|            queue.offer(v);
 |        }
 |    }
 |    return dist;
@@ -222,11 +131,11 @@ found|            queue.offer(w);
 start|    dist = {start: 0}
 start|    queue = deque([start])
 |    while queue:
-take|        v = queue.popleft()
-look|        for w in graph[v]:
-look|            if w in dist: continue
-found|            dist[w] = ⟦1:dist[v] + 1⟧
-found|            queue.append(w)
+take|        u = queue.popleft()
+look|        for v in graph[u]:
+look|            if v in dist: continue
+found|            dist[v] = ⟦1:dist[u] + 1⟧
+found|            queue.append(v)
 |    return dist`),
   },
   connect: {
@@ -246,13 +155,13 @@ link|    graph[b].append(a)`),
   },
 };
 
-export const LAB_CORE = { stack, queue, hash, heap, bst: { find: bstCore.find, insert: bstCore.insert }, graph };
+export const LAB_CORE = { stack, queue, hash: hashTableCore, heap, bst: { find: bstCore.find, insert: bstCore.insert }, graph };
 
 // 핵심 코드 아래에 덧붙이는 한 줄: 화면에 없는 도우미와 실전에서 쓰는 도구.
 export const LAB_CORE_NOTE = {
   stack: 'grow는 배열을 늘리는 도우미예요. 실전에서는 Java ArrayDeque, Python list를 불러 써요.',
-  queue: '앞에서 넣고 빼도 배열 속 값은 그대로 있고 front만 움직여서 1걸음이에요. 실전에서는 Java ArrayDeque, Python deque를 불러 써요.',
-  hash: '실전에서는 Java HashSet, Python set을 불러 써요.',
+  queue: '구현 과정의 원형 큐와 같은 배열이고, 꽉 차면 늘리는 것만 달라요. 앞에서 넣고 빼도 배열 속 값은 그대로 있고 front만 움직여서 1걸음이에요. 실전에서는 Java ArrayDeque, Python deque를 불러 써요.',
+  hash: 'heads에는 버킷마다 첫 노드 번호가, next에는 다음 노드 번호가 있고 0은 끝이에요. 실전에서는 Java HashSet, Python set을 불러 써요.',
   heap: 'swap은 두 칸을 바꾸는 도우미예요. 실전에서는 Java PriorityQueue, Python heapq를 불러 써요.',
   bst: 'node는 노드 번호이고 0은 빈 자리예요. keys, left, right에 값과 자식 번호가 있어요.',
   graph: '',

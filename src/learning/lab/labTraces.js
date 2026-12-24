@@ -15,14 +15,14 @@ import { LAB_CORE } from './labCore.js';
 const show = list => (list.length ? list.join(' ') : '(비어 있음)');
 
 // ---------- 표 머리(연산을 고르기만 해도 보여 줄 수 있게 따로 둔다) ----------
-const STACK_COLS = ['값', '스택 (아래→위)'], QUEUE_COLS = ['값', '줄 (앞→뒤)'], HASH_COLS = ['key', '코드 합', '서랍', '결과'], BST_COLS = ['node', 'x', '결과'];
+const STACK_COLS = ['값', '스택 (아래→위)'], QUEUE_COLS = ['값', '줄 (앞→뒤)'], HASH_COLS = ['key', '코드 합', '버킷', '결과'], BST_COLS = ['node', 'x', '결과'];
 const COLS = {
   stack: { push: STACK_COLS, pop: STACK_COLS, peek: STACK_COLS },
   queue: { append: QUEUE_COLS, appendleft: QUEUE_COLS, popleft: QUEUE_COLS, pop: QUEUE_COLS },
   hash: { add: HASH_COLS, has: HASH_COLS, remove: HASH_COLS },
   heap: { push: ['i', 'p (부모)', 'h[i]', 'h[p]', '결과'], pop: ['i', 'c (자식)', 'h[i]', 'h[c]', '결과'], peek: ['i', 'h[i]'] },
   bst: { find: BST_COLS, insert: BST_COLS },
-  graph: { neighbors: ['v', '이웃'], bfs: ['v (꺼낸 점)', '새로 알아낸 점', '알아낸 점 수'], connect: ['a', 'b', '결과'] },
+  graph: { neighbors: ['u', '이웃'], bfs: ['u (꺼낸 점)', '새로 알아낸 점', '알아낸 점 수'], connect: ['a', 'b', '결과'] },
 };
 
 export const traceMeta = (labId, op) => ({ code: LAB_CORE[labId]?.[op], cols: COLS[labId]?.[op] ?? [] });
@@ -42,7 +42,7 @@ function linearTrace(labId, state, op, value, result) {
     ];
   }
   if (op === 'peek') {
-    return [frame(state, { touched: at }, result.note, ['look'], ['맨 위 보기', String(result.result), fmt(state)], [at])];
+    return [frame(state, { touched: at }, result.note, ['peek'], ['맨 위 보기', String(result.result), fmt(state)], [at])];
   }
   const word = op === 'popleft' ? '맨 앞' : labId === 'stack' ? '맨 위' : '맨 뒤';
   return [
@@ -51,16 +51,32 @@ function linearTrace(labId, state, op, value, result) {
   ];
 }
 
-// ---------- 해시 ----------
+// ---------- 해시 테이블 ----------
+// 구현 과정과 같은 순서로 걷는다: 번호 계산 → 버킷 열기 → 버킷 안의 키와 하나씩 비교 → 잇기·빼기.
 function hashTrace(state, op, value, result) {
-  const key = String(value), sum = codeSum(key), slot = slotOf(key), after = result.state;
-  const changed = op !== 'has' && result.result === null;
-  const outcome = op === 'has' ? result.result : result.result === '이미 있음' ? '이미 있음' : op === 'add' ? '넣음' : result.result === '없음' ? '없음' : '뺌';
-  return [
+  const key = String(value), sum = codeSum(key), slot = slotOf(key);
+  const chain = state.order.filter(item => slotOf(item) === slot);
+  const row = (doing, outcome) => [doing, key, String(sum), String(slot), outcome];
+  const frames = [
     frame(state, {}, `"${key}"의 글자 코드를 모두 더하면 ${sum}이에요.`, ['sum'], ['코드 합', key, String(sum), '–', '–']),
-    frame(state, { slot }, `${sum} % ${HASH_SLOTS} = ${slot}이라서 ${slot}번 서랍을 열어요.`, ['slot'], ['서랍 번호', key, String(sum), String(slot), '–'], [slot]),
-    frame(after, { slot }, result.note, changed ? ['check', 'change'] : ['check'], [op === 'has' ? '서랍 열어 찾기' : op === 'add' ? '서랍에 넣기' : '서랍에서 빼기', key, String(sum), String(slot), String(outcome)], [slot]),
+    frame(state, { slot }, `${sum} % ${HASH_SLOTS} = ${slot}이라서 ${slot}번 버킷을 열어요.`, ['bucket'], row('버킷 번호', '–'), [slot]),
   ];
+  for (const item of chain) {
+    if (item !== key) {
+      frames.push(frame(state, { slot }, `"${item}"와(과) 비교해요. 다르니 다음 키로 가요.`, ['compare', 'next'], row(`"${item}"와 비교`, '달라요'), [slot]));
+      continue;
+    }
+    if (op !== 'remove') {
+      frames.push(frame(state, { slot }, result.note, ['compare'], row(`"${item}"와 비교`, op === 'has' ? result.result : '이미 있음'), [slot]));
+      return frames;
+    }
+    frames.push(frame(state, { slot }, `"${item}"와(과) 비교해요. 찾았어요.`, ['compare'], row(`"${item}"와 비교`, '같아요'), [slot]));
+    frames.push(frame(result.state, { slot }, result.note, [chain[0] === key ? 'head' : 'link', 'found'], row('연결에서 빼기', '뺌'), [slot]));
+    return frames;
+  }
+  const end = { add: ['끝에 잇기', '넣음'], has: ['끝까지 확인', result.result], remove: ['끝까지 확인', '없음'] }[op];
+  frames.push(frame(result.state, { slot }, result.note, ['miss'], row(...end), [slot]));
+  return frames;
 }
 
 // ---------- 힙 ----------
@@ -217,5 +233,5 @@ export function arrayCells(labId, state, mark = {}) {
 
 export const ARRAY_TITLE = {
   stack: '배열로 보면 (아래→위)', queue: '줄 순서로 보면 (앞→뒤)', heap: '배열로 보면 (나무를 위에서 아래로, 왼쪽에서 오른쪽으로 적은 것)',
-  hash: '서랍으로 보면 (칸 = 서랍 번호)', bst: '넣은 순서로 보면', graph: '인접 리스트로 보면 (점: 이웃들)',
+  hash: '버킷으로 보면 (칸 = 버킷 번호)', bst: '넣은 순서로 보면', graph: '인접 리스트로 보면 (점: 이웃들)',
 };

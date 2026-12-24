@@ -92,7 +92,7 @@ function MergeDemo({ values }) {
       </div>
       <div className="implementation-analysis">
         <h3>왜 N log N이 될까요?</h3>
-        <p>N이 2의 거듭제곱이면 <code>T(N) = 2T(N/2) + Θ(N)</code>이에요. 절반 크기의 두 구간을 정렬한 뒤 카드 N장을 한 번 합쳐요. 같은 깊이의 구간을 모두 합치면 카드 N장이고, 깊이는 log₂ N이므로 전체 시간은 Θ(N log N)이에요.</p>
+        <p>N이 2의 거듭제곱이면 <code>T(N) = 2T(N/2) + O(N)</code>이에요. 절반 크기의 두 구간을 정렬한 뒤 카드 N장을 한 번 합쳐요. 같은 깊이의 구간을 모두 합치면 카드 N장이고, 깊이는 log₂ N이므로 전체 시간은 O(N log N)이에요.</p>
         {done && <p role="status">이 입력에서 <b>병합 정렬은 비교 {step.comparisons}회</b>, <b>삽입 정렬은 비교 {insertionComparisons}회</b> 했어요. 임시 배열에 카드를 한 장 넣을 때 쓰기 1회로 세었어요.</p>}
       </div>
     </>

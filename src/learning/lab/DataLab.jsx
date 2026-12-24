@@ -5,6 +5,7 @@ import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from './labTraces.js'
 import { LAB_CORE_NOTE } from './labCore.js';
 import CoreCode from '../implementation/CoreCode.jsx';
 import { coreLanguages, useCoreLanguage } from '../implementation/coreLanguage.js';
+import { StructureCosts, StructureLinks } from '../StructureNote.jsx';
 import CameraControls from '../../visualization/CameraControls.jsx';
 
 function useScene(host, canvas) {
@@ -175,6 +176,7 @@ export default function DataLab({ initial, onChoose }) {
             onClick={() => (onChoose ? onChoose(item.id) : choose(item.id))}>{item.title}</button>
         ))}
       </div>
+      <p><b>규칙</b> {lab.rule}</p>
       <p>{lab.about}</p>
       <p className="mute">{lab.web}</p>
 
@@ -243,7 +245,7 @@ export default function DataLab({ initial, onChoose }) {
             {!complete && cur.entry?.op === 'bfs' && <div className="n">발견한 점 {f.mark.path.join(' → ')}</div>}
             {complete && cur.entry?.result != null && <div><b>결과</b> {inLanguage(String(cur.entry.result), lang)}</div>}
           </div>
-          <CoreCode code={traceMeta(lab.id, codeOp.id).code} now={previewing ? [] : f.lines} open={covered ? [] : [1]}
+          <CoreCode code={traceMeta(lab.id, codeOp.id).code} now={previewing ? [] : f.lines} open={covered ? [] : [1, 2]}
             title={'핵심 코드 · ' + labelOf(codeOp).split(' (')[0]} note={LAB_CORE_NOTE[lab.id]} language={language} />
         </div>
       </div>
@@ -318,6 +320,8 @@ export default function DataLab({ initial, onChoose }) {
           </table>
         ) : <p className="mute">아직 실행한 연산이 없어요.</p>}
       </div>
+      <StructureCosts id={lab.id} />
+      <StructureLinks id={lab.id} here="lab" />
     </section>
   );
 }

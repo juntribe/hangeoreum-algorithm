@@ -122,7 +122,7 @@ export function queueView(state, mark = {}) {
   };
 }
 
-// 서랍은 값 블록(크림색)과 헷갈리지 않게 청록색, 연 서랍은 진한 살구색. labs.js의 legend3d도 같은 색을 쓴다.
+// 버킷은 값 블록(크림색)과 헷갈리지 않게 청록색, 연 버킷은 진한 살구색. labs.js의 legend3d도 같은 색을 쓴다.
 export const DRAWER = { base: '#5fa3a8', open: '#ff9a66' };
 export function hashView(state, mark = {}) {
   const gap = 2.5, w = 2.2, base = .75, step = 1.2;
@@ -130,17 +130,17 @@ export function hashView(state, mark = {}) {
   const drawers = Array.from({ length: HASH_SLOTS }, () => []);
   for (const key of state.order) drawers[slotOf(key)].push(key);
   const platforms = drawers.map((_, i) => slab('drawer-' + i, xOf(i), 0, w, w, base, i === mark.slot ? DRAWER.open : DRAWER.base));
-  // 서랍 번호는 서랍 앞면을 거의 채우는 크기로 붙여 멀리서도 읽히게 한다.
+  // 버킷 번호는 버킷 앞면을 거의 채우는 크기로 붙여 멀리서도 읽히게 한다.
   const marks = drawers.map((_, i) => ({ id: 'slot-' + i, text: i + '번', x: xOf(i), y: .55, z: w / 2 + .3, size: 1.1 }));
   const blocks = drawers.flatMap((drawer, i) => drawer.map((key, k) => ({
     id: 'key-' + key, slot: i, text: key, x: xOf(i), y: base + k * step, z: 0, hot: false,
-    tip: `"${key}" → ${i}번 서랍\n서랍 안 ${k + 1}번째` + (drawer.length > 1 ? ' (같은 서랍에 ' + drawer.length + '개: 충돌)' : ''),
+    tip: `"${key}" → ${i}번 버킷\n버킷 안 ${k + 1}번째` + (drawer.length > 1 ? ' (같은 버킷에 ' + drawer.length + '개: 충돌)' : ''),
   })));
   const slot = mark.slot;
   const tall = Math.max(1, ...drawers.map(d => d.length));
   return {
     platforms, plates: [], marks, blocks, pipes: [],
-    // 로봇은 서랍 뒤 두 서랍 사이에 서서, 서랍을 가리지도 블록 뒤에 숨지도 않는다.
+    // 로봇은 버킷 뒤 두 버킷 사이에 서서, 버킷을 가리지도 블록 뒤에 숨지도 않는다.
     robot: { x: slot != null ? xOf(slot) + (slot > (HASH_SLOTS - 1) / 2 ? -gap / 2 : gap / 2) : xOf(HASH_SLOTS - 1) - gap / 2, y: 0, z: -2.2 },
     focus: null,
     bounds: { minX: xOf(0) - 1.6, maxX: xOf(HASH_SLOTS - 1) + 1.6, minZ: -3.6, maxZ: 2.4, maxY: base + tall * step + 1.4 },

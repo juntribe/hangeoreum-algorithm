@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { csHref, implementationHref, labHref } from '../../routes.js';
+import { csHref, implementationHref } from '../../routes.js';
 import { dynamicArraySteps } from './dynamicArray.js';
 import { CircularQueueExercise, CircularQueueTrace } from './CircularQueueLesson.jsx';
 import { MergeSortExercise, MergeSortTrace } from './MergeSortLesson.jsx';
@@ -8,7 +8,9 @@ import { HeapExercise, HeapTrace } from './HeapLesson.jsx';
 import { BstExercise, BstTrace } from './BstLesson.jsx';
 import { HashTableExercise, HashTableTrace } from './HashTableLesson.jsx';
 import { AdvancedExercise, AdvancedTrace } from './AdvancedLesson.jsx';
-import { advancedLessons } from './advancedLessons.js';
+import { StructureCosts, StructureLinks } from '../StructureNote.jsx';
+import { structureOf, structureOfCourse } from '../structures.js';
+import { advancedLessons, stackLesson } from './advancedLessons.js';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
@@ -96,7 +98,7 @@ function DynamicArrayTrace() {
         <p>이 실험에서는 <b>기존 값 한 개 복사</b>와 <b>새 값 한 개 쓰기</b>를 각각 한 번으로 셉니다.</p>
         {!next && (
           <p role="status">{size}번 추가하면서 새 값 쓰기 {size}번, 복사 <b>{resizeCosts.join(' + ')} = {step.totalCopies}번</b>으로 총 <b>{size + step.totalCopies}번</b>이 들었어요.
-            용량을 두 배씩 늘리면 N번 추가할 때 누적 복사가 2N 미만이에요. 그래서 전체 비용은 <b>Θ(N)</b>, 추가 한 번당 <b>분할 상환 Θ(1)</b>입니다.</p>
+            용량을 두 배씩 늘리면 N번 추가할 때 누적 복사가 2N 미만이에요. 그래서 전체 비용은 <b>O(N)</b>, 추가 한 번당 평균(분할 상환) <b>O(1)</b>입니다.</p>
         )}
       </div>
     </>
@@ -106,17 +108,18 @@ function DynamicArrayTrace() {
 const lessons = [
   {
     id: null,
-    name: '동적 배열',
+    name: structureOf('array').name,
     title: '동적 배열 만들기',
     traceLabel: '확장과 복사 실험',
     Trace: DynamicArrayTrace,
     Exercise: DynamicArrayExercise,
     practice: 'add와 get 구현하러 가기',
-    next: { href: implementationHref('circular-queue'), label: '원형 큐에서 배열 칸 다시 쓰기' },
+    next: { href: implementationHref('stack'), label: '같은 배열로 스택 만들기' },
   },
+  stackLesson,
   {
     id: 'circular-queue',
-    name: '원형 큐',
+    name: structureOf('queue').name,
     title: '원형 큐 만들기',
     traceLabel: '배열 큐와 비교',
     Trace: CircularQueueTrace,
@@ -126,7 +129,7 @@ const lessons = [
   },
   {
     id: 'linked-list',
-    name: '연결 리스트',
+    name: structureOf('linked-list').name,
     title: '연결 리스트 만들기',
     traceLabel: '배열과 연결 비교',
     Trace: LinkedListTrace,
@@ -181,7 +184,7 @@ const lessons = [
   },
   {
     id: 'heap',
-    name: '힙',
+    name: structureOf('heap').name,
     title: '배열로 최소 힙 만들기',
     traceLabel: '힙에 넣고 최솟값 꺼내기',
     Trace: HeapTrace,
@@ -189,23 +192,21 @@ const lessons = [
     practice: 'offer와 removeMin 구현하러 가기',
     next: { href: implementationHref('bst'), label: '이진 탐색 트리로 키 찾아보기' },
     problem: { href: '#er-heap', label: '응급실 진료 순서 문제로 가기' },
-    related: { href: labHref('heap'), label: '3D 실험실에서 힙 조작하기' },
   },
   {
     id: 'bst',
-    name: '이진 탐색 트리',
+    name: structureOf('bst').name,
     title: '이진 탐색 트리 만들기',
     traceLabel: '키를 찾고 노드 연결하기',
     Trace: BstTrace,
     Exercise: BstExercise,
     practice: 'contains, insert, remove 구현하러 가기',
     next: { href: implementationHref('hash-table'), label: '해시 테이블에서 키의 자리 계산하기' },
-    lab: { href: labHref('bst'), label: '3D 실험실에서 이진 탐색 트리 조작하기' },
     related: { href: csHref('return-address'), label: '재귀 호출과 반환 살펴보기' },
   },
   {
     id: 'hash-table',
-    name: '해시 테이블',
+    name: structureOf('hash').name,
     title: '연결 리스트로 해시 테이블 만들기',
     traceLabel: '버킷을 고르고 키 연결하기',
     Trace: HashTableTrace,
@@ -214,7 +215,6 @@ const lessons = [
     next: { href: implementationHref('union-find'), label: '유니온 파인드로 집합 합치기' },
     problem: { href: '#attendance', label: '출석부 중복 찾기 문제로 가기' },
     previous: { href: implementationHref('linked-list'), label: '연결 리스트에서 노드 연결 복습하기' },
-    related: { href: labHref('hash'), label: '3D 실험실에서 해시 조작하기' },
   },
   ...advancedLessons,
 ];
@@ -222,6 +222,7 @@ const lessons = [
 export default function ImplementationCourse({ pageId, view }) {
   const lesson = lessons.find(item => item.id === pageId) ?? lessons[0];
   const { id, Trace = AdvancedTrace, Exercise = AdvancedExercise } = lesson;
+  const structure = structureOfCourse(id);
   const coding = id ? view === 'java' : pageId === 'java';
   const traceHref = implementationHref(id);
   const codeHref = id ? implementationHref(id, 'java') : implementationHref('java');
@@ -247,16 +248,14 @@ export default function ImplementationCourse({ pageId, view }) {
         <div hidden={coding}><Trace lesson={lesson} /></div>
         <div hidden={!coding}><Exercise lesson={lesson} /></div>
       </div>
+      {structure && !coding && <StructureCosts id={structure.id} />}
+      {structure && <StructureLinks id={structure.id} here="course" />}
       <div className="implementation-links">
         {!coding && <a className="pn-link" href={codeHref}>{lesson.practice}</a>}
         <a className="pn-link" href={lesson.next.href}>{lesson.next.label}</a>
         {lesson.previous && <a className="pn-link" href={lesson.previous.href}>{lesson.previous.label}</a>}
         {lesson.problem && <a className="pn-link" href={lesson.problem.href}>{lesson.problem.label}</a>}
-        {lesson.lab && <a className="pn-link" href={lesson.lab.href}>{lesson.lab.label}</a>}
         {lesson.related && <a className="pn-link" href={lesson.related.href}>{lesson.related.label}</a>}
-        {!id || id === 'circular-queue' ? (
-          <a className="pn-link" href={labHref('queue')}>큐·덱에서 배열 앞 원소를 빼 보기</a>
-        ) : null}
       </div>
     </section>
   );
