@@ -99,3 +99,26 @@ test('경주 무대: 막대는 프레임마다 자라고 다 자라면 끝이 �
   assert.ok(late.bars[1].h < late.bars[0].h);
   for (const race of RACES) assert.ok(raceView(race.run(10), 5, { list: race.listName, ds: race.dsName }).bars.length === 2);
 });
+
+test('BST 무대: 로봇은 어느 값도 가리지 않는 오른쪽 끝에 선다', () => {
+  const lab = LABS.find(item => item.id === 'bst');
+  for (const value of lab.initial()) {
+    const view = viewFor('bst')(lab.initial(), { path: lab.apply(lab.initial(), 'find', value).path });
+    for (const block of view.blocks) assert.ok(view.robot.x - block.x > 1.75, `${value}: ${block.id}`);
+  }
+});
+
+test('해시 무대: 서랍 색은 값 블록과 다르고 범례와 같다', () => {
+  const lab = LABS.find(item => item.id === 'hash');
+  const view = viewFor('hash')(lab.initial(), { slot: 2 });
+  const legend = lab.legend3d.map(([color]) => color);
+  for (const platform of view.platforms) assert.ok(legend.includes(platform.color), platform.color);
+  assert.ok(!view.platforms.some(platform => platform.color === '#f6f0e4'));
+});
+
+test('그래프 무대: 사이에 다른 점이 없는 선은 들어 올리지 않는다', () => {
+  const lab = LABS.find(item => item.id === 'graph');
+  const view = viewFor('graph')({ edges: [...lab.initial().edges, ['A', 'G']] }, {});
+  assert.equal(view.pipes.find(pipe => pipe.id === 'pipe-EF').arch, 0);
+  assert.ok(view.pipes.find(pipe => pipe.id === 'pipe-AG').arch > 0);
+});

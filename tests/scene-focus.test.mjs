@@ -110,3 +110,46 @@ test('격자 칸 위 짧은 이름표는 칸 윗면 숫자로 옮겨 이름표�
   const tags = step.items.filter(item => item.tag && item.free).length;
   assert.ok(tags > 0 && faceLabels(step.items).onFace.size === tags, '섬 개수 문제의 칸 이름표는 모두 윗면으로 간다');
 });
+
+import { silhouette, textUnits, wrapFace } from '../src/visualization/focus.js';
+
+test('카메라가 담을 점들은 유한하고, 모든 물체와 로봇 자리를 덮는다', () => {
+  for (const problem of all) {
+    let steps;
+    try { steps = problem.steps(problem.parse(problem.ex[0][0])); } catch { continue; }
+    const frames = steps.map(step => ({ items: step.items || [], meta: metaFor(step) }));
+    const points = silhouette(frames);
+    assert.ok(points.length > 0, problem.id);
+    for (const p of points) assert.ok([p.x, p.z, p.top].every(Number.isFinite), `${problem.id} ${JSON.stringify(p)}`);
+    const minX = Math.min(...points.map(p => p.x)), maxX = Math.max(...points.map(p => p.x));
+    for (const { items } of frames) for (const item of items) {
+      if (!item.arrow && Number.isFinite(item.x)) assert.ok(item.x >= minX && item.x <= maxX, `${problem.id} ${item.id}`);
+    }
+  }
+});
+
+test('긴 칸 글자는 빈칸에서 줄을 나눠 한 줄보다 크게 쓴다', () => {
+  assert.deepEqual(wrapFace('3번 (1)').lines, ['3번', '(1)']);
+  const card = wrapFace('0개 비용: 1쌍');
+  assert.ok(card.lines.length > 1 && card.size > .92 / textUnits('0개 비용: 1쌍'));
+});
+
+test('칸 위 긴 이름표도 윗면으로 가고, 블록 하나 위에 멀리 뜬 이름은 그대로 둔다', () => {
+  for (const id of ['button-bfs', 'er-heap', 'park-day', 'course-card-rounds']) {
+    const problem = all.find(entry => entry.id === id);
+    for (const step of problem.steps(problem.parse(problem.ex[0][0]))) {
+      const cells = step.items.filter(item => item.free && String(item.id).endsWith(':label')).length;
+      assert.equal(faceLabels(step.items).onFace.size, cells, id);
+    }
+  }
+  const items = [{ id: 's', free: true, x: 0, y: .5, z: 0, sx: 1.3, sy: .5, color: '#7fb8ff' }, { id: 'sl', free: true, tag: 'stack', x: 0, y: 1.62, z: 0 }];
+  assert.equal(faceLabels(items).onFace.size, 0);
+});
+
+test('범례에 적은 색은 그 문제에서 실제로 쓰인다', () => {
+  for (const problem of all.filter(entry => entry.legend)) {
+    const used = new Set();
+    for (const [input] of problem.ex) for (const step of problem.steps(problem.parse(input))) for (const item of step.items || []) if (!item.tag && item.color) used.add(item.color.toLowerCase());
+    for (const color of Object.keys(problem.legend)) assert.ok(used.has(color.toLowerCase()), `${problem.id} ${color}`);
+  }
+});

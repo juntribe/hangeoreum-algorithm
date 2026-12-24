@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { createEnvironment, createRobot, createStage, createStageTip, faceTex, lin } from './stage3d.js';
-import { cleanFocus, extentOf, faceAngle, faceLabels, islandOf, robotSpot, union } from './focus.js';
+import { createEnvironment, createRobot, createStage, createStageTip, faceTex, fitPoints, lin, wrappedFaceTex } from './stage3d.js';
+import { cleanFocus, extentOf, faceAngle, faceLabels, islandOf, robotSpot, silhouette, textUnits, union } from './focus.js';
 
 /* ---------- three.js 장면: 떠 있는 섬과 도우미 로봇 ---------- */
 export function createScene(host, canvas){
@@ -42,7 +42,7 @@ export function createScene(host, canvas){
   /* 섬 */
   const world = new T.Group(); sc.add(world);
   const environment = createEnvironment(sc, world, removeNode);
-  let islandW = 9, islandD = 7.2, fixedExtent = null;
+  let islandW = 9, islandD = 7.2, fixedExtent = null, fixedPoints = null;
 
   /* 글자 배지 */
   const tex = new Map();
@@ -62,7 +62,7 @@ export function createScene(host, canvas){
   }
   function pill(x, l, t, w, h, r){ x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
   function sprite(text, kind){
-    const L = label(text, kind), s = new T.Sprite(new T.SpriteMaterial({map:L.t, depthWrite:false, transparent:true, toneMapped:false}));
+    const L = label(text, kind), s = new T.Sprite(new T.SpriteMaterial({map:L.t, depthWrite:false, depthTest:false, transparent:true, toneMapped:false}));
     const hh = kind === 'big' ? 1.05 : kind === 'flag' ? .5 : .62; s.scale.set(hh*L.a, hh, 1); s.userData.base = s.scale.clone(); s.renderOrder = 3; return s;
   }
 
@@ -70,19 +70,20 @@ export function createScene(host, canvas){
   sharedGeometries.add(valuePlane);
   function setValueFace(object, value, color) {
     const text = String(value ?? '');
-    if (!text || [...text].length > 4) {
+    const long = [...text].length > 4, wrapped = long && object.kind === 'cube';
+    if (!text || (long && !wrapped && !(object.kind === 'node' && textUnits(text) <= 3.2))) {
       if (object.face) { removeNode(object.face); object.face = null; }
       return;
     }
     const lightInk = color.r * .2126 + color.g * .7152 + color.b * .0722 < .23;
-    const key = 'face|' + lightInk + '|' + text;
-    if (!tex.has(key)) tex.set(key, { t: faceTex(text, lightInk) });
+    const key = (wrapped ? 'wrap|' : 'face|') + lightInk + '|' + text;
+    if (!tex.has(key)) tex.set(key, { t: (wrapped ? wrappedFaceTex : faceTex)(text, lightInk) });
     if (!object.face) {
       const face = new T.Mesh(valuePlane, new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
       if (object.kind === 'node') {
         face.rotation.x = -Math.PI / 2;
         face.position.y = .183;
-        face.scale.set(.76, .54, 1);
+        face.scale.set(.88, .59, 1);
       } else if (object.kind === 'cube') {
         face.rotation.x = -Math.PI / 2;
         face.position.y = .465;
@@ -102,7 +103,6 @@ export function createScene(host, canvas){
 
   /* 도우미 로봇 '비트' */
   const { robot: bot, body, head, arms, legs, eyes, eyeMat, coreMat } = createRobot();
-  bot.scale.setScalar(.78);
   const bubble = sprite('!', 'err'); bubble.visible = false; bot.add(bubble);
   bot.position.set(0, 0, 2.4); sc.add(bot);
   const B = {tx:0, tz:2.4, look:null, vy:0, y:0, act:'idle', actT:0, blink:2, spin:0, shake:0};
@@ -134,6 +134,8 @@ export function createScene(host, canvas){
     }
     /* 격자 칸(납작한 블록)과 같은 자리에 뜬 짧은 이름표는 칸 윗면 숫자로 옮겨 이름표가 겹치지 않게 한다 */
     const { topText, onFace } = faceLabels(items);
+    /* 이름 깃발은 물체 앞 바닥에 낮게 꽂아 앞면 숫자를 가리지 않는다. 앞으로 나온 물체가 있으면 그 앞에 꽂는다 */
+    const flagZ = it => Math.max(1.4, ...items.filter(o => !o.tag && !o.arrow && !o.flag && (o.z || 0) > .8 && (o.z || 0) < 2.4 && Math.abs(o.x - it.x) < .5).map(o => o.z + 1)) + (-.8 - it.y) * .9;
     for (const it of items) {
       if (onFace.has(it)) continue;
       keep.add(it.id);
@@ -145,7 +147,7 @@ export function createScene(host, canvas){
       const kind = it.tag ? (it.big ? 'big' : it.y < 0 ? 'flag' : 'tag') : it.bar ? 'bar' : 'cube';
       if (!o) {
         o = {kind, node:null};
-        if (kind === 'flag') { o.node = flag(it.tag); o.node.position.set(it.x, 0, 1.05 + (-.8 - it.y) * .9); }
+        if (kind === 'flag') { o.node = flag(it.tag); o.node.position.set(it.x, 0, flagZ(it) + iz); }
         else if (kind === 'big' || kind === 'tag') { o.node = sprite(it.tag, kind); o.node.position.set(it.x, it.y, iz); o.pop = 0; }
         else {
           const c = it.color === BASE && it.bar ? CREAM : it.color;
@@ -163,9 +165,9 @@ export function createScene(host, canvas){
       }
       let ty = kind === 'bar' ? 0 : kind === 'flag' ? 0 : it.y;
       if ((kind === 'tag' || kind === 'big') && it.free) topY = Math.max(topY, it.y + .6);
-      else if (kind === 'tag' || kind === 'big') { const top = colTop.get(key(it.x)); ty = top != null ? top + (kind === 'big' ? 1.05 : .62) + (kind === 'big' && items.some(o => o.tag && !o.big && key(o.x) === key(it.x)) ? .75 : 0) : kind === 'big' && barTop ? barTop + 1.3 : kind === 'big' ? TILE + .9 : it.y; topY = Math.max(topY, ty + .6); }
+      else if (kind === 'tag' || kind === 'big') { const top = kind === 'big' && barTop ? barTop : colTop.get(key(it.x)); ty = top != null ? top + (kind === 'big' ? 1.05 : .62) + (kind === 'big' && items.some(o => o.tag && !o.big && key(o.x) === key(it.x)) ? .75 : 0) : kind === 'big' && barTop ? barTop + 1.3 : kind === 'big' ? TILE + .9 : it.y; topY = Math.max(topY, ty + .6); }
       if (kind === 'big' && !barTop && !it.free) slots.set(key(it.x), {x:it.x, c:'#00a862'});
-      const tz = kind === 'flag' ? 1.05 + (-.8 - it.y) * .9 + iz : iz;
+      const tz = kind === 'flag' ? flagZ(it) + iz : iz;
       const to = new T.Vector3(it.x, kind === 'cube' ? (it.free ? it.y - .5 + .44 * (it.sy || 1) : TILE + CUBE/2 + idxOf(it) * CUBE) : ty, tz);
       if (kind === 'cube') o.node.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
       if (!o.to || o.to.distanceTo(to) > .001) { o.from = o.node.position.clone(); o.to = to; o.t = 0; o.arc = Math.abs(o.from.x - to.x) > .6 && (kind === 'bar' || kind === 'cube') ? 1.4 : 0; }
@@ -181,7 +183,7 @@ export function createScene(host, canvas){
       if (kind === 'cube') {
         o.val = topText.get(it.id);
         setValueFace(o, o.val, lin(it.color));
-        if (o.face) { const fw = Math.min(.88 * (it.sx || 1), .88 * (it.sz || 1) * 1.5) * .86; o.face.scale.set(fw / (it.sx || 1), fw / 1.5 / (it.sz || 1), 1); }
+        if (o.face) { const a = [...String(o.val)].length > 4 ? 1 : 1.5, fw = Math.min(.88 * (it.sx || 1), .88 * (it.sz || 1) * a) * (a === 1 ? .98 : .86); o.face.scale.set(fw / (it.sx || 1), fw / a / (it.sz || 1), 1); }
       }
       if (kind === 'cube' && it.free) { o.tc = lin(it.color); if (!it.notile && !it.z) slots.set(it.x.toFixed(2), {x:it.x, c:BASE}); topY = Math.max(topY, it.y + (it.sy || 1) * .88); }
       else if (kind === 'cube') { o.tc = lin(it.color); slots.set(it.x.toFixed(2), {x:it.x, c:BASE}); topY = Math.max(topY, TILE + (idxOf(it) + 1) * CUBE); }
@@ -199,6 +201,8 @@ export function createScene(host, canvas){
     const act = meta.act || 'idle';
     const focus = cleanFocus(meta.focus);
     const spot = robotSpot(items, meta, { minX, maxX, minZ, maxZ, topY });
+    /* 문제 풀이에서는 로봇이 안내자라 작게, 0단계에서는 주인공이라 크게 선다 */
+    bot.scale.setScalar(meta.aside ? .6 : .78);
     B.tx = spot.x; B.tz = spot.z; B.look = spot.look;
     /* 섬과 전체 보기 범위: 문제 전체 단계 범위(setExtent)가 있으면 그것으로 고정해 단계마다 흔들리지 않게 한다 */
     const here = union({ minX, maxX, minZ, maxZ, topY }, { minX: B.tx - .7, maxX: B.tx + .7, minZ: B.tz - .65, maxZ: B.tz + .65, topY: 2.85 });
@@ -209,7 +213,7 @@ export function createScene(host, canvas){
     Object.assign(sun.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: 100 });
     sun.shadow.camera.updateProjectionMatrix();
 
-    bounds = { minX: frameExt.minX, maxX: frameExt.maxX, minZ: frameExt.minZ, maxZ: frameExt.maxZ, maxY: Math.max(frameExt.topY, 2.85) };
+    outline = fixedPoints ?? silhouette([{ items, meta }]);
     cameraFocus = spot ? spot.look : typeof focus === 'number' ? { x: focus, z: 0 } : focus;
     if (!cameraMoved) aim();
     B.act = act; B.actT = 0;
@@ -264,7 +268,7 @@ export function createScene(host, canvas){
       }
       const to = new T.Vector3(it.x, 0, it.z);
       if (!o.to || o.to.distanceTo(to) > .001) { o.from = o.node.position.clone(); o.to = to; o.t = 0; o.arc = o.from.distanceTo(to) > 1.5 ? 1.6 : 0; }
-      o.sz = it.small ? .62 : 1;
+      o.sz = it.small ? .62 : it.big ? 1.5 : 1;
       o.tc = lin(it.color === BASE ? CREAM : it.color);
       setValueFace(o, it.val, o.tc);
       o.glow = it.color === BASE || it.color === '#00a862' ? 0 : .35;
@@ -272,7 +276,8 @@ export function createScene(host, canvas){
       if (!o) { o = {kind:'arrow', mat:mat(it.color, {roughness:.4})}; o.node = new T.Group(); world.add(o.node); objs.set(it.id, o); o.cur = {from:[...it.from], to:[...it.to]}; o.built = null; }
       o.goal = {from:it.from, to:it.to}; o.mat.color.copy(lin(it.color));
       if (o.directed !== it.directed) o.built = false;
-      o.directed = it.directed;
+      if (o.flat !== !!it.flat) o.built = false;
+      o.directed = it.directed; o.flat = !!it.flat;
     } else {
       if (!o || o.text !== it.tag) { if (o) removeEntry(o); o = {kind:'flagz', text:it.tag}; o.node = flag(it.tag); o.node.position.set(it.x, 0, it.z); world.add(o.node); objs.set(it.id, o); }
       const to = new T.Vector3(it.x, 0, it.z);
@@ -283,9 +288,9 @@ export function createScene(host, canvas){
     for (const c of [...o.node.children]) { o.node.remove(c); if (c.geometry !== coneGeo) c.geometry.dispose(); }
     const [ax, az] = o.cur.from, [bx, bz] = o.cur.to, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
     if (L < 1.15) return;
-    const ux = dx / L, uz = dz / L;
-    const a = new T.Vector3(ax + ux * .55, .34, az + uz * .55), b = new T.Vector3(bx - ux * .78, .34, bz - uz * .78);
-    const mid = new T.Vector3((a.x + b.x) / 2, .34 + Math.min(1.3, L * .2), (a.z + b.z) / 2);
+    const ux = dx / L, uz = dz / L, pad = o.flat ? .25 : 0; // flat: 큰 원판(big)을 잇는 낮은 선
+    const a = new T.Vector3(ax + ux * (.55 + pad), .34, az + uz * (.55 + pad)), b = new T.Vector3(bx - ux * (.78 + pad), .34, bz - uz * (.78 + pad));
+    const mid = new T.Vector3((a.x + b.x) / 2, .34 + (o.flat ? Math.min(.5, L * .07) : Math.min(1.3, L * .2)), (a.z + b.z) / 2);
     const curve = new T.QuadraticBezierCurve3(a, mid, b);
     const tube = mesh(new T.TubeGeometry(curve, 18, .08, 8, false), o.mat);
     o.node.add(tube);
@@ -296,8 +301,8 @@ export function createScene(host, canvas){
   }
   function flag(text){
     const g = new T.Group();
-    const pole = mesh(new T.CylinderGeometry(.03, .03, .9, 6), mat(0x7a5a3a)); pole.position.y = .45; g.add(pole);
-    const s = sprite(text, 'flag'); s.position.set(0, 1.08, 0); g.add(s);
+    const pole = mesh(new T.CylinderGeometry(.03, .03, .4, 6), mat(0x7a5a3a)); pole.position.y = .2; g.add(pole);
+    const s = sprite(text, 'flag'); s.position.set(0, .5, 0); g.add(s);
     const base = mesh(new T.CylinderGeometry(.12, .15, .08, 10), mat(0x7a5a3a)); base.position.y = .04; g.add(base);
     return g;
   }
@@ -329,7 +334,7 @@ export function createScene(host, canvas){
     }
   }
   function clear(){
-    fixedExtent = null;
+    fixedExtent = null; fixedPoints = null;
     objs.forEach(removeEntry);
     objs.clear();
     for (const tile of tiles.values()) world.remove(tile);
@@ -339,34 +344,20 @@ export function createScene(host, canvas){
     pruneCaches();
   }
   const cameraOffset = new T.Vector3(-.22, .67, 1).normalize();
-  const side = new T.Vector3().crossVectors(cam.up, cameraOffset).normalize();
-  const upper = new T.Vector3().crossVectors(cameraOffset, side);
-  let bounds = { minX: -4, maxX: 4, minZ: -2, maxZ: 3, maxY: 3 };
+  let outline = [{ x: -4, z: -2, top: 3 }, { x: 4, z: 3, top: 3 }];
   let cameraFocus, destination, cameraMoved = false, follow = false;
   function aim(useFocus = follow, instant = false) {
-    const { minX, maxX, minZ, maxZ, maxY } = bounds;
     const focus = useFocus && cameraFocus;
-    const target = focus
-      ? new T.Vector3(focus.x, 1, focus.z + .6)
-      : new T.Vector3((minX + maxX) / 2, maxY * .36, (minZ + maxZ) / 2);
-    const tangent = Math.tan(T.MathUtils.degToRad(cam.fov / 2)) * .96;
-    let distance = 8;
-    if (focus) distance = Math.max(14, 13 / cam.aspect);
-    else {
-      const point = new T.Vector3();
-      /* 여백을 줄여 판과 칸 글자가 크게 보이게 한다(섬 가장자리는 조금 잘려도 된다) */
-      for (const x of [minX - .8, maxX + .8]) {
-        for (const y of [-.3, maxY + .35]) {
-          for (const z of [minZ - .8, maxZ + .8]) {
-            point.set(x, y, z).sub(target);
-            distance = Math.max(distance, point.dot(cameraOffset) +
-              Math.max(Math.abs(point.dot(side)) / cam.aspect, Math.abs(point.dot(upper))) / tangent);
-          }
-        }
-      }
+    let target, pos;
+    if (focus) {
+      target = new T.Vector3(focus.x, 1, focus.z + .6);
+      pos = target.clone().addScaledVector(cameraOffset, Math.max(14, 13 / cam.aspect));
+    } else {
+      /* 위쪽은 카메라 단추 자리(약 56px)를 비운다. 섬 가장자리는 조금 잘려도 된다 */
+      const corners = outline.flatMap(({ x, z, top }) => [{ x, y: 0, z: z + .5 }, { x, y: top, z }]);
+      ({ target, pos } = fitPoints(cam, cameraOffset, corners, { minDistance: 7.5, padTop: Math.min(.2, 56 / (host.clientHeight || 440)) }));
     }
-    controls.maxDistance = Math.max(90, distance * 1.3);
-    const pos = target.clone().addScaledVector(cameraOffset, distance);
+    controls.maxDistance = Math.max(90, pos.distanceTo(target) * 1.3);
     if (instant || reduce) {
       controls.target.copy(target);
       cam.position.copy(pos);
@@ -388,10 +379,11 @@ export function createScene(host, canvas){
   /* 문제 전체 단계([{items, meta}])로 섬·카메라 범위를 한 번 정한다. null이면 단계마다 계산 */
   function setExtent(frames) {
     fixedExtent = frames?.length ? extentOf(frames) : null;
+    fixedPoints = frames?.length ? silhouette(frames) : null;
   }
   function setView(v) {
     const width = Math.max(4, (v?.r ?? 14) * .28);
-    bounds = { minX: -width, maxX: width, minZ: -2, maxZ: 3, maxY: 3 };
+    outline = [-width, width].flatMap(x => [-2, 3].map(z => ({ x, z, top: 3 })));
     cameraFocus = null;
     cameraMoved = false;
     aim(false, true);
@@ -462,9 +454,11 @@ export function createScene(host, canvas){
         o.node.material.emissive.copy(o.node.material.color).multiplyScalar(o.glow * (.7 + .3 * Math.sin(time * 6)) + (o.pk ? .28 + .22 * Math.sin(time * 7) : 0) + (o === hovered ? .22 : 0));
         if (o.face) {
           /* 숫자 판은 막대의 자식이라 막대 높이(s.y)만큼 같이 늘어난다. 세로 배율을 되돌려 글자 비율(3:2)을 지킨다. */
-          const faceH = Math.min(.54, s.y * .82);
+          /* 아래쪽 .14는 발판에 가려지므로 보이는 부분의 가운데에 쓴다. 낮은 막대는 위에 이름표로 보여 준다. */
+          const shown = s.y - .14, faceH = Math.min(.54, shown * .95);
           o.face.scale.set(faceH * 1.5, faceH / Math.max(s.y, .01), 1);
-          o.face.visible = s.y >= .3 && cam.position.z > o.node.position.z + 1;
+          o.face.position.y = .07 / Math.max(s.y, .01);
+          o.face.visible = shown >= .36 && cam.position.z > o.node.position.z + 1;
         }
         if (o.lab) o.lab.visible = !o.face?.visible;
         if (o.lab && o.lp) { o.lab.position.x = o.node.position.x; o.lab.position.z = o.node.position.z; o.lab.position.y += (o.node.position.y + s.y / 2 + .5 - o.lab.position.y) * .3; }

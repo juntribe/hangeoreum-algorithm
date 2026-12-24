@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { textUnits, wrapFace } from './focus.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -30,6 +31,30 @@ export function createStage(canvas) {
   return { R, sc, cam, controls, sun };
 }
 
+// 점들이 모두 화면 안에 들어오는 가장 가까운 카메라 자리. 가운데도 함께 맞춰서 위쪽 하늘만 비는 일을 막는다.
+// direction은 바라보는 곳에서 카메라 쪽으로 향하는 단위 벡터, pad는 화면 가장자리에서 비워 둘 비율(단추 자리).
+export function fitPoints(cam, direction, points, { minDistance = 8, padX = .05, padTop = .1, padBottom = .05 } = {}) {
+  const side = new T.Vector3().crossVectors(cam.up, direction).normalize(), upper = new T.Vector3().crossVectors(direction, side);
+  const tan = Math.tan(T.MathUtils.degToRad(cam.fov / 2));
+  const tx = tan * cam.aspect * (1 - 2 * padX), above = tan * (1 - 2 * padTop), below = tan * (1 - 2 * padBottom);
+  const p = new T.Vector3();
+  let right = -Infinity, left = Infinity, high = -Infinity, low = Infinity, near = -Infinity, far = Infinity;
+  for (const { x, y, z } of points) {
+    p.set(x, y, z);
+    const s = p.dot(side), u = p.dot(upper), d = p.dot(direction);
+    right = Math.max(right, s + d * tx); left = Math.min(left, s - d * tx);
+    high = Math.max(high, u + d * above); low = Math.min(low, u - d * below);
+    near = Math.max(near, d); far = Math.min(far, d);
+  }
+  const depth = (near + far) / 2;
+  const reach = Math.max((right - left) / (2 * tx), (high - low) / (above + below), depth + minDistance);
+  const target = new T.Vector3()
+    .addScaledVector(side, (right + left) / 2)
+    .addScaledVector(upper, (high - reach * above + low + reach * below) / 2)
+    .addScaledVector(direction, depth);
+  return { target, pos: target.clone().addScaledVector(direction, reach - depth) };
+}
+
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -40,9 +65,20 @@ export function faceTex(text, hot) {
   return canvasTex(300, 200, (g, w, h) => {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const s = String(text);
-    g.font = `700 ${s.length > 3 ? 104 : s.length > 2 ? 124 : 150}px ${FONT}`;
+    g.font = `700 ${Math.round(Math.min(150, 262 / textUnits(s)))}px ${FONT}`;
     g.fillStyle = hot ? 'rgba(120,30,0,.45)' : 'rgba(255,255,255,.9)'; g.fillText(s, w / 2 + 3, h / 2 + 10, w - 30);
     g.fillStyle = hot ? '#ffffff' : INK; g.fillText(s, w / 2, h / 2 + 6, w - 30);
+  });
+}
+
+// 격자 칸 윗면: 긴 글자는 가장 크게 보이는 줄 수로 나눠 정사각형 안에 쓴다.
+export function wrappedFaceTex(text, light) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const { lines, size } = wrapFace(text);
+    const px = size * w, gap = px * 1.12;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(px)}px ${FONT}`;
+    g.fillStyle = light ? '#ffffff' : INK;
+    lines.forEach((line, i) => g.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * gap + px * .04, w - 10));
   });
 }
 

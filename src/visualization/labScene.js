@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { canvasTex, createEnvironment, createRobot, createStage, createStageTip, faceTex, lin } from './stage3d.js';
+import { canvasTex, createEnvironment, createRobot, createStage, createStageTip, faceTex, fitPoints, lin } from './stage3d.js';
 
 /*
   자료구조 실험실과 경주의 도형 및 애니메이션.
@@ -12,10 +12,10 @@ import { canvasTex, createEnvironment, createRobot, createStage, createStageTip,
     plates:    [{ id, text, x, y, z }]          단 옆에 비스듬히 선 이름판 (예: "0층 · 맨 위")
     marks:     [{ id, text, x, y, z, size? }]   앞을 보는 작은 글자판 (예: 칸 번호 "[3]"), size는 높이(기본 .6)
     blocks:    [{ id, text, x, y, z, hot, tip }] 값 블록. y는 블록 바닥 높이, hot이면 주황
-    pipes:     [{ id, from, to, hot, arch }]    두 블록(id)을 잇는 관. arch만큼 가운데를 들어 올려 다른 블록 위로 넘긴다
+    pipes:     [{ id, from, to, hot, arch, low, foot }] 두 블록(id)을 잇는 관. arch만큼 가운데를 들어 올려 다른 블록 위로 넘기고, low면 바닥에 붙인다. foot이면 부모 블록 앞 바닥에서 나와 단을 타고 내려가 앞면 숫자를 가리지 않는다
     bars:      [{ id, x, z, w, d, h, color, text, name }] 높이가 자라는 막대(경주). text는 막대 위, name은 막대 앞
     robot:     { x, y, z } | null               로봇이 설 자리
-    focus:     { x, y, z } | null               카메라 따라가기가 다가갈 곳
+    focus:     { x, y, z, box } | null          카메라 따라가기가 다가갈 곳. box: 이때 화면에 함께 담을 점 [{x,y,z}]
     bounds:    { minX, maxX, minZ, maxZ, maxY }  전체 보기에 담을 범위
   }
 */
@@ -170,13 +170,13 @@ export function createLabScene(host, canvas) {
       if (o.name !== b.name) {
         if (o.nameNode) dispose(o.nameNode);
         const { t, a } = chipTex(b.name, { font: 64, mono: false, bg: 'rgba(255,255,255,.92)' });
-        const n = new T.Mesh(new T.PlaneGeometry(.8 * a, .8), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
-        n.position.set(b.x, .55, b.z + b.d / 2 + .6); world.add(n); o.nameNode = n; o.name = b.name;
+        const n = new T.Mesh(new T.PlaneGeometry(1.15 * a, 1.15), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+        n.position.set(b.x, .75, b.z + b.d / 2 + .9); world.add(n); o.nameNode = n; o.name = b.name;
       }
       if (o.text !== b.text) {
         if (o.valNode) dispose(o.valNode);
         const { t, a } = chipTex(b.text, { font: 64, mono: false, bg: 'rgba(255,255,255,.95)' });
-        const n = new T.Mesh(new T.PlaneGeometry(.8 * a, .8), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+        const n = new T.Mesh(new T.PlaneGeometry(1.15 * a, 1.15), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
         world.add(n); o.valNode = n; o.text = b.text;
       }
       o.target = b.h; o.x = b.x; o.z = b.z; o.w = b.w; o.d = b.d;
@@ -190,15 +190,23 @@ export function createLabScene(host, canvas) {
   const pipeHot = new T.MeshStandardMaterial({ color: lin(0xff7a45), roughness: .45, metalness: .1 });
   pipeMat.userData.shared = pipeHot.userData.shared = true;
   let pipeList = [], pipeNodes = new Map(), pipesDirty = true;
-  function anchor(id) { const o = blocks.get(id); return o ? o.node.position.clone().setY(o.node.position.y - BLOCK.h / 2 + .32) : null; }
+  function anchor(id, low) { const o = blocks.get(id); return o ? o.node.position.clone().setY(o.node.position.y - BLOCK.h / 2 + (low ? .1 : .32)) : null; }
+  // a: 부모, b: 자식(한 단 아래 앞쪽). 부모 앞면 발치 → 단 모서리 → 자식 뒷면 위쪽
+  function footPath(a, b) {
+    const lean = Math.max(-.6, Math.min(.6, (b.x - a.x) * .25)), half = BLOCK.w / 2, floor = a.y - .2;
+    const start = new T.Vector3(a.x + lean, floor, a.z + half - .05), end = new T.Vector3(b.x, b.y + .45, b.z - half + .1);
+    const edge = new T.Vector3(start.x + (end.x - start.x) * .4, floor + .02, start.z + (end.z - start.z) * .5);
+    const drop = new T.Vector3(start.x + (end.x - start.x) * .8, (floor + end.y) / 2 + .1, start.z + (end.z - start.z) * .85);
+    return [start, edge, drop, end];
+  }
   function drawPipes() {
     const want = new Set();
     for (const p of pipeList) {
-      const a = anchor(p.from), b = anchor(p.to);
+      const a = anchor(p.from, p.low), b = anchor(p.to, p.low);
       if (!a || !b) continue;
       want.add(p.id);
       const up = p.arch ?? 0;
-      const pts = [a, new T.Vector3(a.x + (b.x - a.x) * .35, a.y + up, a.z + (b.z - a.z) * .35), new T.Vector3(b.x - (b.x - a.x) * .35, b.y + .15 + up, b.z - (b.z - a.z) * .3), b];
+      const pts = p.foot ? footPath(a, b) : [a, new T.Vector3(a.x + (b.x - a.x) * .35, a.y + up, a.z + (b.z - a.z) * .35), new T.Vector3(b.x - (b.x - a.x) * .35, b.y + (p.low ? 0 : .15) + up, b.z - (b.z - a.z) * .3), b];
       const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 32, .12, 10);
       let m = pipeNodes.get(p.id);
       if (!m) { m = new T.Mesh(geo, pipeMat); m.castShadow = true; m.receiveShadow = true; world.add(m); pipeNodes.set(p.id, m); }
@@ -230,29 +238,29 @@ export function createLabScene(host, canvas) {
   /* ---------- 카메라 ---------- */
   const OFF = new T.Vector3(0, .62, 1).normalize();
   let follow = true, fly = null, view = null, userMoved = false;
-  const fov = () => T.MathUtils.degToRad(cam.fov / 2);
+  // 위쪽은 카메라 단추, 아래쪽은 안내 글 자리를 비운다.
+  const pads = () => { const h = host.clientHeight || 440; return { padTop: Math.min(.2, 56 / h), padBottom: Math.min(.12, 34 / h) }; };
   function overviewPose() {
     const b = view?.bounds ?? { minX: -6, maxX: 6, minZ: -4, maxZ: 4, maxY: 3 };
-    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-    const target = new T.Vector3(cx, b.maxY * .35, cz + .4);
-    // 범위 상자의 모서리 8개가 모두 화면 안에 들어오는 거리. 앞쪽(카메라 가까이) 모서리는 크게 보이므로 원근을 따져 잰다.
-    const side = new T.Vector3().crossVectors(cam.up, OFF).normalize(), upper = new T.Vector3().crossVectors(OFF, side);
-    const tan = Math.tan(fov()) * .9, point = new T.Vector3();
-    let dist = 10;
-    for (const x of [b.minX - .6, b.maxX + .6]) for (const y of [-.4, b.maxY]) for (const z of [b.minZ - .6, b.maxZ + .6]) {
-      point.set(x, y, z).sub(target);
-      dist = Math.max(dist, point.dot(OFF) + Math.max(Math.abs(point.dot(side)) / cam.aspect, Math.abs(point.dot(upper))) / tan);
-    }
-    return { target, pos: target.clone().addScaledVector(OFF, dist) };
+    // 그림이 실제로 차지하는 점(블록·막대·로봇·글자판)이 있으면 그것으로, 없으면 범위 상자로 맞춘다.
+    const points = [];
+    const box = (x, y, z, w, h, d) => { for (const sx of [-w / 2, w / 2]) for (const sy of [0, h]) for (const sz of [-d / 2, d / 2]) points.push({ x: x + sx, y: y + sy, z: z + sz }); };
+    for (const o of view?.blocks ?? []) box(o.x, o.y, o.z, BLOCK.w + .3, BLOCK.h, BLOCK.w + .3);
+    for (const o of view?.marks ?? []) { const size = o.size ?? .6; box(o.x, o.y - size / 2, o.z, size * (1 + o.text.length * .6), size, 0); }
+    // 좁은 화면(휴대폰)에서는 값이 먼저 크게 보이도록 층 이름판은 잘려도 둔다.
+    if (cam.aspect > 1.2) for (const o of view?.plates ?? []) box(o.x, o.y - .5, o.z, 3, 1, .6);
+    if (view?.robot) box(view.robot.x, view.robot.y ?? 0, view.robot.z, 1.9, 3.1, 1);
+    // 막대는 다 자랐을 때 높이(bounds.maxY)까지 비워 둬서 자라는 동안 카메라가 흔들리지 않게 한다.
+    for (const o of view?.bars ?? []) box(o.x, 0, o.z, o.w + 2.6, b.maxY, o.d + 1.8);
+    if (!points.length) box((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxY, b.maxZ - b.minZ);
+    return fitPoints(cam, OFF, points, { minDistance: 13, ...pads() });
   }
   function flyTo(pose, instant = false) {
     if (instant || reduce) { controls.target.copy(pose.target); cam.position.copy(pose.pos); fly = null; return; }
     fly = { t: 0, t0: controls.target.clone(), c0: cam.position.clone(), pose };
   }
   function focusPose(f) {
-    const narrow = Math.max(1, 1.35 / cam.aspect);
-    const target = new T.Vector3(f.x, f.y + .4, f.z + 1.2);
-    return { target, pos: target.clone().addScaledVector(OFF, 20 * narrow) };
+    return fitPoints(cam, OFF, f.box?.length ? f.box : [f], { minDistance: 16, ...pads() });
   }
   function aim(instant) { if (!view) return; userMoved = false; flyTo(follow && view.focus ? focusPose(view.focus) : overviewPose(), instant); }
   controls.addEventListener('start', () => { fly = null; userMoved = true; });
@@ -336,7 +344,7 @@ export function createLabScene(host, canvas) {
       o.h += (o.target - o.h) * Math.min(1, dt * 9); if (Math.abs(o.target - o.h) < .005) o.h = o.target;
       const h = Math.max(.01, o.h); // 막대는 단(높이 .35) 위에 선다
       o.node.scale.set(o.w, h, o.d); o.node.position.set(o.x, .35 + h / 2, o.z);
-      o.valNode.position.set(o.x, .35 + h + .75, o.z + o.d / 2 + .1);
+      o.valNode.position.set(o.x, .35 + h + 1, o.z + o.d / 2 + .1);
     }
     if (!reduce) environment.moveClouds(dt);
     for (let i = leaving.length - 1; i >= 0; i--) {
