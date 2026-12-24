@@ -1,6 +1,8 @@
 // 배우기: 왼쪽 목록(0단계 · 도구 도감 · 왜 자료구조를 쓸까)과 오른쪽 내용. 새 학습 기능은 여기 한 칸으로 들어온다.
 import BeginnerPath, { ToolCard } from './BeginnerPath.jsx';
 import ImplementationCourse from './implementation/ImplementationCourse.jsx';
+import ComplexityLesson from './complexity/ComplexityLesson.jsx';
+import { LESSON_TABS } from './complexity/complexity.js';
 import ThinkingBasics from './step0/ThinkingBasics.jsx';
 import WhyPage from './why/WhyPage.jsx';
 import { WHY, whyFor } from './why/why.js';
@@ -10,15 +12,16 @@ import { LABS, labFor } from './lab/labs.js';
 import { STEP0 } from './step0/problems.js';
 import { CARD_TOOLS, STARTER_TOOLS, UNLOCK_COUNT, learnedCount } from './onboarding.js';
 import { toolLabel } from './judgments.js';
-import { go, csHref, implementationHref, labHref, toolHref, whyHref } from '../routes.js';
+import { go, complexityHref, csHref, implementationHref, labHref, toolHref, whyHref } from '../routes.js';
 
 function LearnNav({ route, learned, step0Solved }) {
   const here = (sub, id = null) => (route.sub === sub && (id === null || route.id === id) ? 'page' : undefined);
   return (
     <nav className="learn-nav" aria-label="배우기">
       <a href="#/learn/step0" aria-current={here('step0')}><span>0. 생각 기초</span><small>{step0Solved.length}/{STEP0.length}</small></a>
+      <a href={complexityHref()} aria-current={here('complexity')}><span>1. 시간 복잡도</span><small>{LESSON_TABS.length}</small></a>
       <a href={toolHref()} aria-current={route.sub === 'tools' && !route.id ? 'page' : undefined}>
-        <span>1. 도구 도감</span><small>{learnedCount(learned)}/{UNLOCK_COUNT}</small>
+        <span>2. 도구 도감</span><small>{learnedCount(learned)}/{UNLOCK_COUNT}</small>
       </a>
       {route.sub === 'tools' && (
         <ul className="learn-sub">
@@ -69,7 +72,9 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
 export default function LearnPage({ route, level, learned, onLearn, resets, step0Solved, onSolved, onTry, onPractice }) {
   const tool = route.sub === 'tools' && CARD_TOOLS.find(item => item.tool === route.id);
   let body;
-  if (route.sub === 'implementation') {
+  if (route.sub === 'complexity') {
+    body = <ComplexityLesson tabId={route.id} />;
+  } else if (route.sub === 'implementation') {
     body = <ImplementationCourse pageId={route.id} view={route.view} />;
   } else if (route.sub === 'why') {
     body = <WhyPage tool={route.id} onChoose={tool => go(whyHref(tool))} />;
@@ -82,7 +87,7 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   } else if (route.sub === 'tools') {
     body = <BeginnerPath level={level} learned={learned} hrefOf={toolHref} />;
   } else {
-    body = <ThinkingBasics level={level} solved={step0Solved} onSolved={onSolved} onFinish={() => go(toolHref())} onTry={onTry} />;
+    body = <ThinkingBasics level={level} solved={step0Solved} onSolved={onSolved} onFinish={() => go(complexityHref())} onTry={onTry} />;
   }
   return (
     <div className="learn-layout">

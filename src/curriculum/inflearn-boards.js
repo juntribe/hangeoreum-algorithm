@@ -11,7 +11,7 @@ export default [
     title: "이웃한 글자가 다른 문자열",
     stage: "search",
     tags: ["백트래킹"],
-    time: "O(N!·N)",
+    time: "O(3^N)",
     space: "O(N)",
     statement: "주어진 글자를 빠짐없이 재배열해 이웃한 글자가 모두 다르게 만드세요. 완성된 문자열이 같으면 한 번만 셉니다.",
     input: "한 줄에 a~d로 이루어진 길이 1~5의 문자열.",

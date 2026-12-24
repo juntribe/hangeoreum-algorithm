@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { courseReferences, originalProblemURL } from '../curriculum/inflearn-course.js';
 import Playback from '../visualization/Playback.jsx';
+import { complexityHref } from '../routes.js';
+import { COMPLEXITY_WHY } from './complexity/why.js';
 import { displayStatement, displayTitle } from './judgments.js';
 import LearningPanels from './LearningPanels.jsx';
 import { mountLearningSession } from './session.js';
@@ -20,10 +22,13 @@ function ProblemStatement({ problem, revealSolution, reviewing }) {
         <small>{revealSolution && problem.stage + ' · '}난이도 {problem.level} · 시간 제한 {problem.time} · 메모리 {problem.mem}</small>
       </div>
       {revealSolution && problem.complexity && (
-        <div className="cx">
-          <span>시간 복잡도<b>{problem.complexity.time}</b></span>
-          <span>공간 복잡도<b>{problem.complexity.space}</b></span>
-        </div>
+        <>
+          <div className="cx">
+            <span>시간 복잡도<b>{problem.complexity.time}</b></span>
+            <span>공간 복잡도<b>{problem.complexity.space}</b></span>
+          </div>
+          <p className="cx-why"><b>왜 {problem.complexity.time}일까요?</b> {COMPLEXITY_WHY[problem.id]} <a href={complexityHref()}>시간 복잡도 배우기</a></p>
+        </>
       )}
       <details className="prob" open={!reviewing}>
         <summary>문제 · 입력 · 출력</summary>

@@ -1,0 +1,30 @@
+.cxl h3{font-size:18px;margin:24px 0 8px}
+.cxl-tabs{gap:8px;margin-bottom:14px}
+.cxl-tabs a{color:var(--ink);border:1px solid var(--line)}
+.cxl-tabs a[aria-current]{background:var(--acc);border-color:var(--acc);color:#fff}
+.cxl .lab-visual .stage.lab3d{height:clamp(340px,54vh,520px)}
+.cxl-quiz{margin:14px 0}
+.cxl-quiz .runbar{margin-top:8px}
+.cxl-question{font-weight:600}
+.cxl-code{margin-bottom:10px}
+.cxl-count{font-size:16px}
+.cxl-count b{font-size:32px;line-height:1.2;margin-inline-end:4px;font-variant-numeric:tabular-nums}
+.cxl-about{margin:0;border-inline-start:4px solid var(--acc);padding:4px 12px}
+.cxl-table th,.cxl-table td{white-space:nowrap}
+.cxl-rules,.cxl-verdicts,.cxl-practice{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+.cxl-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cxl-rules li,.cxl-verdicts li,.cxl-practice a{display:grid;gap:2px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.cxl-rules span,.cxl-practice span{color:var(--mute);font-size:14px}
+.cxl-verdicts{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cxl-verdicts li{border-top:4px solid var(--ok)}
+.cxl-verdicts li.edge{border-top-color:#ffd36e}
+.cxl-verdicts li.over{border-top-color:var(--bad)}
+.cxl-practice{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cxl-practice a{color:var(--ink);text-decoration:none}
+.cxl-practice a:hover,.cxl-practice a:focus-visible{border-color:var(--acc2)}
+.cxl-next{margin-top:24px}
+.cxl .lab-visual.cxl-wide .stage.lab3d{height:clamp(300px,44vh,430px)}
+.cxl .lab-controls{display:flex;flex-wrap:wrap;gap:10px 28px}
+.cxl .lab-controls .qo,.cxl .lab-controls .runbar{margin:0}
+/* 화면 오른쪽 칸(.right)의 여백이 정답 단추에 섞이지 않게 한다 */
+.cxl .qo button.right{position:static;padding-block:8px}
