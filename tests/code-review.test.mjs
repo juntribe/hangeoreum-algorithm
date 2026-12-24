@@ -86,7 +86,8 @@ test('질문에 주제·기준 복잡도·주제별 주의가 들어간다', () 
   const dij = buildReviewPrompt({ problem: byId('subway-dijkstra'), config: reviewConfigFor(byId('subway-dijkstra')), source: 'x', results: [], lang: 'java' });
   assert.match(dij, /BFS나 DFS로 바꾸라는 제안은 답이 틀리므로/);
   assert.match(dij, /살펴볼 점: .*PriorityQueue/);
-  const stairs = buildReviewPrompt({ problem: byId('stairs'), config: reviewConfigFor(byId('stairs')), source: 'x', results: [] });
+  const unknown = { ...byId('stairs'), complexity: undefined };
+  const stairs = buildReviewPrompt({ problem: unknown, config: reviewConfigFor(unknown), source: 'x', results: [] });
   assert.doesNotMatch(stairs, /기준 시간 복잡도: /);
 });
 

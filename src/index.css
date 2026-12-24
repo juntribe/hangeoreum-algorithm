@@ -17,6 +17,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible
 @media(max-width:980px){.right{position:static;max-height:none;overflow:visible}}
 details.prob summary{cursor:pointer;min-height:40px;display:list-item;align-content:center;font-weight:600;color:var(--acc2)}
 .cx{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.cx span{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--mute)}.cx b{color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;margin-inline-start:4px}
+.cx-why{font-size:15px;margin:0 0 12px}.cx-why a{color:var(--acc2);white-space:nowrap}
 @media(max-width:980px){.problem-workspace{grid-template-columns:minmax(0,1fr)}}
 h1{font-size:clamp(32px,4vw,44px);line-height:1.05;margin:0 0 10px}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
