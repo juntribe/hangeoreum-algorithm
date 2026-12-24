@@ -1,6 +1,6 @@
 import { defineLesson, board, graphItems, visited, active, accent } from './lesson.js';
 
-// 쉬움·보통·도전 중 하나가 비어 있던 주제를 채우는 문제 묶음.
+// 쉬움·보통·도전 중 하나가 비어 있던 주제를 채우는 문제 묶음. webtoon-cache는 CS 실험실의 LRU 캐시와 이어진다.
 const idle = '#e2ecf7';
 const done = '#c9d3dd';
 const range = '#9cc4ff';
@@ -98,6 +98,121 @@ public class Main {
         }
       }
       return answer.join(' ');
+    },
+  }),
+  defineLesson({
+    id: "webtoon-cache",
+    legend: {[active]: '지금 여는 화', [visited]: '저장된 화', [accent]: '방금 연 화'},
+    title: "웹툰 임시 저장함",
+    stage: "tools",
+    tags: ["해시","연결 리스트","캐시"],
+    level: "보통",
+    time: "O(N)",
+    space: "O(C)",
+    statement: "웹툰 앱은 최근에 연 화를 최대 C화까지 기기에 저장합니다. 여는 화가 저장돼 있으면 바로 보여 주고, 없으면 내려받아 저장합니다. 새로 저장할 자리가 없으면 연 지 가장 오래된 화를 먼저 지웁니다. 내려받은 횟수와 마지막에 저장돼 있는 화를 구하세요.",
+    input: "첫 줄 C N (1 ≤ C ≤ 5, 1 ≤ N ≤ 12). 둘째 줄에 연 순서대로 화 번호 N개 (1~99).",
+    output: "첫 줄에 내려받은 횟수. 둘째 줄에 저장된 화 번호를 연 지 오래된 것부터 공백으로 구분해 출력.",
+    ex: [["3 7\n1 2 3 1 4 1 2","5\n4 1 2"],["2 4\n5 6 5 6","2\n5 6"],["4 3\n9 8 7","3\n9 8 7"]],
+    approach: ["저장된 화를 다시 열었습니다. 이 화는 이제 언제 지워져야 할까요?",["원래 차례 그대로","저장된 화 중 가장 나중"],1,"방금 열었으니 연 지 가장 짧은 화가 됩니다. 순서의 맨 뒤로 옮겨야 합니다."],
+    decision: ["저장함에는 연 지 오래된 화부터 놓습니다. 가득 찼을 때 새 화를 저장하려면 무엇을 지울까요?",["맨 앞의 화","맨 뒤의 화"],0,"맨 앞이 연 지 가장 오래된 화입니다."],
+    hints: ["저장된 화를 '연 지 오래된 순서'로 늘어놓아 보세요.","저장된 화를 다시 열면 맨 뒤로 옮기고, 자리가 없으면 맨 앞을 지우세요.","Python의 OrderedDict나 Java의 LinkedHashSet은 '있나?'를 빨리 확인하면서 넣은 순서도 기억해요."],
+    pseudo: `
+C, N과 화 번호들을 읽고 빈 저장함을 만든다
+downloads = 0
+화 번호 x를 연 순서대로:
+    x가 저장함에 있으면:
+        x를 저장함 맨 뒤로 옮긴다
+    없으면:
+        downloads를 1 늘린다
+        저장함이 가득 찼으면 맨 앞의 화를 지운다
+        x를 저장함 맨 뒤에 넣는다
+downloads와 저장함에 남은 화를 출력한다
+`,
+    keys: ["저장함은 연 지 오래된 순서로 유지한다","이미 있는 화를 열어도 맨 뒤로 옮긴다","가득 찼을 때만 맨 앞을 지운다","해시로 찾고 연결 리스트로 옮기면 한 번 열 때 평균 O(1)"],
+    python: `
+from collections import OrderedDict
+c, n = map(int, input().split())
+episodes = list(map(int, input().split()))
+saved = OrderedDict()
+downloads = 0
+for x in episodes:
+    if x in saved:
+        saved.move_to_end(x)
+    else:
+        downloads += 1
+        if len(saved) == c:
+            saved.popitem(last=False)
+        saved[x] = True
+print(downloads)
+print(*saved)
+`,
+    java: `
+import java.util.*;
+public class Main {
+    public static void main(String[] args) {
+        Scanner s = new Scanner(System.in);
+        int c = s.nextInt();
+        int n = s.nextInt();
+        LinkedHashSet<Integer> saved = new LinkedHashSet<>();
+        int downloads = 0;
+        for (int i = 0; i < n; i++) {
+            int x = s.nextInt();
+            if (saved.contains(x)) {
+                saved.remove(x);
+            } else {
+                downloads++;
+                if (saved.size() == c) {
+                    int oldest = 0;
+                    for (int episode : saved) {
+                        oldest = episode;
+                        break;
+                    }
+                    saved.remove(oldest);
+                }
+            }
+            saved.add(x);
+        }
+        System.out.println(downloads);
+        StringBuilder sb = new StringBuilder();
+        for (int episode : saved) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append(episode);
+        }
+        System.out.println(sb);
+    }
+}
+`,
+    trace(tokens, record) {
+      const c = +tokens[0], n = +tokens[1], episodes = tokens.slice(2, 2 + n).map(Number);
+      const saved = [];
+      let downloads = 0;
+      const show = (message, at, marker, latest) => {
+        const slots = Array.from({length:c}, (_, i) => saved[i] ?? '·');
+        record(message, {'여는 화':at < 0 ? '-' : episodes[at], '저장함 (오래된 순)':[...saved], '내려받은 횟수':downloads},
+          board([episodes, slots], [
+            episodes.map((_, i) => i === at ? active : i < at ? done : idle),
+            slots.map(x => x === '·' ? idle : x === latest ? accent : visited),
+          ], [[], slots.map((x, i) => x === '·' ? 'slot-' + i : 'saved-' + x)]), marker);
+      };
+      show('윗줄은 여는 순서, 아랫줄은 저장함입니다. 저장함의 맨 왼쪽이 연 지 가장 오래된 화입니다.', -1, 'saved = OrderedDict');
+      episodes.forEach((x, i) => {
+        const at = saved.indexOf(x);
+        if (at >= 0) {
+          saved.splice(at, 1);
+          saved.push(x);
+          show(x + '화는 저장돼 있습니다. 내려받지 않고 맨 뒤로 옮깁니다.', i, 'move_to_end', x);
+          return;
+        }
+        downloads += 1;
+        show(x + '화가 저장함에 없어 내려받습니다.', i, 'downloads += 1');
+        if (saved.length === c) {
+          const old = saved.shift();
+          show('자리가 없어 연 지 가장 오래된 ' + old + '화를 지웁니다.', i, 'popitem');
+        }
+        saved.push(x);
+        show(x + '화를 맨 뒤에 저장합니다.', i, 'saved[x] = True', x);
+      });
+      return downloads + '\n' + saved.join(' ');
     },
   }),
   defineLesson({

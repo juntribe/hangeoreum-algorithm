@@ -18,6 +18,8 @@ export const indexLeaves = Array.from({ length: 3 }, (_, i) => ({
 
 export const indexRoot = { id: 'I0', separators: indexLeaves.slice(1).map(leaf => leaf.entries[0].key) };
 
+export const indexProblemId = 'locker-search';
+
 export const dbExamples = [
   { id: 'point', label: '책 한 권 찾기', min: 72, max: 72, condition: 'id = 72' },
   { id: 'missing', label: '없는 번호 찾기', min: 50, max: 50, condition: 'id = 50' },

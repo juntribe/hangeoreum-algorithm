@@ -229,6 +229,7 @@ export const LIMITS = {
   'course-gifts': r => { const [n, m] = r.row([2, 5], [0, 12]); need(edges(r, n, m).every(([a, b]) => a !== b)); },
   'course-card-rounds': r => { const [n, c] = r.row([6, 12], [0, 12]); need((n === 6 || n === 12) && c <= n); distinct(r.ints(n, 1, n)); },
   'window-peak': r => { const [n, k] = r.row([1, 10], [1, 10]); need(k <= n); r.ints(n, -20, 40); },
+  'webtoon-cache': r => { const [, n] = r.row([1, 5], [1, 12]); r.ints(n, 1, 99); },
   'mural-tiles': r => { const n = r.int(1, 8); need([1, 2, 4, 8].includes(n)); grid(r, n, n, '01'); },
   'all-lights': one(1, 4),
   'leaf-count': r => { const n = r.int(2, 10); need(r.ints(n - 1, 1, n).every((parent, i) => parent < i + 2)); },
