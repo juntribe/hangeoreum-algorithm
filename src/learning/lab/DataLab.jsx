@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { LABS, labById, parseValue, suggestValue } from './labs.js';
 import { viewFor } from './labViews.js';
 import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from './labTraces.js';
+import { LAB_CORE_NOTE } from './labCore.js';
+import CoreCode from '../implementation/CoreCode.jsx';
+import { coreLanguages, useCoreLanguage } from '../implementation/coreLanguage.js';
 import CameraControls from '../../visualization/CameraControls.jsx';
 
 function useScene(host, canvas) {
@@ -22,7 +25,10 @@ function useScene(host, canvas) {
 const fresh = lab => ({ history: [{ state: lab.initial(), mark: {}, entry: null }], cursor: 0, frame: 0 });
 const START = state => ({ state, mark: {}, say: '처음 상태예요. 연산을 고르고 실행하면 단계마다 여기서 따라가요.', lines: [], row: null, slots: [] });
 
-// 실험실 한 판: 연산 고르기 → (예측) → 실행 → 3D와 걸음 수, 코드 한 줄. 지난 상태로 앞뒤 이동할 수 있다.
+// 찾기 결과의 참·거짓은 고른 언어의 모양으로 보여 준다.
+const inLanguage = (value, lang) => (lang === 'java' && (value === 'True' || value === 'False') ? value.toLowerCase() : value);
+
+// 실험실 한 판: 연산 고르기 → (예측) → 실행 → 3D와 걸음 수, 핵심 코드. 지난 상태로 앞뒤 이동할 수 있다.
 export default function DataLab({ initial, onChoose }) {
   const host = useRef(null);
   const canvas = useRef(null);
@@ -38,7 +44,9 @@ export default function DataLab({ initial, onChoose }) {
   const [valueText, setValueText] = useState('');
   const [asking, setAsking] = useState(true);
   const [question, setQuestion] = useState(null);
-  const [lang, setLang] = useState('py');
+  const language = useCoreLanguage();
+  const [lang, setLang] = language;
+  const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
 
   const lab = labById(labId);
@@ -52,6 +60,12 @@ export default function DataLab({ initial, onChoose }) {
   const f = frames[fi];
   const complete = fi === frames.length - 1;
   const meta = traceMeta(lab.id, cur.entry?.op ?? op.id);
+  // 연산을 새로 골랐거나 예측을 묻는 동안에는 곧 실행할 코드를 보여 주고, 예측의 실마리는 맞힐 때까지 가린다.
+  const pending = Boolean(question && !question.options[question.picked]?.ok);
+  const previewing = !cur.entry || preview || pending;
+  const codeOp = previewing ? op : lab.ops.find(item => item.id === cur.entry.op);
+  const covered = previewing && (pending || (asking && Boolean(lab.predict(cur.state, op.id, valueFor().value ?? suggested()))));
+  const labelOf = item => (lang === 'java' && item.java) || item.label;
   const cells = arrayCells(lab.id, f.state, f.mark);
   const hot = new Set(hoverSlots);
   const touches = slots => slots?.some(slot => hot.has(slot));
@@ -97,9 +111,15 @@ export default function DataLab({ initial, onChoose }) {
     setQuestion(null);
     setError('');
     setValueText('');
+    setPreview(false);
+  }
+
+  function suggested() {
+    return op.needsValue ? suggestValue(lab, cur.state, run.history.length, op.id) : undefined;
   }
 
   function save(next) {
+    setPreview(false);
     setRuns(all => ({ ...all, [labId]: next }));
   }
 
@@ -162,7 +182,7 @@ export default function DataLab({ initial, onChoose }) {
         <div className="qo" role="group" aria-label="연산 고르기">
           {lab.ops.map(item => (
             <button type="button" key={item.id} className={item.id === op.id ? 'go' : undefined} aria-pressed={item.id === op.id}
-              onClick={() => { setOpId(item.id); setQuestion(null); }}>{item.label}</button>
+              onClick={() => { setOpId(item.id); setQuestion(null); setPreview(true); }}>{labelOf(item)}</button>
           ))}
         </div>
         <div className="runbar">
@@ -221,11 +241,10 @@ export default function DataLab({ initial, onChoose }) {
             {cur.entry && <code>{cur.entry[lang]}</code>}
             <p>{f.say}</p>
             {!complete && cur.entry?.op === 'bfs' && <div className="n">발견한 점 {f.mark.path.join(' → ')}</div>}
-            {complete && cur.entry?.result != null && <div><b>결과</b> {String(cur.entry.result)}</div>}
+            {complete && cur.entry?.result != null && <div><b>결과</b> {inLanguage(String(cur.entry.result), lang)}</div>}
           </div>
-          <pre className="lab-code" aria-label={`${lab.title} ${cur.entry?.op ?? op.id} 코드`}>
-            {meta.code.map((line, i) => <span key={i} className={f.lines.includes(i) ? 'on' : undefined}>{line || ' '}</span>)}
-          </pre>
+          <CoreCode code={traceMeta(lab.id, codeOp.id).code} now={previewing ? [] : f.lines} open={covered ? [] : [1]}
+            title={'핵심 코드 · ' + labelOf(codeOp).split(' (')[0]} note={LAB_CORE_NOTE[lab.id]} language={language} />
         </div>
       </div>
 
@@ -258,7 +277,7 @@ export default function DataLab({ initial, onChoose }) {
                     onClick={() => { setAuto(false); save({ ...run, frame: n }); }}
                     onKeyDown={event => { if (event.key === 'Enter') { setAuto(false); save({ ...run, frame: n }); } }}>
                     <td>{n + 1}</td>
-                    {n > fi ? <td colSpan={1 + meta.cols.length}>아직 보지 않은 단계</td> : frameRow.row.map((cell, k) => <td key={k}>{cell}</td>)}
+                    {n > fi ? <td colSpan={1 + meta.cols.length}>아직 보지 않은 단계</td> : frameRow.row.map((cell, k) => <td key={k}>{inLanguage(cell, lang)}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -276,7 +295,7 @@ export default function DataLab({ initial, onChoose }) {
         <div className="runbar">
           <b>실행 기록</b>
           <div className="qo" role="group" aria-label="코드 언어">
-            {[['py', 'Python'], ['java', 'Java']].map(([id, label]) => (
+            {Object.entries(coreLanguages).map(([id, label]) => (
               <button type="button" key={id} className={'small' + (lang === id ? ' go' : '')} aria-pressed={lang === id} onClick={() => setLang(id)}>{label}</button>
             ))}
           </div>
@@ -290,7 +309,7 @@ export default function DataLab({ initial, onChoose }) {
                   <th scope="row">{index + 1}</th>
                   <td><code>{entry[lang]}</code></td>
                   {index < finishedEntries.length ? <>
-                    <td>{entry.result ?? '-'}</td>
+                    <td>{inLanguage(entry.result, lang) ?? '-'}</td>
                     <td>{entry.cost}</td>
                     <td className={entry.listCost > entry.cost ? 'lab-worse' : undefined}>{entry.listCost}</td>
                   </> : <td colSpan={3}>단계 진행 중</td>}

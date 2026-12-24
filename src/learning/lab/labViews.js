@@ -108,7 +108,7 @@ export function queueView(state, mark = {}) {
   const ids = state.map(value => { const k = seen.get(value) ?? 0; seen.set(value, k + 1); return 'q-' + value + '#' + k; });
   const blocks = state.map((value, i) => ({
     id: ids[i], slot: i, text: String(value), x: xOf(i), y: base, z: 0, hot: i === mark.touched,
-    tip: `줄 ${i + 1}번째 값 ${value}\n` + (n === 1 ? '앞이자 뒤' : i === 0 ? '맨 앞: popleft로 여기서 나가요' : i === n - 1 ? '맨 뒤: append로 여기에 서요' : '줄 가운데'),
+    tip: `줄 ${i + 1}번째 값 ${value}\n` + (n === 1 ? '앞이자 뒤' : i === 0 ? '맨 앞: 앞에서 꺼내면 여기서 나가요' : i === n - 1 ? '맨 뒤: 뒤에 넣으면 이 다음에 서요' : '줄 가운데'),
   }));
   const halfW = Math.max(3, (n * gap) / 2 + 1.8);
   const marks = n ? [

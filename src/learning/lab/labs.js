@@ -86,14 +86,14 @@ const queue = {
   web: '작업 큐, 메시지 큐, 최근 본 상품 N개만 남기기가 이렇게 움직여요.',
   legend: [[LAB_COLOR.base, '줄 서 있는 값'], [LAB_COLOR.hot, '방금 줄에 선 값']],
   legend3d: [['#f6f0e4', '줄 서 있는 값 (블록 하나 = 값 하나)'], ['#ff5a1f', '방금 줄에 선 값']],
-  reading3d: '블록이 왼쪽(앞)부터 오른쪽(뒤)까지 한 줄로 서 있어요. popleft는 "앞" 표시 쪽에서, append는 "뒤" 표시 쪽에서 일어나요. 앞에서 빼면 줄 전체가 한 칸씩 당겨지는 게 보여요.',
-  reading: '블록 하나가 줄 선 값 하나예요. popleft는 "앞" 표시 쪽에서, append는 "뒤" 표시 쪽에서 일어나요. 앞에서 빼면 줄 전체가 한 칸씩 당겨져요.',
+  reading3d: '블록이 왼쪽(앞)부터 오른쪽(뒤)까지 한 줄로 서 있어요. 앞에서 넣고 빼는 건 "앞" 표시 쪽에서, 뒤에서 넣고 빼는 건 "뒤" 표시 쪽에서 일어나요. 앞에서 빼면 줄 전체가 한 칸씩 당겨지는 게 보여요.',
+  reading: '블록 하나가 줄 선 값 하나예요. 앞에서 넣고 빼는 건 "앞" 표시 쪽에서, 뒤에서 넣고 빼는 건 "뒤" 표시 쪽에서 일어나요. 앞에서 빼면 줄 전체가 한 칸씩 당겨져요.',
   initial: () => [4, 9, 2],
   ops: [
-    { id: 'append', label: 'append (뒤에 넣기)', needsValue: true },
-    { id: 'popleft', label: 'popleft (앞에서 꺼내기)' },
-    { id: 'appendleft', label: 'appendleft (앞에 넣기)', needsValue: true },
-    { id: 'pop', label: 'pop (뒤에서 꺼내기)' },
+    { id: 'append', label: 'append (뒤에 넣기)', java: 'offerLast (뒤에 넣기)', needsValue: true },
+    { id: 'popleft', label: 'popleft (앞에서 꺼내기)', java: 'pollFirst (앞에서 꺼내기)' },
+    { id: 'appendleft', label: 'appendleft (앞에 넣기)', java: 'offerFirst (앞에 넣기)', needsValue: true },
+    { id: 'pop', label: 'pop (뒤에서 꺼내기)', java: 'pollLast (뒤에서 꺼내기)' },
   ],
   // list로 같은 일을 하면: 앞에서 넣고 빼면 뒤의 값이 모두 한 칸씩 움직인다.
   apply(state, op, value) {
@@ -120,7 +120,7 @@ const queue = {
     if (!state.length || (op !== 'popleft' && op !== 'pop')) return null;
     const right = op === 'popleft' ? state[0] : state[state.length - 1];
     const wrong = op === 'popleft' ? state[state.length - 1] : state[0];
-    return { q: (op === 'popleft' ? 'popleft' : 'pop') + '을 하면 어떤 값이 나올까요?', options: choices(right, [wrong, state[1], state[state.length - 2]]) };
+    return { q: (op === 'popleft' ? '앞' : '뒤') + '에서 꺼내면 어떤 값이 나올까요?', options: choices(right, [wrong, state[1], state[state.length - 2]]) };
   },
   items(state, mark = {}) {
     const n = state.length;
@@ -156,7 +156,7 @@ const hash = {
   initial: () => ({ order: ['kim', 'lee', 'park'] }),
   ops: [
     { id: 'add', label: 'add (넣기)', needsValue: true },
-    { id: 'has', label: 'in (있나 찾기)', needsValue: true },
+    { id: 'has', label: 'in (있나 찾기)', java: 'contains (있나 찾기)', needsValue: true },
     { id: 'remove', label: 'remove (빼기)', needsValue: true },
   ],
   // 서랍마다 들어온 순서대로 쌓인다(같은 서랍에 겹치면 차례로 비교).
@@ -273,8 +273,8 @@ const heap = {
   valueHint: '-999부터 999 사이의 정수를 적어 주세요.',
   initial: () => [2, 5, 3, 8, 9, 7],
   ops: [
-    { id: 'push', label: 'push (넣기)', needsValue: true },
-    { id: 'pop', label: 'pop (가장 작은 값 꺼내기)' },
+    { id: 'push', label: 'push (넣기)', java: 'offer (넣기)', needsValue: true },
+    { id: 'pop', label: 'pop (가장 작은 값 꺼내기)', java: 'poll (가장 작은 값 꺼내기)' },
     { id: 'peek', label: 'peek (맨 위 보기)' },
   ],
   // list로 같은 일을 하면: 넣기는 append 1걸음, 가장 작은 값 찾기는 처음부터 끝까지 n걸음.
@@ -310,7 +310,7 @@ const heap = {
     }
     if (!state.length) return null;
     const sorted = [...state].sort((a, b) => a - b);
-    return { q: (op === 'pop' ? 'pop을 하면' : 'peek을 하면') + ' 어떤 값이 나올까요?', options: choices(state[0], [state[state.length - 1], sorted[1], state[1]]) };
+    return { q: (op === 'pop' ? '힙에서 하나 꺼내면' : '맨 위를 보면') + ' 어떤 값이 나올까요?', options: choices(state[0], [state[state.length - 1], sorted[1], state[1]]) };
   },
   items(state, mark = {}) {
     const ids = occurrenceIds(state, 'h-');
@@ -377,7 +377,7 @@ const bst = {
   valueHint: '-999부터 999 사이의 정수를 적어 주세요.',
   initial: () => [50, 30, 70, 20, 40, 60, 80],
   ops: [
-    { id: 'find', label: 'find (찾기)', needsValue: true },
+    { id: 'find', label: 'contains (찾기)', needsValue: true },
     { id: 'insert', label: 'insert (넣기)', needsValue: true },
   ],
   suggest(state, count) {
@@ -392,7 +392,7 @@ const bst = {
     const walk = path.length ? path.join(' → ') : '(빈 나무)';
     if (op === 'find') {
       return { state, result: found ? 'True' : 'False', cost: Math.max(1, path.length), listCost, path,
-        py: `find(root, ${value})`, java: `find(root, ${value});`,
+        py: `contains(root, ${value})`, java: `contains(root, ${value});`,
         note: `${walk} 순서로 ${path.length}번 비교해서 ${found ? '찾았어요' : '없다는 걸 알았어요'}. 정렬 안 된 list였다면 ${listCost}번 비교해요.` };
     }
     if (found) return { state, result: '이미 있음', cost: path.length, listCost, path, py: `root = insert(root, ${value})`, java: `root = insert(root, ${value});`, note: `${walk}에서 이미 있는 값이라 그대로예요.` };

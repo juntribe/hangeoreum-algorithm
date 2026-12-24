@@ -1,31 +1,23 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { visibleParts } from './coreCode.js';
-
-const languages = { java: 'Java', py: 'Python' };
-const storageKey = 'hg-core-lang';
-
-function savedLanguage() {
-  try { return localStorage.getItem(storageKey) === 'py' ? 'py' : 'java'; } catch { return 'java'; }
-}
+import { coreLanguages, useCoreLanguage } from './coreLanguage.js';
+import './implementation.css';
 
 // now: 이번 단계의 줄, before: 바로 전에 실행한 줄, open: 가림을 풀 번호.
-export default function CoreCode({ code, now, before = [], open, note }) {
+// language: 화면의 다른 코드와 언어를 함께 바꿀 때 넘기는 [언어, 바꾸기].
+export default function CoreCode({ code, now, before = [], open, note, title = '핵심 코드', language }) {
   const titleId = useId();
-  const [lang, setLang] = useState(savedLanguage);
+  const own = useCoreLanguage();
+  const [lang, choose] = language ?? own;
   const lines = code[lang].map(line => ({ at: line.at, parts: visibleParts(line, open) }));
   const covered = lines.some(line => line.parts.some(part => part.hidden));
-
-  function choose(next) {
-    setLang(next);
-    try { localStorage.setItem(storageKey, next); } catch { /* Storage may be unavailable. */ }
-  }
 
   return (
     <section className="implementation-card core-code" aria-labelledby={titleId}>
       <div className="core-code-heading">
-        <h3 id={titleId}>핵심 코드</h3>
+        <h3 id={titleId}>{title}</h3>
         <div className="implementation-answers" role="group" aria-label="코드 언어">
-          {Object.entries(languages).map(([id, label]) => (
+          {Object.entries(coreLanguages).map(([id, label]) => (
             <button type="button" className="small" key={id} aria-pressed={lang === id} onClick={() => choose(id)}>{label}</button>
           ))}
         </div>
