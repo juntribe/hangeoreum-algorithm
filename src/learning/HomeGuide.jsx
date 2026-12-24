@@ -60,7 +60,7 @@ export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solv
       <Stop n={1} title="시간 복잡도" about="코드가 몇 걸음 일하는지 세고, 통과할지 미리 판단해요."
         count={`${complexity.length}/${LESSON_TABS.length}`} ratio={complexity.length / LESSON_TABS.length}
         state={stateOf(1, complexityDone(complexity))} onOpen={() => go(complexityHref())} />
-      <Stop n={2} title="도구 만나기" about="도구 카드를 3D로 체험하고 확인 문제를 풀어요. 왜 필요한지도 여기서 봐요."
+      <Stop n={2} title="도구 만나기" about="도구 카드를 3D로 체험하고 확인 문제를 풀어요."
         count={`${count}/${UNLOCK_COUNT} 익힘`} ratio={count / UNLOCK_COUNT}
         state={stateOf(2, count >= UNLOCK_COUNT)} onOpen={onTools} />
       <Stop n={3} title="문제 풀기" about="생각하기 → 코드 쓰기 → 풀이 보기 순서로 풀어요."

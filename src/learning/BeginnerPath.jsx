@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { problems } from '../problems.js';
-import { whyFor } from './why/why.js';
 import { toolLabel } from './judgments.js';
 import { CARD_TOOLS, MORE_TOOLS, STARTER_TOOLS, TOOL_GUIDE, TOOL_WEB, UNLOCK_COUNT, learnedCount, practiceFor, toolCheck, withJosa } from './onboarding.js';
 
@@ -37,10 +36,9 @@ export function ToolCheck({ tool, learned, onLearn }) {
 }
 
 // 웹 실무에서 이미 만나는 곳, 평소 쓰는 기능의 정체, 더 풀어 볼 코테 문제를 한 묶음으로 보여 준다.
-function ToolLinks({ item, onPractice, onWhy }) {
+function ToolLinks({ item, onPractice }) {
   const web = TOOL_WEB[item.tool];
   const practice = practiceFor(item);
-  const why = whyFor(item.tool);
   if (!web && !practice.length) return null;
   return (
     <div className="tool-links">
@@ -51,16 +49,11 @@ function ToolLinks({ item, onPractice, onWhy }) {
           {practice.map(id => <button type="button" key={id} className="small" onClick={() => onPractice(id)}>{titleOf.get(id) ?? id}</button>)}
         </p>
       )}
-      {why && (
-        <p className="tool-practice"><b>왜 쓸까?</b>
-          <button type="button" className="small" onClick={onWhy}>{why.need}</button>
-        </p>
-      )}
     </div>
   );
 }
 
-export function ToolCard({ item, learned, onLearn, onTry, onPractice, onWhy }) {
+export function ToolCard({ item, learned, onLearn, onTry, onPractice }) {
   const done = learned.includes(item.tool);
   const [checking, setChecking] = useState(false);
   return (
@@ -71,7 +64,7 @@ export function ToolCard({ item, learned, onLearn, onTry, onPractice, onWhy }) {
       </div>
       <p>{TOOL_GUIDE[item.tool].plain}</p>
       <p className="mute"><b>이럴 때 꺼내요</b> {TOOL_GUIDE[item.tool].signal}</p>
-      <ToolLinks item={item} onPractice={onPractice} onWhy={onWhy} />
+      <ToolLinks item={item} onPractice={onPractice} />
       <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
       <div className="runbar">
         <button type="button" className="go" onClick={() => onTry(item.problemId)}>{done ? '3D로 다시 보기' : '3D로 체험하기'}</button>

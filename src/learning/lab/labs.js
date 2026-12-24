@@ -511,7 +511,6 @@ const graph = {
 const ALL = [array, stack, queue, linkedList, heap, bst, hash, unionFind, graph];
 export const LABS = STRUCTURES.flatMap(({ id, name, rule }) => ALL.filter(lab => lab.id === id).map(lab => Object.assign(lab, { title: name, rule })));
 export const labById = id => LABS.find(lab => lab.id === id) ?? null;
-export const labFor = tool => LABS.find(lab => lab.tool && lab.tool === tool) ?? null;
 
 // 넣을 값의 기본값: 숫자 자료구조는 아직 없는 작은 수, 해시는 예시 이름 중 하나.
 const NAMES = ['choi', 'jung', 'kang', 'yoon', 'han', 'lim', 'oh', 'seo', 'shin', 'kwon'];

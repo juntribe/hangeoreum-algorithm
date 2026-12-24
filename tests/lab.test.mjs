@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { TOOLS } from '../src/learning/judgments.js';
-import { HASH_SLOTS, LABS, codeSum, labFor, parseValue, slotOf, suggestValue } from '../src/learning/lab/labs.js';
+import { HASH_SLOTS, LABS, codeSum, parseValue, slotOf, suggestValue } from '../src/learning/lab/labs.js';
 import { parseRoute } from '../src/routes.js';
 
 // 실험실마다 처음 상태에서 정해진 연산을 차례로 해 보며 모든 단계를 검사한다.
@@ -40,7 +40,6 @@ test('실험실마다 아는 도구를 쓰고 id가 겹치지 않는다', () => 
   for (const lab of LABS) {
     if (!lab.tool) continue; // 도구 도감에 카드가 없는 자료구조
     assert.ok(tools.has(lab.tool), lab.id);
-    assert.equal(labFor(lab.tool), lab);
   }
 });
 

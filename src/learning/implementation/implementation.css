@@ -6,15 +6,6 @@
 
 .implementation-course .dialog-heading h2 { margin-top: 2px; }
 
-.implementation-nav {
-  gap: 8px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.implementation-nav a { border: 1px solid var(--line); }
-.implementation-nav a[aria-current] { border-color: var(--acc2); background: var(--hl); }
-
 .implementation-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
