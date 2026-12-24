@@ -47,27 +47,38 @@ print(" ".join(map(str,plan)) if plan else -1)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(), best=0;
-        int[] other=new int[5], plan=new int[5];
-        for(int i=0;i<5;i++) other[i]=s.nextInt();
-        for(int mask=0;mask<16;mask++){
-            int[] mine=new int[5];
-            int remain=n, score=0;
-            for(int i=0;i<4;i++){
-                if((mask & (1<<i))!=0){mine[i]=other[i]+1; remain-=mine[i]; score+=4-i;}
-                else if(other[i]>0) score-=4-i;
+        int n = s.nextInt(), best = 0;
+        int[] other = new int[5], plan = new int[5];
+        for (int i = 0; i < 5; i++) other[i] = s.nextInt();
+        for (int mask = 0; mask < 16; mask++) {
+            int[] mine = new int[5];
+            int remain = n, score = 0;
+            for (int i = 0; i < 4; i++) {
+                if ((mask & (1 << i)) != 0) {
+                    mine[i] = other[i] + 1;
+                    remain -= mine[i];
+                    score += 4 - i;
+                } else if (other[i] > 0) score -= 4 - i;
             }
-            mine[4]=remain;
-            boolean low=false;
-            for(int i=4;i>=0;i--) if(mine[i]!=plan[i]){low=mine[i]>plan[i]; break;}
-            if(remain>=0 && score>0 && (score>best || score==best && low)){best=score; plan=mine;}
+            mine[4] = remain;
+            boolean low = false;
+            for (int i = 4; i >= 0; i--)
+                if (mine[i] != plan[i]) {
+                    low = mine[i] > plan[i];
+                    break;
+                }
+            if (remain >= 0 && score > 0 && (score > best || score == best && low)) {
+                best = score;
+                plan = mine;
+            }
         }
-        if(best==0) System.out.println(-1);
-        else for(int i=0;i<5;i++) System.out.print((i==0?"":" ")+plan[i]);
+        if (best == 0) System.out.println(-1);
+        else for (int i = 0; i < 5; i++) System.out.print((i == 0 ? "" : " ") + plan[i]);
     }
 }
 `,
@@ -125,28 +136,36 @@ print(walk(1,1,0))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static int walk(int mask,int sheep,int wolf,String[] animals,int[][] edges,boolean[] seen){
-        if(seen[mask]) return 0;
-        seen[mask]=true;
-        int best=sheep;
-        for(int i=0;i<edges.length;i++){
-            int a=edges[i][0], b=edges[i][1];
-            if((mask & (1<<a))!=0 && (mask & (1<<b))==0){
-                int gain=animals[b].equals("S")?1:0;
-                if(sheep+gain>wolf+1-gain) best=Math.max(best,walk(mask | (1<<b),sheep+gain,wolf+1-gain,animals,edges,seen));
+    static int walk(int mask, int sheep, int wolf, String[] animals, int[][] edges, boolean[] seen) {
+        if (seen[mask]) return 0;
+        seen[mask] = true;
+        int best = sheep;
+        for (int i = 0; i < edges.length; i++) {
+            int a = edges[i][0], b = edges[i][1];
+            if ((mask & (1 << a)) != 0 && (mask & (1 << b)) == 0) {
+                int gain = animals[b].equals("S") ? 1 : 0;
+                if (sheep + gain > wolf + 1 - gain) {
+                    int got = walk(mask | (1 << b), sheep + gain, wolf + 1 - gain, animals, edges, seen);
+                    best = Math.max(best, got);
+                }
             }
         }
         return best;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt();
-        String[] animals=new String[n];
-        int[][] edges=new int[n-1][2];
-        for(int i=0;i<n;i++) animals[i]=s.next();
-        for(int i=0;i<n-1;i++){edges[i][0]=s.nextInt(); edges[i][1]=s.nextInt();}
-        System.out.println(walk(1,1,0,animals,edges,new boolean[1<<n]));
+        int n = s.nextInt();
+        String[] animals = new String[n];
+        int[][] edges = new int[n - 1][2];
+        for (int i = 0; i < n; i++) animals[i] = s.next();
+        for (int i = 0; i < n - 1; i++) {
+            edges[i][0] = s.nextInt();
+            edges[i][1] = s.nextInt();
+        }
+        System.out.println(walk(1, 1, 0, animals, edges, new boolean[1 << n]));
     }
 }
 `,

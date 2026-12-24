@@ -43,20 +43,26 @@ print(dfs(len(word),-1))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static int dfs(int[] a,int left,int last){
-        if(left==0) return 1;
-        int out=0;
-        for(int i=0;i<4;i++) if(i!=last && a[i]>0){
-            a[i]--; out+=dfs(a,left-1,i); a[i]++;
-        }
+    static int dfs(int[] a, int left, int last) {
+        if (left == 0) return 1;
+        int out = 0;
+        for (int i = 0; i < 4; i++)
+            if (i != last && a[i] > 0) {
+                a[i]--;
+                out += dfs(a, left - 1, i);
+                a[i]++;
+            }
         return out;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        String x=s.next(); int[] a=new int[4];
-        for(int i=0;i<x.length();i++) a[x.charAt(i)-'a']++;
-        System.out.println(dfs(a,x.length(),-1));
+        String x = s.next();
+        int[] a = new int[4];
+        for (int i = 0; i < x.length(); i++) a[x.charAt(i) - 'a']++;
+        System.out.println(dfs(a, x.length(), -1));
     }
 }
 `,
@@ -91,17 +97,22 @@ print(2*(sum(pos[::m])+sum(neg[::m]))-max(map(abs,a)))
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(), m=s.nextInt(), far=0;
-        int[] a=new int[n]; for(int i=0;i<n;i++){a[i]=s.nextInt();far=Math.max(far,Math.abs(a[i]));}
+        int n = s.nextInt(), m = s.nextInt(), far = 0;
+        int[] a = new int[n];
+        for (int i = 0; i < n; i++) {
+            a[i] = s.nextInt();
+            far = Math.max(far, Math.abs(a[i]));
+        }
         Arrays.sort(a);
-        int total=0;
-        for(int i=0;i<n && a[i]<0;i+=m) total-=2*a[i];
-        for(int i=n-1;i>=0 && a[i]>0;i-=m) total+=2*a[i];
-        System.out.println(total-far);
+        int total = 0;
+        for (int i = 0; i < n && a[i] < 0; i += m) total -= 2 * a[i];
+        for (int i = n - 1; i >= 0 && a[i] > 0; i -= m) total += 2 * a[i];
+        System.out.println(total - far);
     }
 }
 `,
@@ -143,18 +154,22 @@ print(best)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int r=s.nextInt(),c=s.nextInt(),k=s.nextInt(),best=k*k;
-        String[] g=new String[r]; for(int i=0;i<r;i++)g[i]=s.next();
-        for(int y=0;y+k<=r;y++) for(int x=0;x+k<=c;x++){
-            int d=0;
-            for(int i=0;i<k;i++)for(int j=0;j<k;j++)
-                if(g[y+i].charAt(x+j)!=((i+j)%2==0?'B':'W'))d++;
-            best=Math.min(best,Math.min(d,k*k-d));
-        }
+        int r = s.nextInt(), c = s.nextInt(), k = s.nextInt(), best = k * k;
+        String[] g = new String[r];
+        for (int i = 0; i < r; i++) g[i] = s.next();
+        for (int y = 0; y + k <= r; y++)
+            for (int x = 0; x + k <= c; x++) {
+                int d = 0;
+                for (int i = 0; i < k; i++)
+                    for (int j = 0; j < k; j++)
+                        if (g[y + i].charAt(x + j) != ((i + j) % 2 == 0 ? 'B' : 'W')) d++;
+                best = Math.min(best, Math.min(d, k * k - d));
+            }
         System.out.println(best);
     }
 }
@@ -205,30 +220,42 @@ print(best)
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static void swap(char[][] g,int y,int x,int a,int b){char tmp=g[y][x];g[y][x]=g[a][b];g[a][b]=tmp;}
-    static int score(char[][] g){
-        int n=g.length,best=1;
-        for(int i=0;i<n;i++){
-            int a=1,b=1;
-            for(int j=1;j<n;j++){
-                a=g[i][j]==g[i][j-1]?a+1:1;
-                b=g[j][i]==g[j-1][i]?b+1:1;
-                best=Math.max(best,Math.max(a,b));
+    static void swap(char[][] g, int y, int x, int a, int b) {
+        char tmp = g[y][x];
+        g[y][x] = g[a][b];
+        g[a][b] = tmp;
+    }
+
+    static int score(char[][] g) {
+        int n = g.length, best = 1;
+        for (int i = 0; i < n; i++) {
+            int a = 1, b = 1;
+            for (int j = 1; j < n; j++) {
+                a = g[i][j] == g[i][j - 1] ? a + 1 : 1;
+                b = g[j][i] == g[j - 1][i] ? b + 1 : 1;
+                best = Math.max(best, Math.max(a, b));
             }
         }
         return best;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(); char[][] g=new char[n][n];
-        for(int i=0;i<n;i++)g[i]=s.next().toCharArray();
-        int best=score(g);
-        for(int y=0;y<n;y++)for(int x=0;x<n;x++)for(int d=0;d<2;d++){
-            int a=y+d,b=x+1-d;
-            if(a>=n || b>=n || g[y][x]==g[a][b])continue;
-            swap(g,y,x,a,b);best=Math.max(best,score(g));swap(g,y,x,a,b);
-        }
+        int n = s.nextInt();
+        char[][] g = new char[n][n];
+        for (int i = 0; i < n; i++) g[i] = s.next().toCharArray();
+        int best = score(g);
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                for (int d = 0; d < 2; d++) {
+                    int a = y + d, b = x + 1 - d;
+                    if (a >= n || b >= n || g[y][x] == g[a][b]) continue;
+                    swap(g, y, x, a, b);
+                    best = Math.max(best, score(g));
+                    swap(g, y, x, a, b);
+                }
         System.out.println(best);
     }
 }
@@ -272,21 +299,26 @@ print(visit(0,0))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static int visit(String[] g,int c,int y,int x,int mask,int count){
-        int best=count; int[] dy={-1,1,0,0},dx={0,0,-1,1};
-        for(int i=0;i<4;i++){
-            int a=y+dy[i],b=x+dx[i];
-            if(a<0||a>=g.length||b<0||b>=c)continue;
-            int bit=1<<(g[a].charAt(b)-'A');
-            if((mask&bit)==0) best=Math.max(best,visit(g,c,a,b,mask|bit,count+1));
+    static int visit(String[] g, int c, int y, int x, int mask, int count) {
+        int best = count;
+        int[] dy = {-1, 1, 0, 0}, dx = {0, 0, -1, 1};
+        for (int i = 0; i < 4; i++) {
+            int a = y + dy[i], b = x + dx[i];
+            if (a < 0 || a >= g.length || b < 0 || b >= c) continue;
+            int bit = 1 << (g[a].charAt(b) - 'A');
+            if ((mask & bit) == 0) best = Math.max(best, visit(g, c, a, b, mask | bit, count + 1));
         }
         return best;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int r=s.nextInt(),c=s.nextInt(); String[] g=new String[r]; for(int i=0;i<r;i++)g[i]=s.next();
-        System.out.println(visit(g,c,0,0,1<<(g[0].charAt(0)-'A'),1));
+        int r = s.nextInt(), c = s.nextInt();
+        String[] g = new String[r];
+        for (int i = 0; i < r; i++) g[i] = s.next();
+        System.out.println(visit(g, c, 0, 0, 1 << (g[0].charAt(0) - 'A'), 1));
     }
 }
 `,
@@ -333,25 +365,32 @@ for row in g: print(*row)
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static boolean solve(int[][] g,int i){
-        if(i==16)return true;
-        int y=i/4,x=i%4;
-        if(g[y][x]!=0)return solve(g,i+1);
-        for(int v=1;v<=4;v++){
-            boolean ok=true;
-            for(int j=0;j<4;j++) if(g[y][j]==v || g[j][x]==v || g[y/2*2+j/2][x/2*2+j%2]==v)ok=false;
-            if(!ok)continue;
-            g[y][x]=v;if(solve(g,i+1))return true;g[y][x]=0;
+    static boolean solve(int[][] g, int i) {
+        if (i == 16) return true;
+        int y = i / 4, x = i % 4;
+        if (g[y][x] != 0) return solve(g, i + 1);
+        for (int v = 1; v <= 4; v++) {
+            boolean ok = true;
+            for (int j = 0; j < 4; j++)
+                if (g[y][j] == v || g[j][x] == v || g[y / 2 * 2 + j / 2][x / 2 * 2 + j % 2] == v)
+                    ok = false;
+            if (!ok) continue;
+            g[y][x] = v;
+            if (solve(g, i + 1)) return true;
+            g[y][x] = 0;
         }
         return false;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int[][] g=new int[4][4];
-        for(int i=0;i<4;i++)for(int j=0;j<4;j++)g[i][j]=s.nextInt();
-        solve(g,0);
-        for(int i=0;i<4;i++)System.out.println(g[i][0]+" "+g[i][1]+" "+g[i][2]+" "+g[i][3]);
+        int[][] g = new int[4][4];
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) g[i][j] = s.nextInt();
+        solve(g, 0);
+        for (int i = 0; i < 4; i++)
+            System.out.println(g[i][0] + " " + g[i][1] + " " + g[i][2] + " " + g[i][3]);
     }
 }
 `,

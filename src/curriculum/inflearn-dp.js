@@ -32,17 +32,20 @@ print(min(cost))
 `,
     java: `
 import java.util.*;
+
 public class Main {
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(), r=0, g=0, b=0;
-        for(int i=0;i<n;i++){
-            int x=s.nextInt()+Math.min(g,b);
-            int y=s.nextInt()+Math.min(r,b);
-            int z=s.nextInt()+Math.min(r,g);
-            r=x;g=y;b=z;
+        int n = s.nextInt(), r = 0, g = 0, b = 0;
+        for (int i = 0; i < n; i++) {
+            int x = s.nextInt() + Math.min(g, b);
+            int y = s.nextInt() + Math.min(r, b);
+            int z = s.nextInt() + Math.min(r, g);
+            r = x;
+            g = y;
+            b = z;
         }
-        System.out.println(Math.min(r,Math.min(g,b)));
+        System.out.println(Math.min(r, Math.min(g, b)));
     }
 }
 `,
@@ -80,15 +83,18 @@ print(max(dp))
 `,
     java: `
 import java.util.*;
+
 public class Main {
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(); int[] a=new int[n], dp=new int[n];
-        int best=1;
-        for(int i=0;i<n;i++){
-            a[i]=s.nextInt(); dp[i]=1;
-            for(int j=0;j<i;j++) if(a[j]<a[i]) dp[i]=Math.max(dp[i],dp[j]+1);
-            best=Math.max(best,dp[i]);
+        int n = s.nextInt();
+        int[] a = new int[n], dp = new int[n];
+        int best = 1;
+        for (int i = 0; i < n; i++) {
+            a[i] = s.nextInt();
+            dp[i] = 1;
+            for (int j = 0; j < i; j++) if (a[j] < a[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
+            best = Math.max(best, dp[i]);
         }
         System.out.println(best);
     }
@@ -130,15 +136,17 @@ print(dp[len(a)][len(b)])
 `,
     java: `
 import java.util.*;
+
 public class Main {
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        String a=s.next(), b=s.next();
-        int[][] dp=new int[a.length()+1][b.length()+1];
-        for(int i=1;i<=a.length();i++) for(int j=1;j<=b.length();j++){
-            if(a.charAt(i-1)==b.charAt(j-1)) dp[i][j]=dp[i-1][j-1]+1;
-            else dp[i][j]=Math.max(dp[i-1][j],dp[i][j-1]);
-        }
+        String a = s.next(), b = s.next();
+        int[][] dp = new int[a.length() + 1][b.length() + 1];
+        for (int i = 1; i <= a.length(); i++)
+            for (int j = 1; j <= b.length(); j++) {
+                if (a.charAt(i - 1) == b.charAt(j - 1)) dp[i][j] = dp[i - 1][j - 1] + 1;
+                else dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+            }
         System.out.println(dp[a.length()][b.length()]);
     }
 }
@@ -176,14 +184,15 @@ print(best)
 `,
     java: `
 import java.util.*;
+
 public class Main {
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(), end=s.nextInt(), best=end;
-        for(int i=1;i<n;i++){
-            int x=s.nextInt();
-            end=Math.max(x,end+x);
-            best=Math.max(best,end);
+        int n = s.nextInt(), end = s.nextInt(), best = end;
+        for (int i = 1; i < n; i++) {
+            int x = s.nextInt();
+            end = Math.max(x, end + x);
+            best = Math.max(best, end);
         }
         System.out.println(best);
     }

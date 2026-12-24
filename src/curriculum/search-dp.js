@@ -175,9 +175,9 @@ public class Main {
  for(let i=n+1;i<tokens.length;i+=2){const p=+tokens[i]-1,c=+tokens[i+1]-1;children[p].push(c);edges.push([p,c]);}
  const totals=Array(n).fill('-');
  function show(node,msg,marker){record(msg,{'폴더':node+1,'전체 크기':totals},graphItems(sizes.map((s,i)=>(i+1)+': '+(totals[i]==='-'?s:totals[i])),edges,node,true),marker);}
- function size(node){let total=sizes[node];show((node+1)+'번 폴더를 엽니다.','total = sizes');
-   for(const child of children[node]){total+=size(child);totals[node]=total;show((child+1)+'번의 크기를 '+(node+1)+'번에 더합니다.','total +=');}
-   totals[node]=total;show((node+1)+'번의 전체 크기는 '+total+'입니다.','return total');return total;}
+ function size(node){let total=sizes[node];show(node,(node+1)+'번 폴더를 엽니다.','total = sizes');
+   for(const child of children[node]){total+=size(child);totals[node]=total;show(node,(child+1)+'번의 크기를 '+(node+1)+'번에 더합니다.','total +=');}
+   totals[node]=total;show(node,(node+1)+'번의 전체 크기는 '+total+'입니다.','return total');return total;}
  show(0,'1번이 최상위 폴더입니다.','children =');return size(0);
 }
   }),

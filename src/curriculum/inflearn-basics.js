@@ -126,24 +126,26 @@ for selected in combinations(chars, l):
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static void choose(String[] a,int l,int start,String word,int vowels){
-        if(word.length()==l){
-            if(vowels>=1 && l-vowels>=2) System.out.println(word);
+    static void choose(String[] a, int l, int start, String word, int vowels) {
+        if (word.length() == l) {
+            if (vowels >= 1 && l - vowels >= 2) System.out.println(word);
             return;
         }
-        for(int i=start;i<a.length;i++){
-            int next="aeiou".indexOf(a[i])>=0 ? 1 : 0;
-            choose(a,l,i+1,word+a[i],vowels+next);
+        for (int i = start; i < a.length; i++) {
+            int next = "aeiou".indexOf(a[i]) >= 0 ? 1 : 0;
+            choose(a, l, i + 1, word + a[i], vowels + next);
         }
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int l=s.nextInt(), c=s.nextInt();
-        String[] chars=new String[c];
-        for(int i=0;i<c;i++) chars[i]=s.next();
+        int l = s.nextInt(), c = s.nextInt();
+        String[] chars = new String[c];
+        for (int i = 0; i < c; i++) chars[i] = s.next();
         Arrays.sort(chars);
-        choose(chars,l,0,"",0);
+        choose(chars, l, 0, "", 0);
     }
 }
 `,
@@ -178,15 +180,16 @@ for x, y in points:
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt();
-        int[] a=new int[n];
-        for(int i=0;i<n;i++) a[i]=(s.nextInt()+20)*41+s.nextInt()+20;
+        int n = s.nextInt();
+        int[] a = new int[n];
+        for (int i = 0; i < n; i++) a[i] = (s.nextInt() + 20) * 41 + s.nextInt() + 20;
         Arrays.sort(a);
-        for(int v:a) System.out.println((v/41-20)+" "+(v%41-20));
+        for (int v : a) System.out.println((v / 41 - 20) + " " + (v % 41 - 20));
     }
 }
 `,
@@ -223,16 +226,19 @@ print(count(0,0,False))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static int count(int[] a,int target,int i,int total,boolean used){
-        if(i==a.length) return used && target==total ? 1 : 0;
-        return count(a,target,i+1,total,used)+count(a,target,i+1,total+a[i],true);
+    static int count(int[] a, int target, int i, int total, boolean used) {
+        if (i == a.length) return used && target == total ? 1 : 0;
+        return count(a, target, i + 1, total, used) + count(a, target, i + 1, total + a[i], true);
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(), target=s.nextInt(); int[] a=new int[n];
-        for(int i=0;i<n;i++) a[i]=s.nextInt();
-        System.out.println(count(a,target,0,0,false));
+        int n = s.nextInt(), target = s.nextInt();
+        int[] a = new int[n];
+        for (int i = 0; i < n; i++) a[i] = s.nextInt();
+        System.out.println(count(a, target, 0, 0, false));
     }
 }
 `,
@@ -269,16 +275,19 @@ print(total)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(); int[] a=new int[n], b=new int[n];
-        for(int i=0;i<n;i++) a[i]=s.nextInt();
-        for(int i=0;i<n;i++) b[i]=s.nextInt();
-        Arrays.sort(a); Arrays.sort(b);
-        int total=0;
-        for(int i=0;i<n;i++) total+=a[i]*b[n-1-i];
+        int n = s.nextInt();
+        int[] a = new int[n], b = new int[n];
+        for (int i = 0; i < n; i++) a[i] = s.nextInt();
+        for (int i = 0; i < n; i++) b[i] = s.nextInt();
+        Arrays.sort(a);
+        Arrays.sort(b);
+        int total = 0;
+        for (int i = 0; i < n; i++) total += a[i] * b[n - 1 - i];
         System.out.println(total);
     }
 }

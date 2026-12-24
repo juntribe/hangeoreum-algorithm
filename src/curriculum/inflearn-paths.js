@@ -41,16 +41,24 @@ print(max(up[i]+down[i]-1 for i in range(n)))
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),best=1;
-        int[] a=new int[n],up=new int[n],down=new int[n];
-        for(int i=0;i<n;i++){a[i]=s.nextInt();up[i]=1;down[i]=1;}
-        for(int i=0;i<n;i++)for(int j=0;j<i;j++)if(a[j]<a[i])up[i]=Math.max(up[i],up[j]+1);
-        for(int i=n-1;i>=0;i--)for(int j=i+1;j<n;j++)if(a[j]<a[i])down[i]=Math.max(down[i],down[j]+1);
-        for(int i=0;i<n;i++)best=Math.max(best,up[i]+down[i]-1);
+        int n = s.nextInt(), best = 1;
+        int[] a = new int[n], up = new int[n], down = new int[n];
+        for (int i = 0; i < n; i++) {
+            a[i] = s.nextInt();
+            up[i] = 1;
+            down[i] = 1;
+        }
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < i; j++) if (a[j] < a[i]) up[i] = Math.max(up[i], up[j] + 1);
+        for (int i = n - 1; i >= 0; i--)
+            for (int j = i + 1; j < n; j++)
+                if (a[j] < a[i]) down[i] = Math.max(down[i], down[j] + 1);
+        for (int i = 0; i < n; i++) best = Math.max(best, up[i] + down[i] - 1);
         System.out.println(best);
     }
 }
@@ -89,14 +97,17 @@ print(dp[n])
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt();int[] dp=new int[n+1];dp[0]=1;
-        for(int w=2;w<=n;w+=2){
-            dp[w]=3*dp[w-2];
-            for(int k=4;k<=w;k+=2)dp[w]+=2*dp[w-k];
+        int n = s.nextInt();
+        int[] dp = new int[n + 1];
+        dp[0] = 1;
+        for (int w = 2; w <= n; w += 2) {
+            dp[w] = 3 * dp[w - 2];
+            for (int k = 4; k <= w; k += 2) dp[w] += 2 * dp[w - k];
         }
         System.out.println(dp[n]);
     }
@@ -141,16 +152,31 @@ print(best,scores.count(best))
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),h=s.nextInt();int[] a=new int[h+2],b=new int[h+2];
-        for(int i=0;i<n;i++){int v=s.nextInt();if(i%2==0)a[v]++;else b[v]++;}
-        for(int i=h;i>0;i--){a[i]+=a[i+1];b[i]+=b[i+1];}
-        int best=n+1,count=0;
-        for(int i=1;i<=h;i++){int v=a[i]+b[h-i+1];if(v<best){best=v;count=1;}else if(v==best)count++;}
-        System.out.println(best+" "+count);
+        int n = s.nextInt(), h = s.nextInt();
+        int[] a = new int[h + 2], b = new int[h + 2];
+        for (int i = 0; i < n; i++) {
+            int v = s.nextInt();
+            if (i % 2 == 0) a[v]++;
+            else b[v]++;
+        }
+        for (int i = h; i > 0; i--) {
+            a[i] += a[i + 1];
+            b[i] += b[i + 1];
+        }
+        int best = n + 1, count = 0;
+        for (int i = 1; i <= h; i++) {
+            int v = a[i] + b[h - i + 1];
+            if (v < best) {
+                best = v;
+                count = 1;
+            } else if (v == best) count++;
+        }
+        System.out.println(best + " " + count);
     }
 }
 `,
@@ -192,14 +218,27 @@ print(lo-1)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),c=s.nextInt();int[] a=new int[n];for(int i=0;i<n;i++)a[i]=s.nextInt();
-        Arrays.sort(a);int lo=1,hi=a[n-1]-a[0]+1;
-        while(lo<hi){int d=(lo+hi)/2,count=1,last=a[0];for(int i=1;i<n;i++)if(a[i]-last>=d){count++;last=a[i];}if(count>=c)lo=d+1;else hi=d;}
-        System.out.println(lo-1);
+        int n = s.nextInt(), c = s.nextInt();
+        int[] a = new int[n];
+        for (int i = 0; i < n; i++) a[i] = s.nextInt();
+        Arrays.sort(a);
+        int lo = 1, hi = a[n - 1] - a[0] + 1;
+        while (lo < hi) {
+            int d = (lo + hi) / 2, count = 1, last = a[0];
+            for (int i = 1; i < n; i++)
+                if (a[i] - last >= d) {
+                    count++;
+                    last = a[i];
+                }
+            if (count >= c) lo = d + 1;
+            else hi = d;
+        }
+        System.out.println(lo - 1);
     }
 }
 `,
@@ -254,20 +293,40 @@ print(*order)
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static void dfs(boolean[][] g,boolean[] seen,int u,StringBuilder out){
-        seen[u]=true;out.append(u).append(" ");
-        for(int v=1;v<g.length;v++)if(g[u][v]&&!seen[v])dfs(g,seen,v,out);
+    static void dfs(boolean[][] g, boolean[] seen, int u, StringBuilder out) {
+        seen[u] = true;
+        out.append(u).append(" ");
+        for (int v = 1; v < g.length; v++) if (g[u][v] && !seen[v]) dfs(g, seen, v, out);
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),m=s.nextInt(),start=s.nextInt();
-        boolean[][] g=new boolean[n+1][n+1];
-        for(int i=0;i<m;i++){int a=s.nextInt(),b=s.nextInt();g[a][b]=true;g[b][a]=true;}
-        StringBuilder out=new StringBuilder();dfs(g,new boolean[n+1],start,out);System.out.println(out.toString().trim());
-        boolean[] seen=new boolean[n+1];ArrayDeque<Integer> q=new ArrayDeque<>();
-        q.add(start);seen[start]=true;out=new StringBuilder();
-        while(!q.isEmpty()){int u=q.poll();out.append(u).append(" ");for(int v=1;v<=n;v++)if(g[u][v]&&!seen[v]){seen[v]=true;q.add(v);}}
+        int n = s.nextInt(), m = s.nextInt(), start = s.nextInt();
+        boolean[][] g = new boolean[n + 1][n + 1];
+        for (int i = 0; i < m; i++) {
+            int a = s.nextInt(), b = s.nextInt();
+            g[a][b] = true;
+            g[b][a] = true;
+        }
+        StringBuilder out = new StringBuilder();
+        dfs(g, new boolean[n + 1], start, out);
+        System.out.println(out.toString().trim());
+        boolean[] seen = new boolean[n + 1];
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        q.add(start);
+        seen[start] = true;
+        out = new StringBuilder();
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            out.append(u).append(" ");
+            for (int v = 1; v <= n; v++)
+                if (g[u][v] && !seen[v]) {
+                    seen[v] = true;
+                    q.add(v);
+                }
+        }
         System.out.println(out.toString().trim());
     }
 }
@@ -310,19 +369,26 @@ print(d[t])
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int m=s.nextInt(),start=s.nextInt(),t=s.nextInt();
-        int[] d=new int[m+1];Arrays.fill(d,100);d[start]=0;
-        ArrayDeque<Integer> q=new ArrayDeque<>();q.add(start);
-        while(!q.isEmpty()){
-            int u=q.poll();int[] v={2*u,u-1,u+1};
-            for(int i=0;i<3;i++){
-                int w=i==0?0:1,x=v[i];
-                if(x>=0&&x<=m&&d[u]+w<d[x]){
-                    d[x]=d[u]+w;if(w==0)q.addFirst(x);else q.addLast(x);
+        int m = s.nextInt(), start = s.nextInt(), t = s.nextInt();
+        int[] d = new int[m + 1];
+        Arrays.fill(d, 100);
+        d[start] = 0;
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        q.add(start);
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            int[] v = {2 * u, u - 1, u + 1};
+            for (int i = 0; i < 3; i++) {
+                int w = i == 0 ? 0 : 1, x = v[i];
+                if (x >= 0 && x <= m && d[u] + w < d[x]) {
+                    d[x] = d[u] + w;
+                    if (w == 0) q.addFirst(x);
+                    else q.addLast(x);
                 }
             }
         }
@@ -374,22 +440,35 @@ print(max(a[i]+b[i] for i in range(n)))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static int[] shortest(int[][] g,int x,boolean reverse){
-        int n=g.length;int[] d=new int[n];boolean[] used=new boolean[n];Arrays.fill(d,1000);d[x]=0;
-        for(int i=0;i<n;i++){
-            int u=-1;for(int j=0;j<n;j++)if(!used[j]&&(u<0||d[j]<d[u]))u=j;used[u]=true;
-            for(int v=0;v<n;v++)d[v]=Math.min(d[v],d[u]+(reverse?g[v][u]:g[u][v]));
+    static int[] shortest(int[][] g, int x, boolean reverse) {
+        int n = g.length;
+        int[] d = new int[n];
+        boolean[] used = new boolean[n];
+        Arrays.fill(d, 1000);
+        d[x] = 0;
+        for (int i = 0; i < n; i++) {
+            int u = -1;
+            for (int j = 0; j < n; j++) if (!used[j] && (u < 0 || d[j] < d[u])) u = j;
+            used[u] = true;
+            for (int v = 0; v < n; v++) d[v] = Math.min(d[v], d[u] + (reverse ? g[v][u] : g[u][v]));
         }
         return d;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),m=s.nextInt(),x=s.nextInt()-1;int[][] g=new int[n][n];
-        for(int i=0;i<n;i++)Arrays.fill(g[i],1000);
-        for(int i=0;i<m;i++){int a=s.nextInt()-1,b=s.nextInt()-1,w=s.nextInt();g[a][b]=Math.min(g[a][b],w);}
-        int[] a=shortest(g,x,false),b=shortest(g,x,true);int best=0;
-        for(int i=0;i<n;i++)best=Math.max(best,a[i]+b[i]);
+        int n = s.nextInt(), m = s.nextInt(), x = s.nextInt() - 1;
+        int[][] g = new int[n][n];
+        for (int i = 0; i < n; i++) Arrays.fill(g[i], 1000);
+        for (int i = 0; i < m; i++) {
+            int a = s.nextInt() - 1, b = s.nextInt() - 1, w = s.nextInt();
+            g[a][b] = Math.min(g[a][b], w);
+        }
+        int[] a = shortest(g, x, false), b = shortest(g, x, true);
+        int best = 0;
+        for (int i = 0; i < n; i++) best = Math.max(best, a[i] + b[i]);
         System.out.println(best);
     }
 }

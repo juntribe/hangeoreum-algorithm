@@ -15,12 +15,12 @@ function network(tokens, record, power) {
   function show(a,w,msg,mark) {
     record(msg,{'검토 비용':w,'선택한 간선':chosen.length,'비용 합':total},graphItems(labels(),chosen,a-shift),mark);
   }
-  show(shift,'비용이 작은 간선부터 검토합니다.','edges.sort');
+  show(shift,'-','비용이 작은 간선부터 검토합니다.','edges.sort');
   for(const [w,a,b] of edges) {
-    if(components.join(a,b)){total+=w;chosen.push([a-shift,b-shift,w]);show(a,a+'–'+b+'를 비용 '+w+'로 연결합니다.','total += w');}
-    else show(a,a+'–'+b+'는 이미 이어져 있어 건너뜁니다.','if join');
+    if(components.join(a,b)){total+=w;chosen.push([a-shift,b-shift,w]);show(a,w,a+'–'+b+'를 비용 '+w+'로 연결합니다.','total += w');}
+    else show(a,w,a+'–'+b+'는 이미 이어져 있어 건너뜁니다.','if join');
   }
-  show(shift,'선택한 간선 수와 비용을 확인합니다.','print(');
+  show(shift,'-','선택한 간선 수와 비용을 확인합니다.','print(');
   return chosen.length===(power?n:n-1)?total:-1;
 }
 

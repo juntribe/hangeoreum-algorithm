@@ -34,15 +34,20 @@ print(min(6,7-same-a.count(0)),min(6,7-same))
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int[] a=new int[6],b=new int[6];int zero=0,same=0;
-        for(int i=0;i<6;i++){a[i]=s.nextInt();if(a[i]==0)zero++;}
-        for(int i=0;i<6;i++)b[i]=s.nextInt();
-        for(int x:a)for(int y:b)if(x==y)same++;
-        System.out.println(Math.min(6,7-same-zero)+" "+Math.min(6,7-same));
+        int[] a = new int[6], b = new int[6];
+        int zero = 0, same = 0;
+        for (int i = 0; i < 6; i++) {
+            a[i] = s.nextInt();
+            if (a[i] == 0) zero++;
+        }
+        for (int i = 0; i < 6; i++) b[i] = s.nextInt();
+        for (int x : a) for (int y : b) if (x == y) same++;
+        System.out.println(Math.min(6, 7 - same - zero) + " " + Math.min(6, 7 - same));
     }
 }
 `,
@@ -85,23 +90,28 @@ print(sum(prime(int(p)) for p in digits.split('0') if p))
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static boolean prime(int x){
-        if(x<2)return false;
-        for(int i=2;i*i<=x;i++)if(x%i==0)return false;
+    static boolean prime(int x) {
+        if (x < 2) return false;
+        for (int i = 2; i * i <= x; i++) if (x % i == 0) return false;
         return true;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),k=s.nextInt(),answer=0;
-        String digits="";
-        while(n>0){digits=(n%k)+digits;n/=k;}
-        int value=0;
-        for(int i=0;i<=digits.length();i++){
-            if(i==digits.length() || digits.charAt(i)=='0'){
-                if(prime(value))answer++;
-                value=0;
-            } else value=value*10+digits.charAt(i)-'0';
+        int n = s.nextInt(), k = s.nextInt(), answer = 0;
+        String digits = "";
+        while (n > 0) {
+            digits = (n % k) + digits;
+            n /= k;
+        }
+        int value = 0;
+        for (int i = 0; i <= digits.length(); i++) {
+            if (i == digits.length() || digits.charAt(i) == '0') {
+                if (prime(value)) answer++;
+                value = 0;
+            } else value = value * 10 + digits.charAt(i) - '0';
         }
         System.out.println(answer);
     }
@@ -147,17 +157,28 @@ for car in range(1,c+1):
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int base=s.nextInt(),fee=s.nextInt(),unit=s.nextInt(),extra=s.nextInt(),end=s.nextInt(),c=s.nextInt(),n=s.nextInt();
-        int[] start=new int[c+1],total=new int[c+1];Arrays.fill(start,-1);
-        for(int i=0;i<n;i++){int time=s.nextInt(),car=s.nextInt();String op=s.next();
-            if(op.equals("IN"))start[car]=time;
-            else {total[car]+=time-start[car];start[car]=-1;}
+        int base = s.nextInt(), fee = s.nextInt(), unit = s.nextInt(), extra = s.nextInt();
+        int end = s.nextInt(), c = s.nextInt(), n = s.nextInt();
+        int[] start = new int[c + 1], total = new int[c + 1];
+        Arrays.fill(start, -1);
+        for (int i = 0; i < n; i++) {
+            int time = s.nextInt(), car = s.nextInt();
+            String op = s.next();
+            if (op.equals("IN")) start[car] = time;
+            else {
+                total[car] += time - start[car];
+                start[car] = -1;
+            }
         }
-        for(int car=1;car<=c;car++){if(start[car]>=0)total[car]+=end-start[car];System.out.println(fee+(Math.max(0,total[car]-base)+unit-1)/unit*extra);}
+        for (int car = 1; car <= c; car++) {
+            if (start[car] >= 0) total[car] += end - start[car];
+            System.out.println(fee + (Math.max(0, total[car] - base) + unit - 1) / unit * extra);
+        }
     }
 }
 `,
@@ -197,14 +218,20 @@ print(result)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt();int[] a=new int[8];
-        for(int i=0;i<n;i++){String p=s.next();int x=s.nextInt()-4;if(x!=0)a[p.charAt(x<0?0:1)-'A']+=Math.abs(x);}
-        String out="";
-        for(int i=0;i<8;i+=2)out+=(char)('A'+(a[i]>=a[i+1]?i:i+1));
+        int n = s.nextInt();
+        int[] a = new int[8];
+        for (int i = 0; i < n; i++) {
+            String p = s.next();
+            int x = s.nextInt() - 4;
+            if (x != 0) a[p.charAt(x < 0 ? 0 : 1) - 'A'] += Math.abs(x);
+        }
+        String out = "";
+        for (int i = 0; i < 8; i += 2) out += (char) ('A' + (a[i] >= a[i + 1] ? i : i + 1));
         System.out.println(out);
     }
 }
@@ -249,14 +276,30 @@ print(max(out))
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(),m=s.nextInt();int[][] g=new int[n][n];int[] index=new int[n],out=new int[n];
-        for(int i=0;i<m;i++){int a=s.nextInt()-1,b=s.nextInt()-1;g[a][b]++;index[a]++;index[b]--;}
-        for(int a=0;a<n;a++)for(int b=a+1;b<n;b++){int d=g[a][b]-g[b][a];if(d==0)d=index[a]-index[b];if(d>0)out[a]++;else if(d<0)out[b]++;}
-        int max=0;for(int x:out)max=Math.max(max,x);System.out.println(max);
+        int n = s.nextInt(), m = s.nextInt();
+        int[][] g = new int[n][n];
+        int[] index = new int[n], out = new int[n];
+        for (int i = 0; i < m; i++) {
+            int a = s.nextInt() - 1, b = s.nextInt() - 1;
+            g[a][b]++;
+            index[a]++;
+            index[b]--;
+        }
+        for (int a = 0; a < n; a++)
+            for (int b = a + 1; b < n; b++) {
+                int d = g[a][b] - g[b][a];
+                if (d == 0) d = index[a] - index[b];
+                if (d > 0) out[a]++;
+                else if (d < 0) out[b]++;
+            }
+        int max = 0;
+        for (int x : out) max = Math.max(max, x);
+        System.out.println(max);
     }
 }
 `,

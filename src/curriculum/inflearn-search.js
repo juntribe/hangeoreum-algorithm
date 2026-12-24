@@ -33,27 +33,29 @@ for target in map(int, input().split()):
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(); int[] a=new int[n];
-        for(int i=0;i<n;i++) a[i]=s.nextInt();
+        int n = s.nextInt();
+        int[] a = new int[n];
+        for (int i = 0; i < n; i++) a[i] = s.nextInt();
         Arrays.sort(a);
-        int m=s.nextInt();
-        for(int j=0;j<m;j++){
-            int target=s.nextInt(), lo=0, hi=n;
-            while(lo<hi){
-                int mid=(lo+hi)/2;
-                if(a[mid]<target) lo=mid+1;
-                else hi=mid;
+        int m = s.nextInt();
+        for (int j = 0; j < m; j++) {
+            int target = s.nextInt(), lo = 0, hi = n;
+            while (lo < hi) {
+                int mid = (lo + hi) / 2;
+                if (a[mid] < target) lo = mid + 1;
+                else hi = mid;
             }
-            System.out.println(lo<n && a[lo]==target ? 1 : 0);
+            System.out.println(lo < n && a[lo] == target ? 1 : 0);
         }
     }
 }
 `,
-    trace: function(t,record){const n=+t[0],a=t.slice(1,n+1).map(Number).sort((x,y)=>x-y),out=[];record('목록을 작은 수부터 정렬합니다.',{},board([a]),'sorted');for(const target of t.slice(n+2).map(Number)){let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;record('가운데 값 '+a[mid]+'과 '+target+'를 비교합니다.',{하한:lo,상한:hi,질문:target},board([a],[a.map((_,i)=>i===mid?active:undefined)]),'bisect_left');if(a[mid]<target)lo=mid+1;else hi=mid;}out.push(Number(a[lo]===target));}return out.join('\n');}
+    trace: function(t,record){const n=+t[0],a=t.slice(1,n+1).map(Number).sort((x,y)=>x-y),out=[];record('목록을 작은 수부터 정렬합니다.',{},board([a]),'sorted');for(const target of t.slice(n+2).map(Number)){let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;record('가운데 값 '+a[mid]+'과 '+target+'를 비교합니다.',{하한:lo,상한:hi,질문:target},board([a],[a.map((_,i)=>i===mid?active:undefined)]),'bisect_left(');if(a[mid]<target)lo=mid+1;else hi=mid;}out.push(Number(a[lo]===target));}return out.join('\n');}
   }),
   defineLesson({
     id: "course-palindrome",
@@ -92,18 +94,28 @@ for _ in range(int(input())):
 `,
     java: `
 import java.util.*;
+
 public class Main {
-    static boolean same(String x,int l,int r){
-        while(l<r){ if(x.charAt(l)!=x.charAt(r)) return false; l++;r--; }
+    static boolean same(String x, int l, int r) {
+        while (l < r) {
+            if (x.charAt(l) != x.charAt(r)) return false;
+            l++;
+            r--;
+        }
         return true;
     }
+
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int q=s.nextInt();
-        for(int i=0;i<q;i++){
-            String x=s.next(); int l=0,r=x.length()-1;
-            while(l<r && x.charAt(l)==x.charAt(r)){l++;r--;}
-            System.out.println(l>=r ? 0 : (same(x,l+1,r) || same(x,l,r-1) ? 1 : 2));
+        int q = s.nextInt();
+        for (int i = 0; i < q; i++) {
+            String x = s.next();
+            int l = 0, r = x.length() - 1;
+            while (l < r && x.charAt(l) == x.charAt(r)) {
+                l++;
+                r--;
+            }
+            System.out.println(l >= r ? 0 : (same(x, l + 1, r) || same(x, l, r - 1) ? 1 : 2));
         }
     }
 }
@@ -155,19 +167,34 @@ print(answer)
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int n=s.nextInt(); int[] a=new int[2*n];
-        int total=0,current=0;
-        for(int i=0;i<2*n;i++){a[i]=s.nextInt();total+=a[i];if(i<n)current+=a[i];}
-        int left=0,right=n,answer=-1,target=total/2;
-        if(total%2==0) while(left<2*n && right<3*n){
-            if(current==target){answer=left+right-n;break;}
-            if(current>target){current-=a[left%(2*n)];left++;}
-            else {current+=a[right%(2*n)];right++;}
+        int n = s.nextInt();
+        int[] a = new int[2 * n];
+        int total = 0, current = 0;
+        for (int i = 0; i < 2 * n; i++) {
+            a[i] = s.nextInt();
+            total += a[i];
+            if (i < n) current += a[i];
         }
+        int left = 0, right = n, answer = -1, target = total / 2;
+        if (total % 2 == 0)
+            while (left < 2 * n && right < 3 * n) {
+                if (current == target) {
+                    answer = left + right - n;
+                    break;
+                }
+                if (current > target) {
+                    current -= a[left % (2 * n)];
+                    left++;
+                } else {
+                    current += a[right % (2 * n)];
+                    right++;
+                }
+            }
         System.out.println(answer);
     }
 }
@@ -208,26 +235,39 @@ print(len(candidates))
 `,
     java: `
 import java.util.*;
+
 public class Main {
 
     public static void main(String[] args) {
         Scanner s = new Scanner(System.in);
-        int q=s.nextInt(); String[] guess=new String[q]; int[] exact=new int[q], misplaced=new int[q];
-        for(int i=0;i<q;i++){guess[i]=s.next();exact[i]=s.nextInt();misplaced[i]=s.nextInt();}
-        int count=0;
-        for(int a=1;a<=5;a++) for(int b=1;b<=5;b++) for(int c=1;c<=5;c++){
-            if(a==b || a==c || b==c) continue;
-            String p=""+a+b+c; boolean ok=true;
-            for(int i=0;i<q;i++){
-                int x=0,y=0;
-                for(int j=0;j<3;j++){
-                    if(p.charAt(j)==guess[i].charAt(j))x++;
-                    for(int k=0;k<3;k++)if(p.charAt(j)==guess[i].charAt(k)) y++;
-                }
-                if(x!=exact[i] || y!=exact[i]+misplaced[i]){ok=false;break;}
-            }
-            if(ok) count++;
+        int q = s.nextInt();
+        String[] guess = new String[q];
+        int[] exact = new int[q], misplaced = new int[q];
+        for (int i = 0; i < q; i++) {
+            guess[i] = s.next();
+            exact[i] = s.nextInt();
+            misplaced[i] = s.nextInt();
         }
+        int count = 0;
+        for (int a = 1; a <= 5; a++)
+            for (int b = 1; b <= 5; b++)
+                for (int c = 1; c <= 5; c++) {
+                    if (a == b || a == c || b == c) continue;
+                    String p = "" + a + b + c;
+                    boolean ok = true;
+                    for (int i = 0; i < q; i++) {
+                        int x = 0, y = 0;
+                        for (int j = 0; j < 3; j++) {
+                            if (p.charAt(j) == guess[i].charAt(j)) x++;
+                            for (int k = 0; k < 3; k++) if (p.charAt(j) == guess[i].charAt(k)) y++;
+                        }
+                        if (x != exact[i] || y != exact[i] + misplaced[i]) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if (ok) count++;
+                }
         System.out.println(count);
     }
 }
