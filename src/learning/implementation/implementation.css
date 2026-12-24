@@ -474,8 +474,9 @@ textarea.implementation-editor {
 
 .implementation-column { display: grid; gap: 12px; min-width: 0; }
 .core-code-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.implementation-workspace .core-code-heading h3 { margin: 0; }
-.core-code-heading .implementation-answers { margin: 0; }
+.core-code .core-code-heading h3 { margin: 0; font-size: 16px; }
+.lab-panel .core-code .lab-code { font-size: 12px; }
+.core-code-heading .implementation-answers { margin: 0; flex-wrap: nowrap; }
 .core-code .lab-code, .model-code .lab-code { overflow-x: auto; font-size: 12.5px; }
 .core-code .lab-code span { min-width: max-content; padding: 0 10px; }
 .core-code .lab-code span.was { background: rgba(47, 111, 237, .2); box-shadow: inset 3px 0 #2f6fed; }

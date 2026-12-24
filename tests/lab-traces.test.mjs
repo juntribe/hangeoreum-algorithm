@@ -23,11 +23,12 @@ test('연산을 단계로 쪼개도 마지막 단계는 실제 결과 상태와 
       const frames = traceFrames(lab, state, op, value, result);
       const meta = traceMeta(lab.id, op);
       const where = `${lab.id} ${op} ${value ?? ''}`;
-      assert.ok(frames.length >= 1 && meta.code.length && meta.cols.length, where);
+      assert.ok(frames.length >= 1 && meta.code.java.length && meta.code.py.length && meta.cols.length, where);
       assert.deepEqual(frames[frames.length - 1].state, result.state, where + ' 마지막 단계 = 결과 상태');
       for (const f of frames) {
         assert.ok(f.say, where);
-        assert.ok(f.lines.every(line => Number.isInteger(line) && line >= 0 && line < meta.code.length), where + ' 코드 줄');
+        // 단계마다 두 언어 모두 강조할 줄이 있어야 한다.
+        for (const lang of ['java', 'py']) assert.ok(f.lines.length && f.lines.every(at => meta.code[lang].some(line => line.at === at)), `${where} ${lang} 코드 줄 ${f.lines}`);
         assert.equal(f.row.length, meta.cols.length + 1, where + ' 표 칸 수');
         assert.ok(f.slots.every(Number.isInteger), where);
         assert.ok(view(f.state, f.mark).blocks.every(b => b.slot != null), where + ' 3D 블록 칸 번호');
