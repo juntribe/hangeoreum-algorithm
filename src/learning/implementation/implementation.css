@@ -471,3 +471,15 @@ textarea.implementation-editor {
   font-size: 14px;
   margin: 12px 0 0;
 }
+
+.implementation-column { display: grid; gap: 12px; min-width: 0; }
+.core-code-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.implementation-workspace .core-code-heading h3 { margin: 0; }
+.core-code-heading .implementation-answers { margin: 0; }
+.core-code .lab-code, .model-code .lab-code { overflow-x: auto; font-size: 12.5px; }
+.core-code .lab-code span { min-width: max-content; }
+.core-code .lab-code span.was { background: rgba(47, 111, 237, .2); box-shadow: inset 3px 0 #2f6fed; }
+.core-code .core-gap { color: var(--mute); font-style: normal; }
+.core-code .sorting-note { margin: 8px 0 0; }
+.model-code { margin-top: 12px; }
+.model-code .lab-code { padding: 10px 14px; }

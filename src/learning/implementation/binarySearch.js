@@ -38,6 +38,30 @@ export function linearComparisons(values, target, mode) {
   return index < 0 ? values.length : index + 1;
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const binarySearchSolution = `static int lowerBound(int[] a, int target) {
+    int lo = 0;
+    int hi = a.length;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] >= target) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+
+static int upperBound(int[] a, int target) {
+    int lo = 0;
+    int hi = a.length;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > target) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+`;
+
 export const binarySearchStarter = `static int lowerBound(int[] a, int target) {
     // 처음으로 a[i] >= target이 되는 인덱스를 찾아요.
     return a.length;
