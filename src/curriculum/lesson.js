@@ -1,4 +1,5 @@
 export const stages = {
+  tools: '3. 자료구조',
   sort: '4. 정렬·탐색',
   search: '5. 재귀·완전탐색',
   graph: '6. 그래프·트리',
