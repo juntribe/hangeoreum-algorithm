@@ -1,6 +1,9 @@
-// 홈 = 학습 길잡이. 처음 오면 수준부터 고르고, 고른 뒤에는 '다음 할 일' 하나와 4칸 지도를 보여 준다.
+// 홈 = 학습 길잡이. 처음 오면 수준부터 고르고, 고른 뒤에는 '다음 할 일' 하나와 5칸 지도를 보여 준다.
 import { STEP0 } from './step0/problems.js';
 import { step0Done } from './step0/progress.js';
+import { LESSON_TABS } from './complexity/complexity.js';
+import { complexityDone } from './complexity/complexityProgress.js';
+import { complexityHref } from '../routes.js';
 import { LEVELS, UNLOCK_COUNT, isUnlocked, learnedCount } from './onboarding.js';
 import { nextStep, solvedCount } from './nextStep.js';
 
@@ -34,9 +37,9 @@ function Stop({ n, title, about, count, ratio, state, note, onOpen }) {
   );
 }
 
-export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solved, problems, progress, titleOf, recentProblem, onTry, onSelect, onResume, onTools, go }) {
+export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solved, complexity, problems, progress, titleOf, recentProblem, onTry, onSelect, onResume, onTools, go }) {
   if (!level) return <LevelChoice onLevel={onLevel} />;
-  const next = nextStep({ level, step0Solved, learned, problems, progress });
+  const next = nextStep({ level, step0Solved, complexity, learned, problems, progress });
   const count = learnedCount(learned);
   const solved = solvedCount(problems, progress);
   const unlocked = isUnlocked(level, learned, skipLock);
@@ -54,15 +57,18 @@ export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solv
       <Stop n={0} title="생각 기초" about="코드 없이 순서·값·흐름을 생각해요."
         count={`${step0Solved.length}/${STEP0.length}`} ratio={step0Solved.length / STEP0.length}
         state={stateOf(0, step0Done(step0Solved))} onOpen={() => go('#/learn/step0')} />
-      <Stop n={1} title="도구 만나기" about="도구 카드를 3D로 체험하고 확인 문제를 풀어요. 왜 필요한지도 여기서 봐요."
+      <Stop n={1} title="시간 복잡도" about="코드가 몇 걸음 일하는지 세고, 통과할지 미리 판단해요."
+        count={`${complexity.length}/${LESSON_TABS.length}`} ratio={complexity.length / LESSON_TABS.length}
+        state={stateOf(1, complexityDone(complexity))} onOpen={() => go(complexityHref())} />
+      <Stop n={2} title="도구 만나기" about="도구 카드를 3D로 체험하고 확인 문제를 풀어요. 왜 필요한지도 여기서 봐요."
         count={`${count}/${UNLOCK_COUNT} 익힘`} ratio={count / UNLOCK_COUNT}
-        state={stateOf(1, count >= UNLOCK_COUNT)} onOpen={onTools} />
-      <Stop n={2} title="문제 풀기" about="생각하기 → 코드 쓰기 → 풀이 보기 순서로 풀어요."
+        state={stateOf(2, count >= UNLOCK_COUNT)} onOpen={onTools} />
+      <Stop n={3} title="문제 풀기" about="생각하기 → 코드 쓰기 → 풀이 보기 순서로 풀어요."
         count={`${solved}/${problems.length} 통과`} ratio={solved / problems.length}
-        state={stateOf(2, false)} note="언제든 시작 가능" onOpen={() => go('#/problems')} />
-      <Stop n={3} title="빠른 판단 연습" about="문제만 보고 꺼낼 도구를 빨리 골라요. 웹 실무 상황도 섞여요."
+        state={stateOf(3, false)} note="언제든 시작 가능" onOpen={() => go('#/problems')} />
+      <Stop n={4} title="빠른 판단 연습" about="문제만 보고 꺼낼 도구를 빨리 골라요. 웹 실무 상황도 섞여요."
         count={unlocked ? '열림' : `도구 ${UNLOCK_COUNT}개 익히면 열려요`} ratio={unlocked ? 1 : 0}
-        state={unlocked ? stateOf(3, false) : 'locked'} onOpen={() => go('#/drill')} />
+        state={unlocked ? stateOf(4, false) : 'locked'} onOpen={() => go('#/drill')} />
     </ol>
   );
 
@@ -84,7 +90,7 @@ export default function HomeGuide({ level, onLevel, learned, skipLock, step0Solv
             <li><button type="button" onClick={() => go('#/drill')}><b>빠른 판단 연습</b><span>문제만 보고 도구 고르기</span></button></li>
           </ul>
           <details className="home-map-wrap">
-            <summary>학습 지도 보기 (생각 기초 → 도구 → 문제 → 판단 연습)</summary>
+            <summary>학습 지도 보기 (생각 기초 → 시간 복잡도 → 도구 → 문제 → 판단 연습)</summary>
             {map}
           </details>
         </>

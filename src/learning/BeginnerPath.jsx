@@ -96,7 +96,7 @@ export function ResetLearned({ count, onReset }) {
   );
 }
 
-// 도구 카드 묶음. 처음이에요 = 체험 도구 7개(잠금 조건) + 더 만나 보는 도구, 익숙해요 = 접어 둔 전체 카드.
+// 도구 카드 묶음. 처음이에요 = 체험 도구 7개(잠금 조건) + 더 만나 보는 도구, 익숙해요 = 전체 카드.
 export default function BeginnerPath({ level, learned, hrefOf }) {
   const count = learnedCount(learned);
   const card = item => (
@@ -121,10 +121,7 @@ export default function BeginnerPath({ level, learned, hrefOf }) {
         </div>
       </div>
       {level === 'familiar' ? (
-        <details className="tool-more">
-          <summary>도구 카드 {CARD_TOOLS.length}개 보기 (웹 실무 연결과 연습 문제)</summary>
-          <ul className="tool-cards">{CARD_TOOLS.map(card)}</ul>
-        </details>
+        <ul className="tool-cards">{CARD_TOOLS.map(card)}</ul>
       ) : (
         <>
           <ul className="tool-cards">{STARTER_TOOLS.map(card)}</ul>

@@ -6,6 +6,7 @@ import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
 import { javaGuide } from './javaGuide.js';
 import { problemCases } from './cases.js';
+import { readLanguage, writeLanguage } from './language.js';
 import { makeVerifier } from './review/review.js';
 
 export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, onScene, onActivity, onApproachComplete, onGraded = () => {} }) {
@@ -16,7 +17,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
   let scene = null, scenePick = null;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch {} }};
-  let prob, steps = [], cur = 0, timer = null, mode = 'code', errLine = null, lang = store.get('hg-lang') === 'java' ? 'java' : 'py';
+  let prob, steps = [], cur = 0, timer = null, mode = 'code', errLine = null, lang = readLanguage();
   const codeKey = () => 'hg-code2-' + prob.id + (lang === 'java' ? '-java' : '');
   /* 시작 코드: 문제별 정답 흐름 없이 뼈대만 준다 (사용자 결정 12-14). 문제가 꼭 필요한 뼈대를 주려면 p.skeleton = {py, java} */
   const SKEL = {
@@ -315,7 +316,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
       const reference = request.lang === 'java' ? JSOL[prob.id] : PSOL[prob.id] || prob.code.join('\n') + '\n';
       const verify = makeVerifier(runner.run, { lang: request.lang, source: request.source, reference, aligned: Boolean(request.cases[0]?.aligned) });
       onGraded({ problemId: prob.id, lang: request.lang, source: request.source, results, verify });
-      $('banner').innerHTML = '<div class="banner">예제와 경계 사례를 모두 통과했어요! 풀이 따라가기에서 예측 퀴즈로 복습해 보세요.</div>';
+      $('banner').innerHTML = '<div class="banner">예제와 경계 사례를 모두 통과했어요! ③ 풀이 보기의 예측 퀴즈로 복습할 수 있어요.</div>';
     }
     stdinShown = request.input;
     steps = snapsToSteps(replay.snaps, request.source);
@@ -754,7 +755,7 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     cancelRun();
     showRunStatus('');
     $('solutionDialog').close();
-    lang = next; $('lang').value = lang; store.set('hg-lang', lang);
+    lang = next; $('lang').value = lang; writeLanguage(lang);
     ed.value = store.get(codeKey()) ?? starter(); syncEditor(); runLabel(); showGuideCode();
     $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
   }
