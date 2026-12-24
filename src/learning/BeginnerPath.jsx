@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { problems } from '../problems.js';
-import { whyFor } from './why/why.js';
 import { toolLabel } from './judgments.js';
 import { CARD_TOOLS, MORE_TOOLS, STARTER_TOOLS, TOOL_GUIDE, TOOL_WEB, UNLOCK_COUNT, learnedCount, practiceFor, toolCheck, withJosa } from './onboarding.js';
 
@@ -37,10 +36,9 @@ export function ToolCheck({ tool, learned, onLearn }) {
 }
 
 // 웹 실무에서 이미 만나는 곳, 평소 쓰는 기능의 정체, 더 풀어 볼 코테 문제를 한 묶음으로 보여 준다.
-function ToolLinks({ item, onPractice, onWhy }) {
+function ToolLinks({ item, onPractice }) {
   const web = TOOL_WEB[item.tool];
   const practice = practiceFor(item);
-  const why = whyFor(item.tool);
   if (!web && !practice.length) return null;
   return (
     <div className="tool-links">
@@ -51,16 +49,11 @@ function ToolLinks({ item, onPractice, onWhy }) {
           {practice.map(id => <button type="button" key={id} className="small" onClick={() => onPractice(id)}>{titleOf.get(id) ?? id}</button>)}
         </p>
       )}
-      {why && (
-        <p className="tool-practice"><b>왜 쓸까?</b>
-          <button type="button" className="small" onClick={onWhy}>{why.need}</button>
-        </p>
-      )}
     </div>
   );
 }
 
-export function ToolCard({ item, learned, onLearn, onTry, onPractice, onWhy }) {
+export function ToolCard({ item, learned, onLearn, onTry, onPractice }) {
   const done = learned.includes(item.tool);
   const [checking, setChecking] = useState(false);
   return (
@@ -71,7 +64,7 @@ export function ToolCard({ item, learned, onLearn, onTry, onPractice, onWhy }) {
       </div>
       <p>{TOOL_GUIDE[item.tool].plain}</p>
       <p className="mute"><b>이럴 때 꺼내요</b> {TOOL_GUIDE[item.tool].signal}</p>
-      <ToolLinks item={item} onPractice={onPractice} onWhy={onWhy} />
+      <ToolLinks item={item} onPractice={onPractice} />
       <p className="mute"><b>3D에서 볼 것</b> {item.watch}</p>
       <div className="runbar">
         <button type="button" className="go" onClick={() => onTry(item.problemId)}>{done ? '3D로 다시 보기' : '3D로 체험하기'}</button>
@@ -96,7 +89,7 @@ export function ResetLearned({ count, onReset }) {
   );
 }
 
-// 도구 카드 묶음. 처음이에요 = 체험 도구 7개(잠금 조건) + 더 만나 보는 도구, 익숙해요 = 접어 둔 전체 카드.
+// 도구 카드 묶음. 처음이에요 = 체험 도구 7개(잠금 조건) + 더 만나 보는 도구, 익숙해요 = 전체 카드.
 export default function BeginnerPath({ level, learned, hrefOf }) {
   const count = learnedCount(learned);
   const card = item => (
@@ -121,10 +114,7 @@ export default function BeginnerPath({ level, learned, hrefOf }) {
         </div>
       </div>
       {level === 'familiar' ? (
-        <details className="tool-more">
-          <summary>도구 카드 {CARD_TOOLS.length}개 보기 (웹 실무 연결과 연습 문제)</summary>
-          <ul className="tool-cards">{CARD_TOOLS.map(card)}</ul>
-        </details>
+        <ul className="tool-cards">{CARD_TOOLS.map(card)}</ul>
       ) : (
         <>
           <ul className="tool-cards">{STARTER_TOOLS.map(card)}</ul>

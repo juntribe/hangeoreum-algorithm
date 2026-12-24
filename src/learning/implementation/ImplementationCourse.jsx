@@ -10,6 +10,7 @@ import { HashTableExercise, HashTableTrace } from './HashTableLesson.jsx';
 import { AdvancedExercise, AdvancedTrace } from './AdvancedLesson.jsx';
 import { StructureCosts, StructureLinks } from '../StructureNote.jsx';
 import { structureOf, structureOfCourse } from '../structures.js';
+import { algorithmName } from '../learnMenu.js';
 import { advancedLessons, stackLesson } from './advancedLessons.js';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
@@ -139,7 +140,7 @@ const lessons = [
   },
   {
     id: 'binary-search',
-    name: '이분 탐색',
+    name: algorithmName('binary-search'),
     title: '이분 탐색 경계 찾기',
     traceLabel: '비교 범위 줄이기',
     Trace: BinarySearchTrace,
@@ -149,7 +150,7 @@ const lessons = [
   },
   {
     id: 'insertion-sort',
-    name: '삽입 정렬',
+    name: algorithmName('insertion-sort'),
     title: '삽입 정렬로 카드 정리하기',
     traceLabel: '카드를 한 장씩 끼워 넣기',
     Trace: InsertionSortTrace,
@@ -160,7 +161,7 @@ const lessons = [
   },
   {
     id: 'merge-sort',
-    name: '병합 정렬',
+    name: algorithmName('merge-sort'),
     title: '병합 정렬로 두 구간 합치기',
     traceLabel: '나누고 합치는 과정',
     Trace: MergeSortTrace,
@@ -172,7 +173,7 @@ const lessons = [
   },
   {
     id: 'quick-sort',
-    name: '퀵 정렬',
+    name: algorithmName('quick-sort'),
     title: '퀵 정렬에서 피벗으로 나누기',
     traceLabel: '피벗 고르고 두 구간 나누기',
     Trace: QuickSortTrace,
@@ -231,15 +232,10 @@ export default function ImplementationCourse({ pageId, view }) {
     <section className="lesson-dialog lesson-page implementation-course" aria-labelledby="implementation-title">
       <div className="dialog-heading">
         <div>
-          <p className="implementation-course-label">알고리즘 구현 과정</p>
+          <p className="implementation-course-label">{structure ? '자료구조 · 속을 코드로 만들기' : '알고리즘 구현'}</p>
           <h2 id="implementation-title">{lesson.title}</h2>
         </div>
       </div>
-      <nav className="implementation-nav" aria-label="알고리즘 구현 단원">
-        {lessons.map(item => (
-          <a key={item.name} href={implementationHref(item.id)} aria-current={item === lesson ? 'page' : undefined}>{item.name}</a>
-        ))}
-      </nav>
       <nav className="implementation-lesson-nav" aria-label="실습 단계">
         <a href={traceHref} aria-current={!coding ? 'page' : undefined}>{lesson.traceLabel}</a>
         <a href={codeHref} aria-current={coding ? 'page' : undefined}>Java로 직접 구현</a>
