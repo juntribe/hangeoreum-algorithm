@@ -1,43 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { insertionExamples } from '../src/learning/implementation/insertionSort.js';
-import { mergeSortCases, mergeSortSource, mergeSortStarter, traceMergeSort } from '../src/learning/implementation/mergeSort.js';
+import { mergeSortCases, mergeSortSolution as model, mergeSortSource, mergeSortStarter, traceMergeSort } from '../src/learning/implementation/mergeSort.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
-
-const model = `
-static void mergeSort(int[] values, int[] ids) {
-    int[] buffer = new int[values.length];
-    int[] bufferIds = new int[ids.length];
-    sort(values, ids, buffer, bufferIds, 0, values.length);
-}
-
-static void sort(int[] values, int[] ids, int[] buffer, int[] bufferIds, int lo, int hi) {
-    if (hi - lo < 2) return;
-    int mid = lo + (hi - lo) / 2;
-    sort(values, ids, buffer, bufferIds, lo, mid);
-    sort(values, ids, buffer, bufferIds, mid, hi);
-    int i = lo;
-    int j = mid;
-    for (int k = lo; k < hi; k++) {
-        int take;
-        if (j == hi || (i < mid && values[i] <= values[j])) {
-            take = i;
-            i++;
-        } else {
-            take = j;
-            j++;
-        }
-        buffer[k] = values[take];
-        bufferIds[k] = ids[take];
-    }
-    for (int k = lo; k < hi; k++) {
-        values[k] = buffer[k];
-        ids[k] = bufferIds[k];
-    }
-}
-`;
 
 test('merge traces split an odd range and pick the earlier card on a tie across halves', () => {
   const steps = traceMergeSort(insertionExamples[0].values);

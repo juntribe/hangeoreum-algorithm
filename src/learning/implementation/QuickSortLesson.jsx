@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import CoreCode from './CoreCode.jsx';
 import JavaExercise from './JavaExercise.jsx';
-import { quickSortCases, quickSortExamples, quickSortSource, quickSortStarter, traceQuickSort } from './quickSort.js';
+import { quickSortCore } from './coreStructures.js';
+import { quickSortLines } from './coreSteps.js';
+import { quickSortCases, quickSortExamples, quickSortSolution, quickSortSource, quickSortStarter, traceQuickSort } from './quickSort.js';
 
 const cellLabels = {
   less: '작음',
@@ -43,7 +46,8 @@ function QuickSortDemo({ values }) {
   const quizIndex = steps.findIndex(item => item.kind === 'compare' && item.values[item.scan] >= item.pivot);
   const predictsLeft = quizIndex === -1;
   const predicting = step.kind === 'compare' && index === (predictsLeft ? 0 : quizIndex);
-  const correct = predicting && answer === (predictsLeft ? 'left' : 'right');
+  const expected = predictsLeft ? 'left' : 'right';
+  const correct = predicting && answer === expected;
   const orderedCost = done ? traceQuickSort([...values].sort((a, b) => a - b)).at(-1).comparisons : null;
 
   function reset() {
@@ -54,55 +58,58 @@ function QuickSortDemo({ values }) {
   return (
     <>
       <div className="implementation-workspace">
-        <section className="implementation-card" aria-labelledby="quick-sort-cards">
-          <h3 id="quick-sort-cards">피벗을 기준으로 나눈 배열</h3>
-          <ol className="implementation-cells quick-sort-cells" aria-label="현재 카드 순서">
-            {step.values.map((value, i) => {
-              const state = cellState(step, i);
-              return (
-                <li key={i} data-state={state}>
-                  <span>{i}번</span><b>{value}</b><small>{cellLabels[state]}</small>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="implementation-state">
-            {!done && <>
-              <span>현재 구간 <b>[{step.lo}, {step.hi})</b></span>
-              <span>분할 깊이 <b>{step.depth}</b></span>
-              {step.kind === 'compare' && <span>왼쪽 경계 <b>{step.boundary}번</b></span>}
-            </>}
-            <span>피벗과 비교 <b>{step.comparisons}회</b></span>
-            <span>카드 교환 <b>{step.swaps}회</b></span>
-          </p>
-        </section>
-        <section className="implementation-card" aria-labelledby="quick-sort-action">
-          <h3 id="quick-sort-action">마지막 카드를 피벗으로 고르기</h3>
-          <p className="mute sorting-note">왼쪽부터 읽으며 피벗보다 작은 카드만 왼쪽 구간으로 옮겨요. 모두 비교한 뒤 피벗을 경계 자리와 바꿔요.</p>
-          <p className="implementation-message" role="status" aria-atomic="true">{describeStep(step)}</p>
-          {predicting && (
-            <fieldset className="implementation-quiz">
-              <legend>지금 비교하는 카드는 어느 구간에 놓일까요?</legend>
-              <div className="implementation-answers">
-                <button type="button" aria-pressed={answer === 'left'} aria-disabled={correct || undefined}
-                  onClick={() => { if (!correct) setAnswer('left'); }}>피벗보다 작은 왼쪽 구간</button>
-                <button type="button" aria-pressed={answer === 'right'} aria-disabled={correct || undefined}
-                  onClick={() => { if (!correct) setAnswer('right'); }}>피벗 이상인 오른쪽 구간</button>
-              </div>
-              <p role="status" className={correct ? 'fb ok' : 'fb no'}>
-                {correct ? '피벗보다 작을 때만 왼쪽 경계와 바꿔요. 피벗과 같은 값은 오른쪽 구간에 남아요.'
-                  : answer !== null ? '지금 비교 중인 값이 피벗보다 작은지 확인해 보세요.' : ''}
-              </p>
-            </fieldset>
-          )}
-          <div className="runbar">
-            <button type="button" disabled={index === 0 && answer === null} onClick={reset}>처음부터</button>
-            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
-            <button type="button" className="go" disabled={done || (predicting && !correct)}
-              onClick={() => setIndex(index + 1)}>다음 단계</button>
-          </div>
-          <p className="mute sorting-note">{index + 1} / {steps.length} 단계</p>
-        </section>
+        <div className="implementation-column">
+          <section className="implementation-card" aria-labelledby="quick-sort-cards">
+            <h3 id="quick-sort-cards">피벗을 기준으로 나눈 배열</h3>
+            <ol className="implementation-cells quick-sort-cells" aria-label="현재 카드 순서">
+              {step.values.map((value, i) => {
+                const state = cellState(step, i);
+                return (
+                  <li key={i} data-state={state}>
+                    <span>{i}번</span><b>{value}</b><small>{cellLabels[state]}</small>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="implementation-state">
+              {!done && <>
+                <span>현재 구간 <b>[{step.lo}, {step.hi})</b></span>
+                <span>분할 깊이 <b>{step.depth}</b></span>
+                {step.kind === 'compare' && <span>왼쪽 경계 <b>{step.boundary}번</b></span>}
+              </>}
+              <span>피벗과 비교 <b>{step.comparisons}회</b></span>
+              <span>카드 교환 <b>{step.swaps}회</b></span>
+            </p>
+          </section>
+          <section className="implementation-card" aria-labelledby="quick-sort-action">
+            <h3 id="quick-sort-action">마지막 카드를 피벗으로 고르기</h3>
+            <p className="mute sorting-note">왼쪽부터 읽으며 피벗보다 작은 카드만 왼쪽 구간으로 옮겨요. 모두 비교한 뒤 피벗을 경계 자리와 바꿔요.</p>
+            <p className="implementation-message" role="status" aria-atomic="true">{describeStep(step)}</p>
+            {predicting && (
+              <fieldset className="implementation-quiz">
+                <legend>지금 비교하는 카드는 어느 구간에 놓일까요?</legend>
+                <div className="implementation-answers">
+                  <button type="button" aria-pressed={answer === 'left'} aria-disabled={correct || undefined}
+                    onClick={() => { if (!correct) setAnswer('left'); }}>피벗보다 작은 왼쪽 구간</button>
+                  <button type="button" aria-pressed={answer === 'right'} aria-disabled={correct || undefined}
+                    onClick={() => { if (!correct) setAnswer('right'); }}>피벗 이상인 오른쪽 구간</button>
+                </div>
+                <p role="status" className={correct ? 'fb ok' : 'fb no'}>
+                  {correct ? '피벗보다 작을 때만 왼쪽 경계와 바꿔요. 피벗과 같은 값은 오른쪽 구간에 남아요.'
+                    : answer !== null ? '지금 비교 중인 값이 피벗보다 작은지 확인해 보세요.' : ''}
+                </p>
+              </fieldset>
+            )}
+            <div className="runbar">
+              <button type="button" disabled={index === 0 && answer === null} onClick={reset}>처음부터</button>
+              <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
+              <button type="button" className="go" disabled={done || (predicting && !correct)}
+                onClick={() => setIndex(index + 1)}>다음 단계</button>
+            </div>
+            <p className="mute sorting-note">{index + 1} / {steps.length} 단계</p>
+          </section>
+        </div>
+        <CoreCode code={quickSortCore} {...quickSortLines(step, steps[index - 1])} open={answer === expected ? [1] : []} />
       </div>
       <div className="implementation-analysis">
         <h3>피벗을 고르면 비교 횟수가 어떻게 달라질까요?</h3>
@@ -131,7 +138,7 @@ export function QuickSortTrace() {
 export function QuickSortExercise() {
   return (
     <JavaExercise draftKey="hg-quick-sort-java-v1" starter={quickSortStarter} sourceOf={quickSortSource}
-      cases={quickSortCases} title="Java로 퀵 정렬 구현하기"
+      cases={quickSortCases} solution={quickSortSolution} title="Java로 퀵 정렬 구현하기"
       instruction="마지막 값을 피벗으로 골라 [lo, hi) 구간을 오름차순으로 정렬해 주세요.">
       <ul className="implementation-rules">
         <li><code>partition</code>은 <code>values[hi - 1]</code>을 피벗으로 잡고 앞에서부터 한 칸씩 읽어요.</li>

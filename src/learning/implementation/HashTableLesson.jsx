@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import CoreCode from './CoreCode.jsx';
 import JavaExercise from './JavaExercise.jsx';
-import { hashTableCases, hashTableExamples, hashTableSource, hashTableStarter, traceHashTable } from './hashTable.js';
+import { hashTableCore } from './coreStructures.js';
+import { hashTableLines } from './coreSteps.js';
+import { hashTableCases, hashTableExamples, hashTableSolution, hashTableSource, hashTableStarter, traceHashTable } from './hashTable.js';
 
 const keyLabel = key => key ?? '끝';
 
@@ -67,6 +70,7 @@ function HashDemo({ example }) {
   const done = step.kind === 'done';
   const bucketOptions = [bucket, (bucket + 1) % bucketCount, (bucket + 3) % bucketCount].sort((a, b) => a - b);
   const relink = frames.find(frame => frame.kind === 'relink');
+  const open = [...(answers.bucket === bucket ? [1] : []), ...(relink && answers.relink === relink.to ? [2] : [])];
   const focusedKey = step.candidate ?? (choosingLink || (done && op === 'add' && !step.found) ? key : undefined);
   const linkedKey = (choosingLink && correct) || done ? relink?.to : undefined;
   const title = op === 'add' ? `${key} 넣기` : op === 'remove' ? `${key} 삭제하기` : `${key} 찾기`;
@@ -74,45 +78,48 @@ function HashDemo({ example }) {
   return (
     <>
       <div className="implementation-workspace">
-        <section className="implementation-card" aria-labelledby="hash-table-heading">
-          <h3 id="hash-table-heading">버킷 배열과 연결 리스트</h3>
-          <Buckets buckets={step.buckets} selected={choosingBucket && waiting ? undefined : bucket} current={focusedKey} connected={linkedKey} />
-          <p className="implementation-state">
-            <span>키 비교 <b>{step.comparisons}회</b></span>
-            <span>저장된 키 <b>{step.buckets.flat().length}개</b></span>
-          </p>
-        </section>
-        <section className="implementation-card" aria-labelledby="hash-action-heading">
-          <h3 id="hash-action-heading">{title}</h3>
-          <p className="mute sorting-note">글자 코드 합 <b>{sum}</b>을 버킷 수 <b>{bucketCount}</b>로 나눈 나머지를 사용해요.</p>
-          <p className="implementation-message" role="status" aria-atomic="true">{describeStep(step, example, bucket, waiting)}</p>
-          {predicting && (
-            <fieldset className="implementation-quiz">
-              <legend>{choosingBucket ? '어느 버킷을 열어야 할까요?' : `${step.from ?? '버킷의 첫 칸'}에서 어디로 이어야 할까요?`}</legend>
-              <div className="implementation-answers">
-                {(choosingBucket ? bucketOptions : [key, step.to]).map(option => (
-                  <button key={option ?? 'end'} type="button" aria-pressed={answer === option} aria-disabled={correct || undefined}
-                    onClick={() => { if (!correct) setAnswers({ ...answers, [step.kind]: option }); }}>
-                    {choosingBucket ? `${option}번 버킷` : keyLabel(option)}
-                  </button>
-                ))}
-              </div>
-              <p role="status" className={correct ? 'fb ok' : 'fb no'}>
-                {correct ? (choosingBucket ? `${sum}을 ${bucketCount}로 나눈 나머지는 ${bucket}예요.`
-                  : '지울 노드를 지나 그다음 노드로 바로 연결해요.')
-                  : answer !== undefined ? (choosingBucket ? '나눗셈의 몫 대신 나머지를 찾아보세요.'
-                    : `${key} 뒤에 오는 키를 찾아보세요.`) : ''}
-              </p>
-            </fieldset>
-          )}
-          <div className="runbar">
-            <button type="button" disabled={index === 0 && answer === undefined}
-              onClick={() => { setIndex(0); setAnswers({}); }}>처음부터</button>
-            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
-            <button type="button" className="go" disabled={done || waiting} onClick={() => setIndex(index + 1)}>다음 단계</button>
-          </div>
-          <p className="mute sorting-note">{index + 1} / {frames.length} 단계</p>
-        </section>
+        <div className="implementation-column">
+          <section className="implementation-card" aria-labelledby="hash-table-heading">
+            <h3 id="hash-table-heading">버킷 배열과 연결 리스트</h3>
+            <Buckets buckets={step.buckets} selected={choosingBucket && waiting ? undefined : bucket} current={focusedKey} connected={linkedKey} />
+            <p className="implementation-state">
+              <span>키 비교 <b>{step.comparisons}회</b></span>
+              <span>저장된 키 <b>{step.buckets.flat().length}개</b></span>
+            </p>
+          </section>
+          <section className="implementation-card" aria-labelledby="hash-action-heading">
+            <h3 id="hash-action-heading">{title}</h3>
+            <p className="mute sorting-note">글자 코드 합 <b>{sum}</b>을 버킷 수 <b>{bucketCount}</b>로 나눈 나머지를 사용해요.</p>
+            <p className="implementation-message" role="status" aria-atomic="true">{describeStep(step, example, bucket, waiting)}</p>
+            {predicting && (
+              <fieldset className="implementation-quiz">
+                <legend>{choosingBucket ? '어느 버킷을 열어야 할까요?' : `${step.from ?? '버킷의 첫 칸'}에서 어디로 이어야 할까요?`}</legend>
+                <div className="implementation-answers">
+                  {(choosingBucket ? bucketOptions : [key, step.to]).map(option => (
+                    <button key={option ?? 'end'} type="button" aria-pressed={answer === option} aria-disabled={correct || undefined}
+                      onClick={() => { if (!correct) setAnswers({ ...answers, [step.kind]: option }); }}>
+                      {choosingBucket ? `${option}번 버킷` : keyLabel(option)}
+                    </button>
+                  ))}
+                </div>
+                <p role="status" className={correct ? 'fb ok' : 'fb no'}>
+                  {correct ? (choosingBucket ? `${sum}을 ${bucketCount}로 나눈 나머지는 ${bucket}예요.`
+                    : '지울 노드를 지나 그다음 노드로 바로 연결해요.')
+                    : answer !== undefined ? (choosingBucket ? '나눗셈의 몫 대신 나머지를 찾아보세요.'
+                      : `${key} 뒤에 오는 키를 찾아보세요.`) : ''}
+                </p>
+              </fieldset>
+            )}
+            <div className="runbar">
+              <button type="button" disabled={index === 0 && answer === undefined}
+                onClick={() => { setIndex(0); setAnswers({}); }}>처음부터</button>
+              <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
+              <button type="button" className="go" disabled={done || waiting} onClick={() => setIndex(index + 1)}>다음 단계</button>
+            </div>
+            <p className="mute sorting-note">{index + 1} / {frames.length} 단계</p>
+          </section>
+        </div>
+        <CoreCode code={hashTableCore[op]} {...hashTableLines(step, op)} open={open} />
       </div>
       <div className="implementation-analysis">
         <h3>키가 같은 버킷에 모이면 어떻게 될까요?</h3>
@@ -139,7 +146,7 @@ export function HashTableTrace() {
 export function HashTableExercise() {
   return (
     <JavaExercise draftKey="hg-hash-table-java-v1" starter={hashTableStarter} sourceOf={hashTableSource}
-      cases={hashTableCases} title="Java로 해시 집합 구현하기"
+      cases={hashTableCases} solution={hashTableSolution} title="Java로 해시 집합 구현하기"
       instruction="버킷 배열과 연결 리스트로 영문 키를 넣고, 찾고, 삭제하는 메서드를 구현해 주세요.">
       <ul className="implementation-rules">
         <li><code>bucketOf(key)</code>는 버킷 번호, <code>heads[bucket]</code>은 그 버킷의 첫 노드 번호예요.</li>

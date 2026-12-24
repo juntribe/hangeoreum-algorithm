@@ -8,7 +8,7 @@ function savedLanguage() {
   try { return localStorage.getItem(storageKey) === 'py' ? 'py' : 'java'; } catch { return 'java'; }
 }
 
-// now: 지금 실행하는 줄, before: 방금 실행한 줄, open: 가림을 풀 번호.
+// now: 이번 단계의 줄, before: 바로 전에 실행한 줄, open: 가림을 풀 번호.
 export default function CoreCode({ code, now, before = [], open, note }) {
   const titleId = useId();
   const [lang, setLang] = useState(savedLanguage);
@@ -35,6 +35,7 @@ export default function CoreCode({ code, now, before = [], open, note }) {
           const state = now.includes(at) ? 'on' : before.includes(at) ? 'was' : undefined;
           return (
             <span key={i} className={state} aria-current={state === 'on' ? 'step' : undefined}>
+              {!parts.length && ' '}
               {parts.map((part, j) => part.hidden
                 ? <i key={j} className="core-gap" role="img" aria-label="가려진 코드">{part.text}</i> : part.text)}
             </span>
@@ -42,7 +43,7 @@ export default function CoreCode({ code, now, before = [], open, note }) {
         })}
       </pre>
       <p className="mute sorting-note">
-        주황 줄이 지금 실행하는 코드예요.{before.length > 0 && ' 파란 줄은 방금 실행했어요.'}
+        {now.length > 0 && '주황 줄이 이번 단계의 코드예요.'}{before.length > 0 && ' 파란 줄은 바로 전에 실행했어요.'}
         {covered && ' ▢▢▢는 예측 퀴즈를 맞히면 열려요.'}{note && ` ${note}`}
       </p>
     </section>

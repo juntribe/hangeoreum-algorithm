@@ -74,6 +74,39 @@ export function traceBst({ op, keys, key }) {
   return steps;
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const bstSolution = `static boolean contains(int node, int key) {
+    if (node == 0) return false;
+    if (key == keys[node]) return true;
+    if (key < keys[node]) return contains(left[node], key);
+    return contains(right[node], key);
+}
+
+static int insert(int node, int key) {
+    if (node == 0) return makeNode(key);
+    if (key < keys[node]) left[node] = insert(left[node], key);
+    else if (key > keys[node]) right[node] = insert(right[node], key);
+    return node;
+}
+
+static int remove(int node, int key) {
+    if (node == 0) return 0;
+    if (key < keys[node]) {
+        left[node] = remove(left[node], key);
+    } else if (key > keys[node]) {
+        right[node] = remove(right[node], key);
+    } else {
+        if (left[node] == 0) return right[node];
+        if (right[node] == 0) return left[node];
+        int successor = right[node];
+        while (left[successor] != 0) successor = left[successor];
+        keys[node] = keys[successor];
+        right[node] = remove(right[node], keys[successor]);
+    }
+    return node;
+}
+`;
+
 export const bstStarter = `static boolean contains(int node, int key) {
     // node가 0이면 빈 자리예요. 현재 키와 비교해 내려갈 쪽을 고르세요.
     return false;

@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import CoreCode from './CoreCode.jsx';
 import JavaExercise from './JavaExercise.jsx';
-import { circularQueueCases, circularQueueSource, circularQueueStarter, circularQueueSteps, queueCapacity } from './circularQueue.js';
+import { circularQueueCore } from './coreStructures.js';
+import { circularQueueLines } from './coreSteps.js';
+import { circularQueueCases, circularQueueSolution, circularQueueSource, circularQueueStarter, circularQueueSteps, queueCapacity } from './circularQueue.js';
 
 const wrapStep = circularQueueSteps.findIndex((step, index) =>
   step.result?.kind === 'added' && step.changed === 0 && circularQueueSteps[index - 1].front > 0) - 1;
@@ -55,44 +58,48 @@ export function CircularQueueTrace() {
   return (
     <>
       <div className="implementation-workspace">
-        <section className="implementation-card circular-queue-board" aria-labelledby="queue-slots">
-          <h3 id="queue-slots">같은 큐를 두 배열로 보기</h3>
-          <QueueCells title="배열 큐 · 앞에서 빼고 당기기" cells={step.linear} front={step.size ? 0 : null}
-            next={step.size < queueCapacity ? step.size : null} moved={step.moved}
-            changed={step.result?.kind === 'added' ? step.size - 1 : null} />
-          <QueueCells title="원형 큐 · 앞 위치만 옮기기" cells={step.ring} front={step.front}
-            next={step.size < queueCapacity && (!question || correct) ? step.nextSlot : null} changed={step.result?.kind === 'added' ? step.changed : null} />
-          <p className="implementation-state">
-            <span>저장한 값 <b>{step.size}/{queueCapacity}개</b></span>
-            <span>원형 큐 앞 위치 <b>{step.front}번</b></span>
-            <span>배열 큐 누적 이동 <b>{step.totalMoves}회</b></span>
-            <span>원형 큐 누적 이동 <b>0회</b></span>
-          </p>
-        </section>
-        <section className="implementation-card" aria-labelledby="queue-step">
-          <h3 id="queue-step">같은 연산 실행하기</h3>
-          <p className="implementation-message" role="status" aria-atomic="true">{stepText(step.result, step.moved)}</p>
-          <p>{next ? <>다음 연산 <code>{operationText(next.operation)}</code></> : '모든 연산이 끝났어요.'}</p>
-          <div className="runbar">
-            <button type="button" disabled={index === 0} onClick={() => { setIndex(0); setAnswers({}); }}>처음부터</button>
-            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
-            <button type="button" className="go" disabled={!next || (Boolean(question) && !correct)}
-              onClick={() => setIndex(index + 1)}>다음 연산</button>
-          </div>
-          {question && (
-            <fieldset className="implementation-quiz">
-              <legend>{question.prompt}</legend>
-              <div className="implementation-answers">
-                {question.options.map((option, choice) => (
-                  <button type="button" key={option} aria-pressed={selected === choice} aria-disabled={correct || undefined}
-                    onClick={() => { if (!correct) setAnswers({ ...answers, [index]: choice }); }}>{option}</button>
-                ))}
-              </div>
-              <p role="status" className={correct ? 'fb ok' : 'fb no'}>{correct ? question.explanation
-                : selected !== undefined ? '배열의 칸은 0번부터 3번까지예요. 마지막 다음 칸이 어디인지 생각해 보세요.' : ''}</p>
-            </fieldset>
-          )}
-        </section>
+        <div className="implementation-column">
+          <section className="implementation-card circular-queue-board" aria-labelledby="queue-slots">
+            <h3 id="queue-slots">같은 큐를 두 배열로 보기</h3>
+            <QueueCells title="배열 큐 · 앞에서 빼고 당기기" cells={step.linear} front={step.size ? 0 : null}
+              next={step.size < queueCapacity ? step.size : null} moved={step.moved}
+              changed={step.result?.kind === 'added' ? step.size - 1 : null} />
+            <QueueCells title="원형 큐 · 앞 위치만 옮기기" cells={step.ring} front={step.front}
+              next={step.size < queueCapacity && (!question || correct) ? step.nextSlot : null} changed={step.result?.kind === 'added' ? step.changed : null} />
+            <p className="implementation-state">
+              <span>저장한 값 <b>{step.size}/{queueCapacity}개</b></span>
+              <span>원형 큐 앞 위치 <b>{step.front}번</b></span>
+              <span>배열 큐 누적 이동 <b>{step.totalMoves}회</b></span>
+              <span>원형 큐 누적 이동 <b>0회</b></span>
+            </p>
+          </section>
+          <section className="implementation-card" aria-labelledby="queue-step">
+            <h3 id="queue-step">같은 연산 실행하기</h3>
+            <p className="implementation-message" role="status" aria-atomic="true">{stepText(step.result, step.moved)}</p>
+            <p>{next ? <>다음 연산 <code>{operationText(next.operation)}</code></> : '모든 연산이 끝났어요.'}</p>
+            <div className="runbar">
+              <button type="button" disabled={index === 0} onClick={() => { setIndex(0); setAnswers({}); }}>처음부터</button>
+              <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
+              <button type="button" className="go" disabled={!next || (Boolean(question) && !correct)}
+                onClick={() => setIndex(index + 1)}>다음 연산</button>
+            </div>
+            {question && (
+              <fieldset className="implementation-quiz">
+                <legend>{question.prompt}</legend>
+                <div className="implementation-answers">
+                  {question.options.map((option, choice) => (
+                    <button type="button" key={option} aria-pressed={selected === choice} aria-disabled={correct || undefined}
+                      onClick={() => { if (!correct) setAnswers({ ...answers, [index]: choice }); }}>{option}</button>
+                  ))}
+                </div>
+                <p role="status" className={correct ? 'fb ok' : 'fb no'}>{correct ? question.explanation
+                  : selected !== undefined ? '배열의 칸은 0번부터 3번까지예요. 마지막 다음 칸이 어디인지 생각해 보세요.' : ''}</p>
+              </fieldset>
+            )}
+          </section>
+        </div>
+        <CoreCode code={circularQueueCore} {...circularQueueLines(step)} open={answers[wrapStep] === 0 ? [1] : []}
+          note="원형 큐의 코드예요." />
       </div>
       <div className="implementation-analysis">
         <h3>꺼내기에서 발생하는 이동 횟수</h3>
@@ -107,7 +114,7 @@ export function CircularQueueTrace() {
 export function CircularQueueExercise() {
   return (
     <JavaExercise draftKey="hg-circular-queue-java-v1" starter={circularQueueStarter} sourceOf={circularQueueSource}
-      cases={circularQueueCases} title="Java로 enqueue와 dequeue 구현하기" instruction="data, front, size를 사용해 원형 큐를 완성하세요.">
+      cases={circularQueueCases} solution={circularQueueSolution} title="Java로 enqueue와 dequeue 구현하기" instruction="data, front, size를 사용해 원형 큐를 완성하세요.">
       <ul className="implementation-rules">
         <li>배열은 4칸이에요. <code>front</code>는 맨 앞 위치, <code>size</code>는 저장 개수예요.</li>
         <li><code>enqueue</code>는 가득 차면 <code>false</code>를 반환해요. 자리가 있으면 값을 넣고 <code>true</code>를 반환해요.</li>

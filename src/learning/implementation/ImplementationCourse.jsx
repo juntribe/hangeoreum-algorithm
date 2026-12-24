@@ -12,9 +12,13 @@ import { advancedLessons } from './advancedLessons.js';
 import { InsertionSortExercise, InsertionSortTrace } from './InsertionSortLesson.jsx';
 import { BinarySearchExercise, BinarySearchTrace } from './BinarySearchLesson.jsx';
 import { LinkedListExercise, LinkedListTrace } from './LinkedListLesson.jsx';
+import CoreCode from './CoreCode.jsx';
 import DynamicArrayExercise from './DynamicArrayExercise.jsx';
+import { dynamicArrayLines } from './coreSteps.js';
+import { dynamicArrayCore } from './coreStructures.js';
 import './implementation.css';
 
+const firstQuiz = dynamicArraySteps.findIndex(step => step.values.length === step.capacity);
 const resizeCosts = dynamicArraySteps.filter(step => step.copied > 0).map(step => step.copied);
 
 function DynamicArrayTrace() {
@@ -36,52 +40,56 @@ function DynamicArrayTrace() {
   return (
     <>
       <div className="implementation-workspace">
-        <section className="implementation-card" aria-labelledby="array-cells">
-          <h3 id="array-cells">배열의 칸</h3>
-          <ol className="implementation-cells">
-            {Array.from({ length: step.capacity }, (_, i) => (
-              <li key={i} data-state={i < step.copied ? 'copied' : i === size - 1 ? 'added' : undefined}>
-                <span>{i}번</span>
-                <b>{i < size ? step.values[i] : '빈칸'}</b>
-                <small>{i < step.copied ? '복사' : i === size - 1 ? '추가' : '\u00a0'}</small>
-              </li>
-            ))}
-          </ol>
-          <p className="implementation-state">
-            <span>저장한 값 <b>{size}개</b></span><span>용량 <b>{step.capacity}칸</b></span>
-            <span>이번 복사 <b>{step.copied}번</b></span><span>누적 복사 <b>{step.totalCopies}번</b></span>
-          </p>
-        </section>
-        <section className="implementation-card" aria-labelledby="array-action">
-          <h3 id="array-action">값을 하나씩 추가하기</h3>
-          <p className="mute">빈칸이 있으면 바로 넣어요. 배열이 꽉 차면 두 배 크기의 배열로 기존 값을 복사하고 새 값을 넣어요.</p>
-          <p role="status" aria-atomic="true" className="implementation-message">
-            {step.copied > 0 && `${step.copied}개를 새 배열에 옮겼어요. `}
-            {size > 0 && `추가한 값은 ${step.values.at(-1)}입니다. `}
-            {next ? <>다음에 넣을 값은 <b>{next.values.at(-1)}</b>입니다.</> : '모든 값을 넣었어요.'}
-          </p>
-          <div className="runbar">
-            <button type="button" disabled={index === 0} onClick={reset}>처음부터</button>
-            <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
-            <button type="button" className="go" disabled={!next || (predicting && !correct)}
-              onClick={() => setIndex(index + 1)}>값 추가</button>
-          </div>
-          {predicting && (
-            <fieldset className="implementation-quiz">
-              <legend>다음 값을 넣을 때 기존 값을 몇 개 복사할까요?</legend>
-              <div className="implementation-answers">
-                {options.map(option => (
-                  <button type="button" key={option} aria-pressed={answer === option} aria-disabled={correct || undefined}
-                    onClick={() => { if (!correct) setAnswers({ ...answers, [index]: option }); }}>{option}개</button>
-                ))}
-              </div>
-              <p role="status" className={correct ? 'fb ok' : 'fb no'}>
-                {correct ? `새 용량은 ${size * 2}칸으로 늘어나고, 기존 값 ${size}개만 복사해요.`
-                  : answer !== undefined ? '현재 배열에 들어 있는 값의 개수를 확인해 보세요.' : ''}
-              </p>
-            </fieldset>
-          )}
-        </section>
+        <div className="implementation-column">
+          <section className="implementation-card" aria-labelledby="array-cells">
+            <h3 id="array-cells">배열의 칸</h3>
+            <ol className="implementation-cells">
+              {Array.from({ length: step.capacity }, (_, i) => (
+                <li key={i} data-state={i < step.copied ? 'copied' : i === size - 1 ? 'added' : undefined}>
+                  <span>{i}번</span>
+                  <b>{i < size ? step.values[i] : '빈칸'}</b>
+                  <small>{i < step.copied ? '복사' : i === size - 1 ? '추가' : '\u00a0'}</small>
+                </li>
+              ))}
+            </ol>
+            <p className="implementation-state">
+              <span>저장한 값 <b>{size}개</b></span><span>용량 <b>{step.capacity}칸</b></span>
+              <span>이번 복사 <b>{step.copied}번</b></span><span>누적 복사 <b>{step.totalCopies}번</b></span>
+            </p>
+          </section>
+          <section className="implementation-card" aria-labelledby="array-action">
+            <h3 id="array-action">값을 하나씩 추가하기</h3>
+            <p className="mute">빈칸이 있으면 바로 넣어요. 배열이 꽉 차면 두 배 크기의 배열로 기존 값을 복사하고 새 값을 넣어요.</p>
+            <p role="status" aria-atomic="true" className="implementation-message">
+              {step.copied > 0 && `${step.copied}개를 새 배열에 옮겼어요. `}
+              {size > 0 && `추가한 값은 ${step.values.at(-1)}입니다. `}
+              {next ? <>다음에 넣을 값은 <b>{next.values.at(-1)}</b>입니다.</> : '모든 값을 넣었어요.'}
+            </p>
+            <div className="runbar">
+              <button type="button" disabled={index === 0} onClick={reset}>처음부터</button>
+              <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 단계</button>
+              <button type="button" className="go" disabled={!next || (predicting && !correct)}
+                onClick={() => setIndex(index + 1)}>값 추가</button>
+            </div>
+            {predicting && (
+              <fieldset className="implementation-quiz">
+                <legend>다음 값을 넣을 때 기존 값을 몇 개 복사할까요?</legend>
+                <div className="implementation-answers">
+                  {options.map(option => (
+                    <button type="button" key={option} aria-pressed={answer === option} aria-disabled={correct || undefined}
+                      onClick={() => { if (!correct) setAnswers({ ...answers, [index]: option }); }}>{option}개</button>
+                  ))}
+                </div>
+                <p role="status" className={correct ? 'fb ok' : 'fb no'}>
+                  {correct ? `새 용량은 ${size * 2}칸으로 늘어나고, 기존 값 ${size}개만 복사해요.`
+                    : answer !== undefined ? '현재 배열에 들어 있는 값의 개수를 확인해 보세요.' : ''}
+                </p>
+              </fieldset>
+            )}
+          </section>
+        </div>
+        <CoreCode code={dynamicArrayCore} {...dynamicArrayLines(step, predicting)}
+          open={answers[firstQuiz] === dynamicArraySteps[firstQuiz].values.length ? [1] : []} />
       </div>
       <div className="implementation-analysis">
         <h3>추가 한 번의 비용을 어떻게 계산할까요?</h3>

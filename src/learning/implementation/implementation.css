@@ -477,7 +477,7 @@ textarea.implementation-editor {
 .implementation-workspace .core-code-heading h3 { margin: 0; }
 .core-code-heading .implementation-answers { margin: 0; }
 .core-code .lab-code, .model-code .lab-code { overflow-x: auto; font-size: 12.5px; }
-.core-code .lab-code span { min-width: max-content; }
+.core-code .lab-code span { min-width: max-content; padding: 0 10px; }
 .core-code .lab-code span.was { background: rgba(47, 111, 237, .2); box-shadow: inset 3px 0 #2f6fed; }
 .core-code .core-gap { color: var(--mute); font-style: normal; }
 .core-code .sorting-note { margin: 8px 0 0; }

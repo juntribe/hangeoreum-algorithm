@@ -48,6 +48,34 @@ export function traceQuickSort(input) {
   return steps;
 }
 
+// 채점을 통과한 뒤에만 보여 준다.
+export const quickSortSolution = `static int partition(int[] values, int lo, int hi) {
+    int pivot = values[hi - 1];
+    int boundary = lo;
+    for (int i = lo; i < hi - 1; i++) {
+        if (values[i] < pivot) {
+            swap(values, boundary, i);
+            boundary++;
+        }
+    }
+    swap(values, boundary, hi - 1);
+    return boundary;
+}
+
+static void quickSort(int[] values, int lo, int hi) {
+    if (hi - lo < 2) return;
+    int p = partition(values, lo, hi);
+    quickSort(values, lo, p);
+    quickSort(values, p + 1, hi);
+}
+
+static void swap(int[] values, int i, int j) {
+    int saved = values[i];
+    values[i] = values[j];
+    values[j] = saved;
+}
+`;
+
 export const quickSortStarter = `static int partition(int[] values, int lo, int hi) {
     // 마지막 값을 피벗으로 잡고 피벗보다 작은 왼쪽 구간을 만들어요.
     // 피벗을 구간의 경계와 바꾸고 새 위치를 반환하세요.

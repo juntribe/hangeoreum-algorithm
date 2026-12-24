@@ -1,40 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bstCases, bstExamples, bstNodes, bstSource, bstStarter, traceBst } from '../src/learning/implementation/bst.js';
+import { bstCases, bstExamples, bstNodes, bstSolution as model, bstSource, bstStarter, traceBst } from '../src/learning/implementation/bst.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
-
-const model = `static boolean contains(int node, int key) {
-    if (node == 0) return false;
-    if (key == keys[node]) return true;
-    if (key < keys[node]) return contains(left[node], key);
-    return contains(right[node], key);
-}
-
-static int insert(int node, int key) {
-    if (node == 0) return makeNode(key);
-    if (key < keys[node]) left[node] = insert(left[node], key);
-    else if (key > keys[node]) right[node] = insert(right[node], key);
-    return node;
-}
-
-static int remove(int node, int key) {
-    if (node == 0) return 0;
-    if (key < keys[node]) {
-        left[node] = remove(left[node], key);
-    } else if (key > keys[node]) {
-        right[node] = remove(right[node], key);
-    } else {
-        if (left[node] == 0) return right[node];
-        if (right[node] == 0) return left[node];
-        int successor = right[node];
-        while (left[successor] != 0) successor = left[successor];
-        keys[node] = keys[successor];
-        right[node] = remove(right[node], keys[successor]);
-    }
-    return node;
-}
-`;
 
 const orderedKeys = root => bstNodes(root).map(({ node }) => node.value);
 

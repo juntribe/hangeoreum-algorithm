@@ -1,35 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { quickSortCases, quickSortExamples, quickSortSource, quickSortStarter, traceQuickSort } from '../src/learning/implementation/quickSort.js';
+import { quickSortCases, quickSortExamples, quickSortSolution as model, quickSortSource, quickSortStarter, traceQuickSort } from '../src/learning/implementation/quickSort.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
-
-const model = `static int partition(int[] values, int lo, int hi) {
-    int pivot = values[hi - 1];
-    int boundary = lo;
-    for (int i = lo; i < hi - 1; i++) {
-        if (values[i] < pivot) {
-            swap(values, boundary, i);
-            boundary++;
-        }
-    }
-    swap(values, boundary, hi - 1);
-    return boundary;
-}
-
-static void quickSort(int[] values, int lo, int hi) {
-    if (hi - lo < 2) return;
-    int p = partition(values, lo, hi);
-    quickSort(values, lo, p);
-    quickSort(values, p + 1, hi);
-}
-
-static void swap(int[] values, int i, int j) {
-    int saved = values[i];
-    values[i] = values[j];
-    values[j] = saved;
-}
-`;
 
 test('quick sort frames preserve the partition boundary and exclude the fixed pivot from recursive ranges', () => {
   const values = quickSortExamples[2].values;

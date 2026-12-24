@@ -1,30 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { circularQueueCases, circularQueueSource, circularQueueStarter, circularQueueSteps } from '../src/learning/implementation/circularQueue.js';
+import { circularQueueCases, circularQueueSolution as model, circularQueueSource, circularQueueStarter, circularQueueSteps } from '../src/learning/implementation/circularQueue.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
 import { implementationHref, parseRoute } from '../src/routes.js';
-
-const model = `
-static int[] data = new int[4];
-static int front = 0;
-static int size = 0;
-
-static boolean enqueue(int value) {
-    if (size == data.length) return false;
-    data[(front + size) % data.length] = value;
-    size++;
-    return true;
-}
-
-static Integer dequeue() {
-    if (size == 0) return null;
-    int value = data[front];
-    front = (front + 1) % data.length;
-    size--;
-    return value;
-}
-`;
 
 test('both queues keep FIFO order even when the ring wraps across the ends', () => {
   for (const step of circularQueueSteps) {

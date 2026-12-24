@@ -1,45 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heapCases, heapExamples, heapLessonSteps, heapSource, heapStarter } from '../src/learning/implementation/heap.js';
+import { heapCases, heapExamples, heapLessonSteps, heapSolution as model, heapSource, heapStarter } from '../src/learning/implementation/heap.js';
 import { gradeSubmission } from '../src/runtimes/judge.js';
 import { runJava } from '../src/runtimes/java.js';
-
-const model = `static int offer(int[] heap, int size, int value) {
-    int i = size;
-    heap[i] = value;
-    while (i > 0) {
-        int p = (i - 1) / 2;
-        if (heap[p] <= heap[i]) break;
-        swap(heap, p, i);
-        i = p;
-    }
-    return size + 1;
-}
-
-static int removeMin(int[] heap, int size) {
-    int minimum = heap[0];
-    int remaining = size - 1;
-    if (remaining == 0) return minimum;
-    heap[0] = heap[remaining];
-    int i = 0;
-    while (2 * i + 1 < remaining) {
-        int left = 2 * i + 1;
-        int right = left + 1;
-        int child = left;
-        if (right < remaining && heap[right] < heap[left]) child = right;
-        if (heap[i] <= heap[child]) break;
-        swap(heap, i, child);
-        i = child;
-    }
-    return minimum;
-}
-
-static void swap(int[] heap, int i, int j) {
-    int old = heap[i];
-    heap[i] = heap[j];
-    heap[j] = old;
-}
-`;
 
 test('heap insertion traces the array index and its parent over two levels without mutating the example', () => {
   const [example] = heapExamples;
