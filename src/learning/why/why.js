@@ -6,6 +6,7 @@
 // 장면 = { at: [지금 도는 코드 줄 이름], say, note: 무대 글자, cells: [{ id, text, pos, row? }], hot: [id], links?: [[자식, 부모]], ... }
 import { coreLines } from '../implementation/coreCode.js';
 import { STRUCTURES } from '../structures.js';
+import { MORE_WHY } from './moreWhy.js';
 
 const code = (java, py) => ({ java: coreLines(java), py: coreLines(py) });
 
@@ -133,6 +134,7 @@ function prefixStory() {
 }
 
 const ITEMS = [
+  ...MORE_WHY,
   {
     id: 'hash', tool: 'hash', layout: 'slots', story: hashStory,
     need: '"이거 이미 있나?"를 바로 알아야 할 때',

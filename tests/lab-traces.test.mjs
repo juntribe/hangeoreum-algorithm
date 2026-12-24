@@ -5,6 +5,9 @@ import { ARRAY_TITLE, arrayCells, traceFrames, traceMeta } from '../src/learning
 import { viewFor } from '../src/learning/lab/labViews.js';
 
 const SCRIPT = {
+  array: [['add', 5], ['add', 6], ['get', 1], ['get', 9], ['remove', 0], ['remove', 4], ['add', 3]],
+  'linked-list': [['find', 18], ['find', 77], ['insert', '14-6'], ['insert', '9-20'], ['insert', '14-6'], ['insert', '77-1'], ['remove', 14], ['remove', 20], ['find', 20]],
+  'union-find': [['find', 2], ['find', 2], ['same', '2-3'], ['same', '2-5'], ['unite', '6-2'], ['unite', '6-2'], ['unite', '5-1'], ['find', 5]],
   stack: [['push', 5], ['peek'], ['pop'], ['pop'], ['pop']],
   queue: [['append', 7], ['popleft'], ['appendleft', 1], ['pop'], ['popleft']],
   hash: [['add', 'choi'], ['add', 'kim'], ['has', 'lee'], ['has', 'kim'], ['remove', 'park'], ['remove', 'park']],

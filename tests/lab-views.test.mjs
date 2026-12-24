@@ -47,13 +47,16 @@ test('힙 실험실 대본을 따라가도 무대가 늘 상태와 맞다', () =
 
 // 모든 실험실이 새 무대를 가지고, 대본을 따라가며 상태와 맞는 그림을 낸다.
 const SCRIPT = {
+  array: [['add', 5], ['add', 6], ['get', 1], ['get', 9], ['remove', 0], ['remove', 4], ['add', 3]],
+  'linked-list': [['find', 18], ['find', 77], ['insert', '14-6'], ['insert', '9-20'], ['insert', '14-6'], ['insert', '77-1'], ['remove', 14], ['remove', 20], ['find', 20]],
+  'union-find': [['find', 2], ['find', 2], ['same', '2-3'], ['same', '2-5'], ['unite', '6-2'], ['unite', '6-2'], ['unite', '5-1'], ['find', 5]],
   stack: [['push', 5], ['peek'], ['pop'], ['pop'], ['pop']],
   queue: [['append', 7], ['popleft'], ['appendleft', 1], ['pop'], ['popleft'], ['popleft'], ['popleft']],
   hash: [['add', 'choi'], ['add', 'kim'], ['has', 'lee'], ['remove', 'park']],
   bst: [['find', 60], ['insert', 65], ['insert', 90], ['insert', 95], ['insert', 99], ['find', 99]],
   graph: [['neighbors', 'D'], ['bfs', 'A'], ['connect', 'F-G'], ['bfs', 'G']],
 };
-const valuesOf = (lab, state) => (lab.id === 'hash' ? state.order : lab.id === 'graph' ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : state);
+const valuesOf = (lab, state) => (lab.id === 'hash' ? state.order : lab.id === 'array' ? state.values : lab.id === 'linked-list' ? state.values.filter(value => value !== null) : lab.id === 'union-find' ? state.parent.map((_, x) => x) : lab.id === 'graph' ? ['A', 'B', 'C', 'D', 'E', 'F', 'G'] : state);
 
 test('모든 실험실에 무대가 있다', () => {
   for (const lab of LABS) assert.equal(typeof viewFor(lab.id), 'function', lab.id);
@@ -68,7 +71,7 @@ test('스택·큐·해시·BST·그래프 무대가 대본을 따라가도 상�
       const v = view(st, mark);
       const expected = id === 'graph' ? valuesOf(lab, st) : valuesOf(lab, st);
       const shown = id === 'graph' ? { ...v, blocks: v.blocks.map(b => ({ ...b, text: b.text.split('·')[0] })) } : v;
-      checkView(shown, expected, { manyHot: id === 'bst' || id === 'graph' });
+      checkView(shown, expected, { manyHot: ['bst', 'graph', 'linked-list', 'union-find'].includes(id) });
       return v;
     };
     check(state, {});
