@@ -3,8 +3,10 @@
 // (3) 그 연산을 Python·Java 코드 한 줄로 보여 준다. 상태는 바꾸지 않고 늘 새 상태를 돌려준다.
 
 import { STRUCTURES } from '../structures.js';
+import { LAB_COLOR, choices } from './labTools.js';
+import { array, linkedList, unionFind } from './moreLabs.js';
 
-export const LAB_COLOR = { base: '#9aa5ae', hot: '#2f6fed', out: '#f08a24', ok: '#00a862', shelf: '#e2ecf7' };
+export { LAB_COLOR };
 
 const q = text => JSON.stringify(text);
 
@@ -12,23 +14,6 @@ const q = text => JSON.stringify(text);
 export const HASH_SLOTS = 7;
 export const codeSum = key => [...String(key)].reduce((sum, char) => sum + char.codePointAt(0), 0);
 export const slotOf = key => codeSum(key) % HASH_SLOTS;
-
-// 오답 선택지를 정답과 겹치지 않게 만든다.
-function choices(right, wrongs, labelOf = String) {
-  const seen = new Set([String(right)]);
-  const options = [{ t: labelOf(right), ok: true }];
-  for (const wrong of wrongs) {
-    if (options.length >= 3) break;
-    if (wrong === undefined || seen.has(String(wrong))) continue;
-    seen.add(String(wrong));
-    options.push({ t: labelOf(wrong), ok: false });
-  }
-  // 값이 하나뿐이면 오답 후보가 없으니 "비었다"는 착각을 오답으로 둔다.
-  if (options.length < 2) options.push({ t: '아무것도 안 나와요', ok: false });
-  // 정답 위치가 늘 첫째가 되지 않게 값으로 정해진 순서로 돌린다.
-  const shift = codeSum(String(right)) % options.length;
-  return [...options.slice(shift), ...options.slice(0, shift)];
-}
 
 const stack = {
   id: 'stack',
@@ -523,10 +508,10 @@ const graph = {
 };
 
 // 이름·순서는 세 화면이 함께 쓰는 structures.js를 따른다.
-const ALL = [stack, queue, heap, bst, hash, graph];
+const ALL = [array, stack, queue, linkedList, heap, bst, hash, unionFind, graph];
 export const LABS = STRUCTURES.flatMap(({ id, name, rule }) => ALL.filter(lab => lab.id === id).map(lab => Object.assign(lab, { title: name, rule })));
 export const labById = id => LABS.find(lab => lab.id === id) ?? null;
-export const labFor = tool => LABS.find(lab => lab.tool === tool) ?? null;
+export const labFor = tool => LABS.find(lab => lab.tool && lab.tool === tool) ?? null;
 
 // 넣을 값의 기본값: 숫자 자료구조는 아직 없는 작은 수, 해시는 예시 이름 중 하나.
 const NAMES = ['choi', 'jung', 'kang', 'yoon', 'han', 'lim', 'oh', 'seo', 'shin', 'kwon'];

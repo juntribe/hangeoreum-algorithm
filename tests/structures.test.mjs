@@ -11,12 +11,12 @@ import { STRUCTURES, structureOf, structureOfCourse } from '../src/learning/stru
 import { WHY } from '../src/learning/why/why.js';
 
 const order = STRUCTURES.map(item => item.id);
-const inOrder = ids => ids.every((id, i) => i === 0 || order.indexOf(ids[i - 1]) < order.indexOf(id));
 
 test('세 화면이 같은 이름·순서·규칙·비용을 쓴다', () => {
   assert.equal(new Set(order).size, order.length);
   const why = WHY.filter(item => item.kind !== 'technique');
-  assert.ok(inOrder(why.map(item => item.id)) && inOrder(LABS.map(lab => lab.id)));
+  assert.deepEqual(why.map(item => item.id), order);
+  assert.deepEqual(LABS.map(lab => lab.id), order);
   for (const item of why) for (const key of ['name', 'rule', 'costs', 'note']) assert.equal(item[key], structureOf(item.id)[key], item.id);
   for (const lab of LABS) assert.deepEqual([lab.title, lab.rule], [structureOf(lab.id).name, structureOf(lab.id).rule]);
   for (const { rule, costs } of STRUCTURES) assert.ok(rule && costs.length >= 3 && costs.every(row => row.op && row.why && /O\(.+\)$/.test(row.cost)));

@@ -2,7 +2,8 @@
 // 줄 이름은 labTraces.js가 단계마다 강조할 줄을 고를 때 쓴다.
 // 가림(⟦1:…⟧)은 실행 전에 예측을 묻는 연산에만 두고, 예측을 맞혀 실행하면 열린다.
 import { coreLines, functionOf } from '../implementation/coreCode.js';
-import { bstCore, hashTableCore, heapCore, stackCore } from '../implementation/coreStructures.js';
+import { unionFindCore } from '../implementation/coreAlgorithms.js';
+import { bstCore, dynamicArrayCore, hashTableCore, heapCore, linkedListCore, stackCore } from '../implementation/coreStructures.js';
 
 const stack = { push: functionOf(stackCore, 0), pop: functionOf(stackCore, 1), peek: functionOf(stackCore, 2) };
 
@@ -155,10 +156,87 @@ link|    graph[b].append(a)`),
   },
 };
 
-export const LAB_CORE = { stack, queue, hash: hashTableCore, heap, bst: { find: bstCore.find, insert: bstCore.insert }, graph };
+const array = {
+  add: dynamicArrayCore,
+  get: {
+    java: coreLines(`
+|static int get(int index) {
+get|    return ⟦1:data[index]⟧;
+|}`),
+    py: coreLines(`
+|def get(index):
+get|    return ⟦1:data[index]⟧`),
+  },
+  remove: {
+    java: coreLines(`
+|static int remove(int index) {
+look|    int value = data[index];
+shift|    for (int i = index; i < size - 1; i++) {
+shift|        data[i] = ⟦1:data[i + 1]⟧;
+shift|    }
+shrink|    size--;
+shrink|    return value;
+|}`),
+    py: coreLines(`
+|def pop(index):
+|    global size
+look|    value = data[index]
+shift|    for i in range(index, size - 1):
+shift|        data[i] = ⟦1:data[i + 1]⟧
+shrink|    size -= 1
+shrink|    return value`),
+  },
+};
+
+const linkedList = {
+  insert: functionOf(linkedListCore, 0),
+  remove: functionOf(linkedListCore, 1),
+  find: {
+    java: coreLines(`
+|static int find(int value) {
+start|    int node = head;
+compare|    while (node != -1
+compare|            && values[node] != value) {
+next|        node = ⟦1:next[node]⟧;
+|    }
+return|    return node;
+|}`),
+    py: coreLines(`
+|def find(value):
+start|    node = head
+compare|    while node != -1 and values[node] != value:
+next|        node = ⟦1:next[node]⟧
+return|    return node`),
+  },
+};
+
+const findCore = functionOf(unionFindCore, 0);
+const sameCore = {
+  java: coreLines(`
+|
+|static boolean same(int a, int b) {
+same|    return find(a) == find(b);
+|}`),
+  py: coreLines(`
+|
+|def same(a, b):
+same|    return find(a) == find(b)`),
+};
+const unionFind = {
+  find: findCore,
+  unite: unionFindCore,
+  same: { java: [...findCore.java, ...sameCore.java], py: [...findCore.py, ...sameCore.py] },
+};
+
+export const LAB_CORE = {
+  array, 'linked-list': linkedList, 'union-find': unionFind, stack, queue, hash: hashTableCore, heap, bst: { find: bstCore.find, insert: bstCore.insert }, graph,
+};
 
 // 핵심 코드 아래에 덧붙이는 한 줄: 화면에 없는 도우미와 실전에서 쓰는 도구.
 export const LAB_CORE_NOTE = {
+  array: 'data는 칸이 정해진 배열이고 size는 담은 개수예요. 실전에서는 Java ArrayList, Python list를 불러 써요.',
+  'linked-list': '노드를 번호로 불러요. values에는 값, next에는 다음 노드 번호가 있고 -1은 끝이에요. head는 맨 앞 노드예요.',
+  'union-find': 'parent에는 부모 번호가 있고, 자기 자신을 가리키면 대표예요. size는 대표가 거느린 무리의 크기예요.',
   stack: 'grow는 배열을 늘리는 도우미예요. 실전에서는 Java ArrayDeque, Python list를 불러 써요.',
   queue: '구현 과정의 원형 큐와 같은 배열이고, 꽉 차면 늘리는 것만 달라요. 앞에서 넣고 빼도 배열 속 값은 그대로 있고 front만 움직여서 1걸음이에요. 실전에서는 Java ArrayDeque, Python deque를 불러 써요.',
   hash: 'heads에는 버킷마다 첫 노드 번호가, next에는 다음 노드 번호가 있고 0은 끝이에요. 실전에서는 Java HashSet, Python set을 불러 써요.',

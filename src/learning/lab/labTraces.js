@@ -11,12 +11,16 @@
 
 import { GRAPH_NODES, HASH_SLOTS, adjacency, bstTree, codeSum, slotOf } from './labs.js';
 import { LAB_CORE } from './labCore.js';
+import { climb, findRoot, listOrder } from './moreLabs.js';
 
 const show = list => (list.length ? list.join(' ') : '(비어 있음)');
 
 // ---------- 표 머리(연산을 고르기만 해도 보여 줄 수 있게 따로 둔다) ----------
 const STACK_COLS = ['값', '스택 (아래→위)'], QUEUE_COLS = ['값', '줄 (앞→뒤)'], HASH_COLS = ['key', '코드 합', '버킷', '결과'], BST_COLS = ['node', 'x', '결과'];
 const COLS = {
+  array: { add: ['size', '용량', '값'], get: ['index', '값'], remove: ['size', '옮긴 값', '배열'] },
+  'linked-list': { insert: ['anchor', 'node', 'next[node]', 'next[anchor]'], remove: ['anchor', 'target', 'next[anchor]'], find: ['node', '값', '결과'] },
+  'union-find': { find: ['x', 'parent[x]', '결과'], unite: ['a', 'b', '결과'], same: ['a의 대표', 'b의 대표', '결과'] },
   stack: { push: STACK_COLS, pop: STACK_COLS, peek: STACK_COLS },
   queue: { append: QUEUE_COLS, appendleft: QUEUE_COLS, popleft: QUEUE_COLS, pop: QUEUE_COLS },
   hash: { add: HASH_COLS, has: HASH_COLS, remove: HASH_COLS },
@@ -198,6 +202,83 @@ function graphTrace(state, op, value, result) {
   return frames;
 }
 
+// ---------- 동적 배열 ----------
+function arrayTrace(state, op, value, result) {
+  const { values, capacity } = state, n = values.length, after = result.state;
+  if (op === 'get') return [frame(state, { touched: value }, result.note, ['get'], ['칸 열기', String(value), String(result.result)], [value])];
+  if (op === 'add') {
+    const full = n === capacity;
+    const frames = [frame(state, {}, `값 ${n}개, 칸 ${capacity}개예요. ` + (full ? '꽉 차서 먼저 늘려야 해요.' : '빈칸이 있어요.'), ['check'], ['빈칸 확인', String(n), String(capacity), String(value)])];
+    if (full) frames.push(frame({ values, capacity: after.capacity }, {}, `${after.capacity}칸짜리 새 배열을 만들고 값 ${n}개를 같은 순서로 옮겨요.`, ['grow'], ['두 배로 늘려 옮기기', String(n), String(after.capacity), String(value)], values.map((_, i) => i)));
+    frames.push(frame(after, { touched: n }, result.note, ['put'], ['맨 뒤에 넣기', String(n + 1), String(after.capacity), String(value)], [n]));
+    return frames;
+  }
+  const moved = n - 1 - value;
+  return [
+    frame(state, { touched: value }, `[${value}]의 ${values[value]}을(를) 기억해 두고 뺄 거예요.`, ['look'], ['뺄 값 보기', String(n), '–', show(values)], [value]),
+    frame(after, {}, result.note, moved ? ['shift', 'shrink'] : ['shrink'], [moved ? '뒤의 값 당기기' : '맨 뒤 빼기', String(n - 1), moved + '개', show(after.values)], after.values.map((_, i) => i).slice(value)),
+  ];
+}
+
+// ---------- 연결 리스트 ----------
+function listTrace(state, op, value, result) {
+  const after = result.state;
+  if (op === 'find') {
+    const frames = result.path.map((node, i) => {
+      const seen = result.path.slice(0, i + 1), hit = state.values[node] === value;
+      return frame(state, { path: seen }, hit ? result.note : `${node}번 노드의 값은 ${state.values[node]}이에요. ${value}이(가) 아니니 next를 따라가요.`,
+        hit ? ['compare', 'return'] : i ? ['compare', 'next'] : ['start', 'compare', 'next'], ['값 비교', String(node), String(state.values[node]), hit ? '찾음' : '달라요'], [node]);
+    });
+    if (result.result === '-1') frames.push(frame(state, { path: result.path }, result.note, ['compare', 'return'], ['끝', '-1', '–', '없음'], [result.path.at(-1)]));
+    return frames;
+  }
+  const anchor = result.path[0];
+  if (op === 'insert') {
+    const node = result.path[1], old = state.next[anchor];
+    const middle = { values: after.values, next: state.next.map((to, i) => (i === node ? old : to)) };
+    const row = (doing, own, back) => [doing, String(anchor), String(node), own, back];
+    return [
+      frame(state, { path: [anchor] }, `${anchor}번 노드(${state.values[anchor]}) 바로 뒤에 넣을 거예요. 새 노드는 ${node}번이에요.`, ['insert'], row('넣을 자리', '–', String(old)), [anchor]),
+      frame(middle, { path: [node] }, `새 노드의 next를 먼저 ${old === -1 ? '끝(-1)으로 둬요.' : `${old}번(${state.values[old]})에 이어요. 이렇게 해야 뒤쪽을 잃어버리지 않아요.`}`, ['link'], row('새 노드 잇기', String(old), String(old)), [node]),
+      frame(after, { path: [anchor, node] }, result.note, ['join'], row('앞 노드 잇기', String(old), String(node)), [anchor, node]),
+    ];
+  }
+  const target = state.next[anchor];
+  if (target === -1) return [frame(state, { path: [anchor] }, result.note, ['target'], ['뺄 노드 보기', String(anchor), '-1', '-1'], [anchor])];
+  return [
+    frame(state, { path: [anchor, target] }, `뺄 노드는 ${anchor}번 바로 뒤의 ${target}번(${state.values[target]})이에요.`, ['target'], ['뺄 노드 보기', String(anchor), String(target), String(target)], [anchor, target]),
+    frame(after, { path: [anchor] }, result.note, ['skip'], ['건너뛰어 잇기', String(anchor), String(target), String(state.next[target])], [anchor]),
+  ];
+}
+
+// ---------- 유니온 파인드 ----------
+function unionTrace(state, op, value, result) {
+  if (op === 'find') {
+    const path = climb(state.parent, value), root = path.at(-1), { moved } = findRoot(state, value);
+    const frames = path.slice(0, -1).map((x, i) => frame(state, { path: path.slice(0, i + 1) }, `${x}번의 부모는 ${state.parent[x]}번이에요. 대표가 아니니 위로 가요.`, ['climb'], ['위로 가기', String(x), String(state.parent[x]), '–'], [x]));
+    frames.push(frame(state, { path }, moved.length ? `${root}번은 자기 자신을 가리켜요. 대표를 찾았어요.` : result.note, ['root'], ['대표 찾음', String(root), String(root), '대표 ' + root], [root]));
+    if (moved.length) frames.push(frame(result.state, { path: [root, ...moved] }, result.note, ['climb', 'root'], ['대표 바로 아래로', moved.join(', '), String(root), '대표 ' + root], [root, ...moved]));
+    return frames;
+  }
+  const [x, y] = String(value).split('-').map(Number);
+  const first = findRoot(state, x), second = findRoot(first.state, y), a = first.root, b = second.root;
+  const names = (doing, outcome) => [doing, String(a), String(b), outcome];
+  if (op === 'same') {
+    return [
+      frame(first.state, { path: first.path }, `${x}번에서 위로 따라가니 대표는 ${a}번이에요.`, ['climb', 'root'], [`find(${x})`, String(a), '–', '–'], first.path),
+      frame(second.state, { path: second.path }, `${y}번에서 위로 따라가니 대표는 ${b}번이에요.`, ['climb', 'root'], names(`find(${y})`, '–'), second.path),
+      frame(result.state, { path: result.path }, result.note, ['same'], names('대표 비교', result.result), result.path),
+    ];
+  }
+  const roots = [...new Set([a, b])];
+  if (a === b) return [frame(result.state, { path: roots }, result.note, ['find'], names('대표 찾기', result.result), roots)];
+  const frames = [frame(second.state, { path: roots }, `${x}번의 대표는 ${a}번(${state.size[a]}명), ${y}번의 대표는 ${b}번(${state.size[b]}명)이에요.`, ['find'], names('대표 찾기', '–'), roots)];
+  const [big, small] = result.path;
+  if (big !== a) frames.push(frame(second.state, { path: roots }, `${b}번 무리가 더 커요. 큰 무리의 대표가 남도록 a와 b를 바꿔요.`, ['swap'], ['a와 b 바꾸기', String(big), String(small), '–'], roots));
+  frames.push(frame(result.state, { path: result.path }, result.note, ['join'], ['작은 쪽 잇기', String(big), String(small), result.result], result.path));
+  return frames;
+}
+
 // lab.apply가 돌려준 result(오류 아님)를 단계들로 풀어낸다.
 export function traceFrames(lab, state, op, value, result) {
   switch (lab.id) {
@@ -206,6 +287,9 @@ export function traceFrames(lab, state, op, value, result) {
     case 'heap': return heapTrace(state, op, value, result);
     case 'bst': return bstTrace(state, op, value, result);
     case 'graph': return graphTrace(state, op, value, result);
+    case 'array': return arrayTrace(state, op, value, result);
+    case 'linked-list': return listTrace(state, op, value, result);
+    case 'union-find': return unionTrace(state, op, value, result);
     default: return [frame(result.state, {}, result.note, [], null)];
   }
 }
@@ -222,6 +306,12 @@ export function arrayCells(labId, state, mark = {}) {
       for (const key of state.order) drawers[slotOf(key)].push(key);
       return drawers.map((drawer, i) => ({ label: `${i}번`, text: drawer.join(', ') || '·', slots: [i], hot: i === mark.slot, empty: !drawer.length }));
     }
+    case 'array': return Array.from({ length: state.capacity }, (_, i) => ({ label: `[${i}]`, text: String(state.values[i] ?? '·'), slots: [i], hot: i === mark.touched, empty: i >= state.values.length }));
+    case 'linked-list': {
+      const order = listOrder(state);
+      return state.values.map((value, node) => ({ label: `[${node}]` + (order.includes(node) ? ` ${order.indexOf(node) + 1}번째` : ''), text: value === null ? '·' : `${value} → ${state.next[node]}`, slots: [node], hot: onPath.has(node), empty: value === null }));
+    }
+    case 'union-find': return state.parent.map((to, x) => ({ label: `[${x}]`, text: String(to), slots: [x], hot: onPath.has(x) }));
     case 'bst': return state.map((value, k) => ({ label: `${k + 1}번째`, text: String(value), slots: [k], hot: onPath.has(value) }));
     case 'graph': {
       const adj = adjacency(state.edges);
@@ -232,6 +322,7 @@ export function arrayCells(labId, state, mark = {}) {
 }
 
 export const ARRAY_TITLE = {
+  array: '배열로 보면 (점은 빈칸)', 'linked-list': '노드 번호로 보면 (값 → next)', 'union-find': 'parent 배열로 보면 (칸 = 원소, 값 = 부모)',
   stack: '배열로 보면 (아래→위)', queue: '줄 순서로 보면 (앞→뒤)', heap: '배열로 보면 (나무를 위에서 아래로, 왼쪽에서 오른쪽으로 적은 것)',
   hash: '버킷으로 보면 (칸 = 버킷 번호)', bst: '넣은 순서로 보면', graph: '인접 리스트로 보면 (점: 이웃들)',
 };

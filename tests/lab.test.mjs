@@ -6,6 +6,9 @@ import { parseRoute } from '../src/routes.js';
 
 // 실험실마다 처음 상태에서 정해진 연산을 차례로 해 보며 모든 단계를 검사한다.
 const SCRIPT = {
+  array: [['add', 5], ['add', 6], ['get', 1], ['get', 9], ['remove', 0], ['remove', 4], ['add', 3]],
+  'linked-list': [['find', 18], ['find', 77], ['insert', '14-6'], ['insert', '9-20'], ['insert', '14-6'], ['insert', '77-1'], ['remove', 14], ['remove', 20], ['find', 20]],
+  'union-find': [['find', 2], ['find', 2], ['same', '2-3'], ['same', '2-5'], ['unite', '6-2'], ['unite', '6-2'], ['unite', '5-1'], ['find', 5]],
   stack: [['push', 5], ['peek'], ['pop'], ['pop'], ['pop'], ['pop']],
   queue: [['append', 7], ['popleft'], ['appendleft', 1], ['pop'], ['popleft'], ['popleft'], ['popleft'], ['popleft']],
   hash: [['add', 'choi'], ['add', 'kim'], ['has', 'lee'], ['has', 'nope'], ['remove', 'park'], ['remove', 'park']],
@@ -18,6 +21,13 @@ const SCRIPT = {
 function expectedAnswer(lab, state, op, value, result) {
   if (lab.id === 'hash') return result.slot + '번 버킷';
   if (lab.id === 'heap' && op === 'push') return String(result.state[0]);
+  if (lab.id === 'array' && op !== 'get') return result.cost - 1 + '개';
+  if (lab.id === 'linked-list') {
+    if (op === 'find') return result.cost + '개';
+    const to = op === 'insert' ? result.state.next[result.path[1]] : result.state.next[result.path[0]];
+    return to === -1 ? '없음(-1)' : String(result.state.values[to]);
+  }
+  if (lab.id === 'union-find') return op === 'find' ? result.result + '번' : op === 'same' ? (result.result === 'True' ? '같은 무리예요' : '다른 무리예요') : result.path[0] + '번';
   if (lab.id === 'bst') return (op === 'insert' && result.result !== '이미 있음' ? result.path.length - 1 : result.path.length) + '번';
   if (lab.id === 'graph' && op === 'neighbors') return result.path.length - 1 + '개';
   if (lab.id === 'graph') return Math.max(...Object.values(result.dist)) + '단계';
@@ -28,6 +38,7 @@ test('실험실마다 아는 도구를 쓰고 id가 겹치지 않는다', () => 
   const tools = new Set(TOOLS.map(item => item.id));
   assert.equal(new Set(LABS.map(lab => lab.id)).size, LABS.length);
   for (const lab of LABS) {
+    if (!lab.tool) continue; // 도구 도감에 카드가 없는 자료구조
     assert.ok(tools.has(lab.tool), lab.id);
     assert.equal(labFor(lab.tool), lab);
   }
@@ -41,7 +52,7 @@ test('연산마다 결과·코드·걸음이 있고, 설명은 list와 견주지
     for (const [op, value] of SCRIPT[lab.id]) {
       const result = lab.apply(state, op, value);
       if (result.error) {
-        assert.ok(['stack', 'queue', 'heap'].includes(lab.id), lab.id + ' should not error');
+        assert.ok(['array', 'linked-list', 'stack', 'queue', 'heap'].includes(lab.id), lab.id + ' should not error');
         continue;
       }
       assert.ok(result.note && result.py && result.java, `${lab.id} ${op}`);
@@ -91,7 +102,7 @@ test('해시 버킷 번호는 글자 코드 합을 버킷 수로 나눈 나머�
 });
 
 test('3D 항목 id는 겹치지 않는다(같은 값이 여럿이어도)', () => {
-  for (const lab of LABS) {
+  for (const lab of LABS.filter(item => item.items)) {
     let state = lab.initial();
     const extra = SCRIPT[lab.id].concat([['add', 'jung'], ['append', 4], ['push', 4], ['push', 4], ['append', 4]]);
     for (const [op, value] of extra) {

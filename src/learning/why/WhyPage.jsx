@@ -66,7 +66,7 @@ function WhyStory({ item }) {
           <div className="n">{step} / {last}</div>
           <p>{frame.say}</p>
         </div>
-        <CoreCode code={item.code} now={frame.at} />
+        <CoreCode code={item.code} now={frame.at} note={item.codeNote} />
       </div>
     </div>
   );

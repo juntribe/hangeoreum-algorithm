@@ -17,7 +17,7 @@ test('모든 연산에 두 언어의 핵심 코드가 있고, 예측을 묻는 �
   for (const lab of LABS) {
     for (const { id, needsValue } of lab.ops) {
       const code = LAB_CORE[lab.id][id];
-      const value = { hash: 'kim', bst: 60, graph: id === 'connect' ? 'F-G' : 'A' }[lab.id] ?? 5;
+      const value = { hash: 'kim', bst: 60, graph: id === 'connect' ? 'F-G' : 'A', array: 1, 'linked-list': id === 'insert' ? '14-6' : 14, 'union-find': id === 'find' ? 2 : '2-5' }[lab.id] ?? 5;
       const asks = Boolean(lab.predict(lab.initial(), id, needsValue ? value : undefined));
       for (const lang of ['java', 'py']) {
         assert.equal(shown(code[lang], []).includes('▢▢▢'), asks, `${lab.id} ${id} ${lang}`);
@@ -104,3 +104,45 @@ test('그래프: 보이는 Java 코드의 거리와 이웃이 실험실과 같�
   // 마지막 점 G는 이어진 곳이 없어 빈 줄이다.
   assert.deepEqual(run(javaOf('graph'), body.join('\n')), [...GRAPH_NODES.map(node => graph[node].join(' ')), ...GRAPH_NODES.map(node => String(dist[node] ?? -1))]);
 });
+
+// 보이는 Java 코드로 같은 연산을 하고, 돌려준 값과 마지막 배열이 실험실과 같은지 본다.
+function sameAsLab(id, helpers, members, script, callOf, tail, stateRows) {
+  test(`${id}: 보이는 Java 코드가 실험실과 같은 값과 상태를 만든다`, () => {
+    const lab = LABS.find(item => item.id === id);
+    let state = lab.initial();
+    const body = [], expected = [];
+    for (const [op, value] of script) {
+      const result = lab.apply(state, op, value);
+      assert.ok(!result.error, result.error);
+      callOf(op, value, state, result, body, expected);
+      state = result.state;
+    }
+    assert.deepEqual(run(helpers + members, [...body, tail].join('\n')), [...expected, ...stateRows(state)]);
+  });
+}
+const print = (body, call) => body.push(`System.out.println(${call.replace(/;$/, '')});`);
+
+sameAsLab('array', 'static int[] data = {7, 2, 9, 4};\nstatic int size = 4;\n', javaOf('array'),
+  [['add', 5], ['remove', 1], ['get', 2], ['add', 8], ['remove', 4], ['remove', 0]],
+  (op, value, state, result, body, expected) => {
+    if (op === 'add') body.push(`add(${value});`);
+    else { print(body, `${op}(${value})`); expected.push(String(result.result)); }
+  },
+  'System.out.println(size + " " + data.length); for (int i = 0; i < size; i++) System.out.println(data[i]);',
+  state => [`${state.values.length} ${state.capacity}`, ...state.values.map(String)]);
+
+sameAsLab('linked-list', 'static int head = 0;\nstatic int[] values = {14, 9, 18, 0, 0, 0, 0, 0};\nstatic int[] next = {2, -1, 1, -1, -1, -1, -1, -1};\n', javaOf('linked-list'),
+  [['insert', '14-6'], ['find', 9], ['remove', 6], ['insert', '9-20'], ['remove', 20], ['find', 77]],
+  (op, value, state, result, body, expected) => {
+    if (op === 'insert') body.push(`values[${result.path[1]}] = ${value.split('-')[1]};`, result.java);
+    else { print(body, result.java); expected.push(result.result === '없음' ? 'null' : String(result.result)); }
+  },
+  'for (int n = head; n != -1; n = next[n]) System.out.println(values[n]);',
+  state => { const rows = []; for (let n = 0; n !== -1; n = state.next[n]) rows.push(String(state.values[n])); return rows; });
+
+const sameOnly = fullCode(LAB_CORE['union-find'].same.java).split('\n\n')[1];
+sameAsLab('union-find', 'static int[] parent = {0, 0, 1, 0, 4, 4, 6};\nstatic int[] size = {4, 2, 1, 1, 2, 1, 1};\n', fullCode(LAB_CORE['union-find'].unite.java) + '\n' + sameOnly,
+  [['same', '2-5'], ['find', 2], ['unite', '6-5'], ['unite', '5-6'], ['unite', '6-3'], ['same', '2-5'], ['find', 6]],
+  (op, value, state, result, body, expected) => { print(body, result.java); expected.push(String(result.result).toLowerCase()); },
+  'for (int p : parent) System.out.println(p);',
+  state => state.parent.map(String));

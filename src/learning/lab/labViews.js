@@ -1,3 +1,4 @@
+import { listOrder } from './moreLabs.js';
 import { GRAPH_NODES, GRAPH_POS, HASH_SLOTS, adjacency, bstTree, slotOf } from './labs.js';
 
 // 실험실 3D 장면(visualization/labScene.js)에 넘길 그림 설명을 만든다. three.js 없이 계산만 해서 테스트할 수 있다.
@@ -205,5 +206,60 @@ export function graphView(state, mark = {}) {
   };
 }
 
-export const LAB_VIEWS = { stack: stackView, queue: queueView, hash: hashView, heap: heapView, bst: bstView, graph: graphView };
+// 칸이 한 줄로 놓인 무대. 동적 배열은 값이 칸을 옮겨 다니고, 연결 리스트는 값이 제자리에 있고 관만 바뀐다.
+function cellRow(count) {
+  const gap = 2.5, w = 2.2, base = .75, xOf = i => (i - (count - 1) / 2) * gap;
+  return {
+    base, xOf, end: xOf(count - 1) + 2.6,
+    platforms: Array.from({ length: count }, (_, i) => slab('cell-' + i, xOf(i), 0, w, w, base, DRAWER.base)),
+    marks: Array.from({ length: count }, (_, i) => ({ id: 'idx-' + i, text: `[${i}]`, x: xOf(i), y: .5, z: w / 2 + .3, size: .85 })),
+    bounds: { minX: xOf(0) - 1.6, maxX: xOf(count - 1) + 4, minZ: -2.4, maxZ: 2.4, maxY: 4.4 },
+  };
+}
+
+export function arrayView({ values, capacity }, mark = {}) {
+  const { base, xOf, end, platforms, marks, bounds } = cellRow(capacity), ids = occurrenceIds(values, 'a-');
+  const blocks = values.map((value, i) => ({ id: ids[i], slot: i, text: String(value), x: xOf(i), y: base, z: 0, hot: i === mark.touched,
+    tip: `data[${i}] = ${value}\n` + (i === values.length - 1 ? '마지막 값: 다음 값은 이 뒤에 들어가요' : `빼면 뒤의 ${values.length - 1 - i}개를 당겨야 해요`) }));
+  return { platforms, plates: [], marks, blocks, pipes: [], robot: { x: end, y: 0, z: .3 }, focus: null, bounds };
+}
+
+export function linkedListView(state, mark = {}) {
+  const { base, xOf, end, platforms, marks, bounds } = cellRow(state.values.length), order = listOrder(state), onPath = new Set(mark.path ?? []);
+  const blocks = state.values.flatMap((value, node) => (value === null ? [] : [{ id: 'n-' + node, slot: node, text: String(value), x: xOf(node), y: base, z: 0, hot: onPath.has(node),
+    tip: `${node}번 노드 · 값 ${value}\nnext → ${state.next[node] === -1 ? '없음 (끝)' : state.next[node] + '번 노드'}` }]));
+  // 순서는 자리가 아니라 연결이 정한다. 블록 위 표시가 순서다.
+  for (const { slot, x } of blocks) marks.push({ id: 'order-' + slot, text: order.includes(slot) ? `${order.indexOf(slot) + 1}번째` : '잇는 중', x, y: base + 1.7, z: .95, size: .8 });
+  const pipes = blocks.filter(({ slot }) => state.next[slot] !== -1).map(({ slot }) => ({ id: 'next-' + slot, from: 'n-' + slot, to: 'n-' + state.next[slot], arch: 2.6 + Math.abs(state.next[slot] - slot) * .35, hot: onPath.has(slot) && onPath.has(state.next[slot]) }));
+  return { platforms, plates: [], marks, blocks, pipes, robot: { x: end, y: 0, z: .3 }, focus: null, bounds: { ...bounds, maxY: 6 } };
+}
+
+export function unionFindView({ parent }, mark = {}) {
+  const gap = 2.4, onPath = new Set(mark.path ?? []);
+  const kids = x => parent.flatMap((to, i) => (to === x && i !== x ? [i] : []));
+  // 자식이 없는 원소부터 왼쪽에서 오른쪽으로 자리를 주고, 부모는 자식들의 가운데에 둔다.
+  const spots = new Map();
+  let leaves = 0;
+  const place = (x, depth) => {
+    const under = kids(x).map(kid => place(kid, depth + 1));
+    const column = under.length ? (under[0] + under.at(-1)) / 2 : leaves++;
+    spots.set(x, { column, depth });
+    return column;
+  };
+  parent.forEach((to, x) => { if (to === x) place(x, 0); });
+  const levels = Math.max(2, ...[...spots.values()].map(spot => spot.depth + 1)), width = Math.max(9, leaves * gap);
+  const stage = tierStage(levels, width, d => (d === 0 ? '대표' : `${d}칸 아래`), true);
+  const blocks = parent.map((to, x) => {
+    const { column, depth } = spots.get(x);
+    return { id: 'u-' + x, slot: x, text: String(x), x: (column - (leaves - 1) / 2) * gap, y: stage.top(depth), z: stage.zOf(depth), hot: onPath.has(x), tip: `${x}번\n` + (to === x ? '대표 (부모가 자기 자신)' : `부모 ${to}번`) };
+  });
+  const pipes = parent.flatMap((to, x) => (to === x ? [] : [{ id: 'pipe-' + x, from: 'u-' + to, to: 'u-' + x, foot: true, hot: onPath.has(x) && onPath.has(to) }]));
+  return {
+    platforms: stage.platforms, plates: stage.plates, marks: [], blocks, pipes, focus: null,
+    robot: { x: width / 2 + 1.6, y: stage.top(levels - 1), z: stage.zOf(levels - 1) },
+    bounds: { minX: -width / 2 - EXT - 1.6, maxX: width / 2 + 3.4, minZ: stage.back, maxZ: stage.front(levels - 1) + 2, maxY: stage.top(0) + 2 },
+  };
+}
+
+export const LAB_VIEWS = { array: arrayView, 'linked-list': linkedListView, 'union-find': unionFindView, stack: stackView, queue: queueView, hash: hashView, heap: heapView, bst: bstView, graph: graphView };
 export const viewFor = labId => LAB_VIEWS[labId] ?? null;
