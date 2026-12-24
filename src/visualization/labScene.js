@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { canvasTex, createEnvironment, createRobot, createStage, createStageTip, faceTex, fitPoints, lin } from './stage3d.js';
 
 /*
-  자료구조 실험실과 경주의 도형 및 애니메이션.
+  자료구조 실험실과 '왜 자료구조를 쓸까?'의 도형 및 애니메이션.
   밝은 무대 위에 값이 새겨진 입체 블록, 굵은 관, 층 단, 큰 로봇을 그린다.
   무엇을 어디에 둘지는 실험실마다 view 함수(src/learning/lab/labViews.js)가 정하고, 여기서는 그 설명대로 그리고 움직이기만 한다.
 
@@ -13,7 +13,6 @@ import { canvasTex, createEnvironment, createRobot, createStage, createStageTip,
     marks:     [{ id, text, x, y, z, size? }]   앞을 보는 작은 글자판 (예: 칸 번호 "[3]"), size는 높이(기본 .6)
     blocks:    [{ id, text, x, y, z, hot, tip }] 값 블록. y는 블록 바닥 높이, hot이면 주황
     pipes:     [{ id, from, to, hot, arch, low, foot }] 두 블록(id)을 잇는 관. arch만큼 가운데를 들어 올려 다른 블록 위로 넘기고, low면 바닥에 붙인다. foot이면 부모 블록 앞 바닥에서 나와 단을 타고 내려가 앞면 숫자를 가리지 않는다
-    bars:      [{ id, x, z, w, d, h, color, text, name }] 높이가 자라는 막대(경주). text는 막대 위, name은 막대 앞
     robot:     { x, y, z } | null               로봇이 설 자리
     focus:     { x, y, z, box } | null          카메라 따라가기가 다가갈 곳. box: 이때 화면에 함께 담을 점 [{x,y,z}]
     bounds:    { minX, maxX, minZ, maxZ, maxY }  전체 보기에 담을 범위
@@ -153,39 +152,6 @@ export function createLabScene(host, canvas) {
     paintGlow();
   }
 
-  /* ---------- 막대(경주) ---------- */
-  const barGeo = shared(new RoundedBoxGeometry(1, 1, 1, 4, .06));
-  const bars = new Map();
-  function syncBars(list = []) {
-    const want = new Set();
-    for (const b of list) {
-      want.add(b.id);
-      let o = bars.get(b.id);
-      if (!o) {
-        const m = new T.Mesh(barGeo, new T.MeshStandardMaterial({ roughness: .45 })); m.castShadow = true; m.receiveShadow = true;
-        m.scale.set(b.w, .01, b.d); m.position.set(b.x, .005, b.z); world.add(m);
-        o = { node: m, h: .01, text: null, name: null, val: null, color: null };
-        bars.set(b.id, o);
-      }
-      if (o.color !== b.color) { o.node.material.color.copy(lin(b.color)); o.color = b.color; }
-      if (o.name !== b.name) {
-        if (o.nameNode) dispose(o.nameNode);
-        const { t, a } = chipTex(b.name, { font: 64, mono: false, bg: 'rgba(255,255,255,.92)' });
-        const n = new T.Mesh(new T.PlaneGeometry(1.15 * a, 1.15), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
-        n.position.set(b.x, .75, b.z + b.d / 2 + .9); world.add(n); o.nameNode = n; o.name = b.name;
-      }
-      if (o.text !== b.text) {
-        if (o.valNode) dispose(o.valNode);
-        const { t, a } = chipTex(b.text, { font: 64, mono: false, bg: 'rgba(255,255,255,.95)' });
-        const n = new T.Mesh(new T.PlaneGeometry(1.15 * a, 1.15), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
-        world.add(n); o.valNode = n; o.text = b.text;
-      }
-      o.target = b.h; o.x = b.x; o.z = b.z; o.w = b.w; o.d = b.d;
-      if (reduce) o.h = b.h;
-    }
-    for (const [k, o] of bars) if (!want.has(k)) { dispose(o.node); if (o.nameNode) dispose(o.nameNode); if (o.valNode) dispose(o.valNode); bars.delete(k); }
-  }
-
   /* ---------- 관 ---------- */
   const pipeMat = new T.MeshStandardMaterial({ color: lin(PIPE), roughness: .45, metalness: .15 });
   const pipeHot = new T.MeshStandardMaterial({ color: lin(0xff7a45), roughness: .45, metalness: .1 });
@@ -243,7 +209,7 @@ export function createLabScene(host, canvas) {
   const pads = () => { const h = host.clientHeight || 440; return { padTop: Math.min(.2, 56 / h), padBottom: Math.min(.12, 34 / h) }; };
   function overviewPose() {
     const b = view?.bounds ?? { minX: -6, maxX: 6, minZ: -4, maxZ: 4, maxY: 3 };
-    // 그림이 실제로 차지하는 점(블록·막대·로봇·글자판)이 있으면 그것으로, 없으면 범위 상자로 맞춘다.
+    // 그림이 실제로 차지하는 점(블록·로봇·글자판)이 있으면 그것으로, 없으면 범위 상자로 맞춘다.
     const points = [];
     const box = (x, y, z, w, h, d) => { for (const sx of [-w / 2, w / 2]) for (const sy of [0, h]) for (const sz of [-d / 2, d / 2]) points.push({ x: x + sx, y: y + sy, z: z + sz }); };
     if (view?.fitBounds) {
@@ -255,8 +221,6 @@ export function createLabScene(host, canvas) {
     for (const o of view?.marks ?? []) { const size = o.size ?? .6; box(o.x, o.y - size / 2, o.z, size * (1 + o.text.length * .6), size, 0); }
     for (const o of view?.plates ?? []) box(o.x, o.y - .5, o.z, 3, 1, .6);
     if (view?.robot) box(view.robot.x, view.robot.y ?? 0, view.robot.z, 1.9, 3.1, 1);
-    // 막대는 다 자랐을 때 높이(bounds.maxY)까지 비워 둬서 자라는 동안 카메라가 흔들리지 않게 한다.
-    for (const o of view?.bars ?? []) box(o.x, 0, o.z, o.w + 2.6, b.maxY, o.d + 1.8);
     if (!points.length) box((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.maxY, b.maxZ - b.minZ);
     return fitPoints(cam, OFF, points, { minDistance: 13, ...pads() });
   }
@@ -303,7 +267,7 @@ export function createLabScene(host, canvas) {
   let first = true;
   function set(v) {
     view = v;
-    syncPlatforms(v.platforms); syncPlates(v.plates); syncMarks(v.marks); syncBlocks(v.blocks); syncBars(v.bars);
+    syncPlatforms(v.platforms); syncPlates(v.plates); syncMarks(v.marks); syncBlocks(v.blocks);
     pipeList = v.pipes ?? []; pipesDirty = true;
     moveRobot(v.robot);
     const b = v.bounds;
@@ -344,12 +308,6 @@ export function createLabScene(host, canvas) {
         moving = true;
       } else o.node.position.copy(o.to);
       o.lift += (o.liftT - o.lift) * Math.min(1, dt * 10); o.node.position.y += o.lift;
-    }
-    for (const o of bars.values()) {
-      o.h += (o.target - o.h) * Math.min(1, dt * 9); if (Math.abs(o.target - o.h) < .005) o.h = o.target;
-      const h = Math.max(.01, o.h); // 막대는 단(높이 .35) 위에 선다
-      o.node.scale.set(o.w, h, o.d); o.node.position.set(o.x, .35 + h / 2, o.z);
-      o.valNode.position.set(o.x, .35 + h + 1, o.z + o.d / 2 + .1);
     }
     if (!reduce) environment.moveClouds(dt);
     for (let i = leaving.length - 1; i >= 0; i--) {
