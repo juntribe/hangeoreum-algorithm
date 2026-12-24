@@ -6,6 +6,7 @@ import { buildReviewPrompt, mentionsAbsent, parseReview } from '../src/learning/
 import { DAILY_LIMIT, refundOne, remainingToday, spendOne } from '../src/learning/review/quota.js';
 import { REVIEW_PROBLEMS, reviewConfigFor } from '../src/learning/review/reviewProblems.js';
 import { BASIC_TOPIC, topicFor } from '../src/learning/review/topics.js';
+import { LIMITS, withinLimits } from '../src/learning/review/limits.js';
 import { aiReview, basicReview, canReview, isRateLimited, makeVerifier, ruleReview } from '../src/learning/review/review.js';
 import { aiConfigured } from '../src/learning/review/aiClient.js';
 import { problemCases } from '../src/learning/cases.js';
@@ -427,6 +428,64 @@ test('robustness 지적은 실제로 틀리는 입력일 때만 남고, 아니�
   assert.equal(empty.kind, 'none');
   const real = await aiReview({ problem, source: SUBWAY, results: [], lang: 'java', verify: async () => true }, answer('3 2 1 3\n1 2 20\n2 3 20'));
   assert.equal(real.kind, 'robustness');
+  // 확인하지 못한 지적은 보여 주지 않는다
   const broken = await aiReview({ problem, source: SUBWAY, results: [], lang: 'java', verify: async () => { throw new Error('x'); } }, answer('3 2 1 3\n1 2 20\n2 3 20'));
-  assert.equal(broken.kind, 'robustness');
+  assert.equal(broken.kind, 'none');
+});
+
+test('모든 문제에 입력 제한이 있고, 채점 입력은 모두 제한을 지킨다', () => {
+  assert.deepEqual(Object.keys(LIMITS).sort(), problems.map(p => p.id).sort());
+  for (const p of problems) for (const c of problemCases(p)) assert.equal(withinLimits(p.id, c.input), true, `${p.id}: ${JSON.stringify(c.input)}`);
+  for (const [id, c] of Object.entries(REVIEW_PROBLEMS)) assert.equal(withinLimits(id, c.retestInput), true, id);
+  assert.equal(withinLimits('없는-문제', '1'), null);
+});
+
+test('범위·개수·줄 나눔·보장을 어긴 입력은 제한 밖이다', () => {
+  for (const [id, input] of [
+    ['subway-dijkstra', '3 2 1 3\n1 2 40\n2 3 20'], // 비용 20 초과
+    ['subway-dijkstra', '2 1 1 100\n1 100 5'],
+    ['subway-dijkstra', '3 2 1 3\n1 2 20'], // 간선이 모자람
+    ['subway-dijkstra', '3 1 1 3 1 2 20'], // 한 줄에 다 적음
+    ['bridge-cost', '10 0'],
+    ['power-restore', '11 1\n1 1 1 1 1 1 1 1 1 1 1\n1 10 5'],
+    ['locker-search', '3 5\n9 5 1'], // 오름차순이 아님
+    ['folder-size', '3\n1 1 1\n2 3\n3 2'], // 트리가 아님
+    ['course-party', '3 2 1\n1 2 1\n1 3 1'], // 돌아올 수 없음
+    ['course-sudoku-four', '1 1 3 4\n3 4 1 2\n2 1 4 3\n4 3 2 0'], // 해가 없음
+    ['fruit-stock', '1\nout apple 1'],
+    ['add-two', ''],
+  ]) assert.equal(withinLimits(id, input), false, `${id}: ${JSON.stringify(input)}`);
+});
+
+test('제한 밖 입력에서만 답이 다른 지적은 모범 풀이와 답이 달라도 보여 주지 않는다', async () => {
+  const problem = byId('subway-dijkstra');
+  // 최단 거리는 최대 6×20=120이라 무한대 200은 제한 안에서 안전하지만, 비용 150짜리 입력에서는 답이 달라진다.
+  const source = SUBWAY.replaceAll('10000', '200');
+  const verify = makeVerifier(javaRun, { lang: 'java', source, reference: SUBWAY });
+  const outside = '3 2 1 3\n1 2 150\n2 3 150';
+  assert.equal(await verify(outside), true);
+  const reply = (kind, input, fixText = '무한대 200이 작아서 틀려요.') => async () => JSON.stringify({ good: 'g', kind, fixLine: 1, fixText, retest: '큰 비용', retestInput: input, code: '' });
+  const ask = (...args) => aiReview({ problem, source, results: [], lang: 'java', verify }, reply(...args));
+  assert.equal((await ask('robustness', outside)).kind, 'none');
+  // 종류를 readability로 적어도 '틀려요'라고 하면 같은 확인을 거친다
+  assert.equal((await ask('readability', '3 2 1 3\n1 2 20\n2 3 20')).kind, 'none');
+  // 지적은 멀쩡하고 테스트 입력만 제한 밖이면 입력만 바꾼다
+  const swapped = await ask('readability', outside, '하는 일이 드러나게 함수로 나눠요.');
+  assert.equal(swapped.kind, 'readability');
+  assert.notEqual(swapped.retestInput, outside);
+  assert.equal(swapped.retest, reviewConfigFor(problem).retest);
+});
+
+test('검증기: 학습자 코드만 시간 초과면 실제로 틀린 것이고, 실행기 고장은 확인 실패다', async () => {
+  const verifier = failure => makeVerifier(async ({ source }) => {
+    if (source === 'mine') throw failure;
+    return { replay: { out: '1', err: null } };
+  }, { lang: 'py', source: 'mine', reference: 'ref' });
+  assert.equal(await verifier(new DOMException('늦음', 'TimeoutError'))('1'), true);
+  await assert.rejects(verifier(new Error('고장'))('1'), /고장/);
+});
+
+test('다른 문제를 풀라는 답은 도전 문장으로 바꾼다', () => {
+  const text = '{"good":"g","kind":"none","fixLine":0,"fixText":"그대로 유지하고 다른 문제를 풀어 보세요.","retest":"r","retestInput":"","code":""}';
+  assert.equal(parseReview(text, 'x', [], 'java', '도전!').fix.text, '도전!');
 });
