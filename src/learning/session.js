@@ -4,6 +4,7 @@ import { autoFocus, cleanFocus } from '../visualization/focus.js';
 import { legendOf } from '../visualization/legend.js';
 import { normalizeOutput } from '../runtimes/judge.js';
 import { createRunner } from '../runtimes/runner.js';
+import { javaGuide } from './javaGuide.js';
 import { problemCases } from './cases.js';
 import { makeVerifier } from './review/review.js';
 
@@ -76,8 +77,19 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     ed.value = lines.join('\n'); ed.dispatchEvent(new Event('input')); showImports();
   });
 
+  // ③ 풀이 코드: 단계(step.line)는 Python 줄 번호라서, Java를 고르면 이어 둔 Java 줄로 바꿔 강조한다.
+  let guide = null;
+  function showGuideCode(){
+    const ready = javaGuide(prob.id);
+    guide = lang === 'java' ? ready : null;
+    $('code').innerHTML = (guide?.code ?? prob.code).map(l => `<div>${sxLine(l, Boolean(guide))}</div>`).join('');
+    for (const button of $('guideLang').children) button.setAttribute('aria-pressed', button.dataset.lang === lang);
+    $('guideLangNote').hidden = lang !== 'java' || Boolean(ready);
+  }
+  const guideLines = step => (guide ? guide.lines[step?.line] ?? [] : [step?.line]);
+
   function loadProblemEditor(p){
-    $('code').innerHTML = p.code.map(l => `<div>${sxLine(l, false)}</div>`).join('');
+    showGuideCode();
     $('which').innerHTML = p.ex.map((e,i) => `<option value="${i}">예제 ${i+1} 입력 불러오기</option>`).join('');
     $('gwhich').innerHTML = p.ex.map((e,i) => `<option value="${i}">예제 ${i+1} 따라가기</option>`).join('');
     $('mine').value = p.ex[0][0];
@@ -454,7 +466,8 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
         changed: cur > 0 && JSON.stringify(previous[name]) !== JSON.stringify(value),
       })),
     });
-    [...$("code").children].forEach((el, index) => el.classList.toggle("on", mode === "guide" && index === step?.line));
+    const nowLines = guideLines(step);
+    [...$("code").children].forEach((el, index) => el.classList.toggle("on", mode === "guide" && nowLines.includes(index)));
     if (mode === "code" && step?.line) revealLine(step.line);
     placeHL();
     if (scene && extentSteps !== steps) { extentSteps = steps; scene.setExtent(steps.map(s => ({items: s.items || [], meta: metaOf(s)}))); }
@@ -738,14 +751,23 @@ export function mountLearningSession(root, { onStep, onMode, onLock, onPlaying, 
     $('solutionDialog').close();
     ed.focus({preventScroll:true});
   });
-  $('lang').onchange = () => {
+  // ②와 ③은 같은 언어를 쓴다. ③에서 바꾸면 보던 단계에 그대로 머문다.
+  function changeLang(next){
     cancelRun();
     showRunStatus('');
     $('solutionDialog').close();
-    lang = $('lang').value; store.set('hg-lang', lang);
-    ed.value = store.get(codeKey()) ?? starter(); syncEditor(); runLabel(); startCode();
+    lang = next; $('lang').value = lang; store.set('hg-lang', lang);
+    ed.value = store.get(codeKey()) ?? starter(); syncEditor(); runLabel(); showGuideCode();
     $('runOutput').hidden = true; $('judge').innerHTML = ''; $('banner').innerHTML = ''; $('impNote').innerHTML = '';
-  };
+  }
+  $('lang').onchange = () => { changeLang($('lang').value); startCode(); };
+  listen($('guideLang'), 'click', e => {
+    const next = e.target.dataset.lang;
+    if (!next || next === lang) return;
+    changeLang(next);
+    const nowLines = guideLines(steps[cur]);
+    [...$('code').children].forEach((el, index) => el.classList.toggle('on', nowLines.includes(index)));
+  });
 
   let sceneRequested = false;
   function ensureScene(){
