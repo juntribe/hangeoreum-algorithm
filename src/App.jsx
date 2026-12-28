@@ -10,6 +10,8 @@ import { ResetLearned } from './learning/BeginnerPath.jsx';
 import HomeGuide from './learning/HomeGuide.jsx';
 import { readLearnedTools, readLevel, readSkipLock, writeLearnedTools, writeLevel, writeSkipLock } from './learning/onboarding.js';
 import { readSolved, writeSolved } from './learning/step0/progress.js';
+import { readComplexity, writeComplexity } from './learning/complexity/complexityProgress.js';
+import { nextProblem } from './learning/nextUp.js';
 import { MENU, go, parseRoute, toolHref } from './routes.js';
 import LearnPage from './learning/LearnPage.jsx';
 import { LEVELS, drillLocked } from './learning/onboarding.js';
@@ -105,6 +107,8 @@ export default function App() {
   const [skipLock, setSkipLock] = useState(readSkipLock);
   const [step0Solved, setStep0Solved] = useState(readSolved);
 
+  const [complexity, setComplexity] = useState(readComplexity);
+
   useEffect(() => { writeProgress(progress); }, [progress]);
 
   useLayoutEffect(() => {
@@ -189,12 +193,23 @@ export default function App() {
     });
   }
 
+  const finishComplexity = useCallback(id => {
+    setComplexity(previous => {
+      if (previous.includes(id)) return previous;
+      const next = [...previous, id];
+      writeComplexity(next);
+      return next;
+    });
+  }, []);
+
   const openPath = () => go(toolHref());
   const levelMenu = { level, onLevel: chooseLevel, learned, onReset: resetLearned, skipLock, onSkipLock: chooseSkipLock };
   const titleOf = id => displayTitle(problems.find(item => item.id === id), !approaches[id]);
   const recent = problems.find(item => item.id === progress.lastId);
   const recentSolved = progress.records[progress.lastId]?.status === 'solved';
   const recentProblem = recent && { title: titleOf(recent.id), label: recentSolved ? '복습하기' : '이어서 풀기', onClick: resumeProblem };
+
+  const upNext = nextProblem(problems, progress, problem.id);
 
   function resumeProblem() {
     const nextId = progress.lastId;
@@ -210,7 +225,7 @@ export default function App() {
       <main>
         {route.page === 'home' && (
           <div className="page-wrap">
-            <HomeGuide level={level} onLevel={chooseLevel} learned={learned} skipLock={skipLock} step0Solved={step0Solved}
+            <HomeGuide level={level} onLevel={chooseLevel} learned={learned} skipLock={skipLock} step0Solved={step0Solved} complexity={complexity}
               problems={problems} progress={progress} titleOf={titleOf} recentProblem={recentProblem} onTry={tryTool} onSelect={selectProblem} onResume={resumeProblem}
               onTools={openPath} go={go} />
           </div>
@@ -218,7 +233,7 @@ export default function App() {
         {route.page === 'learn' && (
           <div className="page-wrap">
             <LearnPage route={route} level={level} learned={learned} onLearn={learnTool} resets={resets}
-              step0Solved={step0Solved} onSolved={solveStep0} onTry={tryTool} onPractice={selectProblem} />
+              step0Solved={step0Solved} onSolved={solveStep0} complexity={complexity} onComplexity={finishComplexity} onTry={tryTool} onPractice={selectProblem} />
           </div>
         )}
         {route.page === 'problems' && (
@@ -234,6 +249,7 @@ export default function App() {
           <ProblemWorkspace key={problem.id} problem={problem} initialMode={progress.records[problem.id]?.mode}
             approach={approaches[problem.id]} solved={progress.records[problem.id]?.status === 'solved'}
             level={level} learned={learned} skipLock={skipLock} onLearn={learnTool} onOpenPath={openPath}
+            next={upNext && { title: titleOf(upNext.id), onClick: () => selectProblem(upNext.id) }}
             onReview={reviewApproach} onActivity={recordActivity} onApproachComplete={completeApproach} />
         )}
       </main>

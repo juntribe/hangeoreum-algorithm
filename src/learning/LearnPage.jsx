@@ -14,12 +14,12 @@ import { CARD_TOOLS, STARTER_TOOLS, UNLOCK_COUNT, learnedCount } from './onboard
 import { toolLabel } from './judgments.js';
 import { go, complexityHref, csHref, implementationHref, labHref, toolHref, whyHref } from '../routes.js';
 
-function LearnNav({ route, learned, step0Solved }) {
+function LearnNav({ route, learned, step0Solved, complexity }) {
   const here = (sub, id = null) => (route.sub === sub && (id === null || route.id === id) ? 'page' : undefined);
   return (
     <nav className="learn-nav" aria-label="배우기">
       <a href="#/learn/step0" aria-current={here('step0')}><span>0. 생각 기초</span><small>{step0Solved.length}/{STEP0.length}</small></a>
-      <a href={complexityHref()} aria-current={here('complexity')}><span>1. 시간 복잡도</span><small>{LESSON_TABS.length}</small></a>
+      <a href={complexityHref()} aria-current={here('complexity')}><span>1. 시간 복잡도</span><small>{complexity.length}/{LESSON_TABS.length}</small></a>
       <a href={toolHref()} aria-current={route.sub === 'tools' && !route.id ? 'page' : undefined}>
         <span>2. 도구 도감</span><small>{learnedCount(learned)}/{UNLOCK_COUNT}</small>
       </a>
@@ -69,11 +69,11 @@ function ToolPage({ item, learned, onLearn, resets, onTry, onPractice }) {
   );
 }
 
-export default function LearnPage({ route, level, learned, onLearn, resets, step0Solved, onSolved, onTry, onPractice }) {
+export default function LearnPage({ route, level, learned, onLearn, resets, step0Solved, onSolved, complexity, onComplexity, onTry, onPractice }) {
   const tool = route.sub === 'tools' && CARD_TOOLS.find(item => item.tool === route.id);
   let body;
   if (route.sub === 'complexity') {
-    body = <ComplexityLesson tabId={route.id} />;
+    body = <ComplexityLesson tabId={route.id} onDone={onComplexity} />;
   } else if (route.sub === 'implementation') {
     body = <ImplementationCourse pageId={route.id} view={route.view} />;
   } else if (route.sub === 'why') {
@@ -91,7 +91,7 @@ export default function LearnPage({ route, level, learned, onLearn, resets, step
   }
   return (
     <div className="learn-layout">
-      <LearnNav route={route} learned={learned} step0Solved={step0Solved} />
+      <LearnNav route={route} learned={learned} step0Solved={step0Solved} complexity={complexity} />
       <div className="learn-body">{body}</div>
     </div>
   );

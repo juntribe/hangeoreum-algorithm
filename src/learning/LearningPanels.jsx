@@ -9,6 +9,7 @@ import { indexProblemId } from './cs/dbIndex.js';
 import { cacheProblemId } from './cs/lruCache.js';
 import { callStackExampleFor } from './cs/callStack.js';
 import ThinkStep from './ThinkStep.jsx';
+import { lessonsFor } from './nextUp.js';
 import CodeReview from './review/CodeReview.jsx';
 
 // 문제 화면 3단계: ① 생각하기 → ② 코드 쓰기 → ③ 풀이 보기. 순서를 보여 주지만 잠그지는 않는다.
@@ -18,7 +19,7 @@ const tabs = [
   {mode: "guide", id: "tabGuide", label: "③ 풀이 보기"},
 ];
 
-export default function LearningPanels({mode, onMode, problem, approach, solved = false, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath, graded = null}) {
+export default function LearningPanels({mode, onMode, problem, approach, solved = false, onReview, onReasonSaved, level, learned, skipLock, onLearn, onOpenPath, next = null, graded = null}) {
   const problemId = problem.id;
   const csExample = callStackExampleFor(problemId);
   const starter = level === 'beginner' ? starterFor(problemId) : null;
@@ -74,7 +75,7 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
       </div>
       <div id="codePane" role="tabpanel" aria-labelledby="tabCode" hidden={mode !== "code"}>
         <div className="runbar editor-toolbar">
-          <select id="lang" aria-label="언어"><option value="py">Python</option><option value="java">Java</option></select>
+          <select id="lang" aria-label="언어"><option value="java">Java</option><option value="py">Python</option></select>
           <button className="go" id="run">▶ 실행</button>
           <button id="stopRun" hidden>실행 중지</button>
           <button id="reset">처음 코드로</button>
@@ -90,6 +91,13 @@ export default function LearningPanels({mode, onMode, problem, approach, solved 
           <div className="judge" id="judge"></div>
           <div id="impNote"></div>
           <div id="banner"></div>
+          {graded && (
+            <div className="next-up">
+              {next ? <button type="button" className="go" onClick={next.onClick}>다음 문제: {next.title} ▶</button>
+                : <a className="pn-link" href="#/drill">모두 통과했어요! 빠른 판단 연습하기</a>}
+              {lessonsFor(problem).map(({ href, label }) => <a key={href} className="pn-link" href={href}>{label}</a>)}
+            </div>
+          )}
         </section>
         {graded && <CodeReview key={graded.source} problem={problem} graded={graded} />}
       </div>

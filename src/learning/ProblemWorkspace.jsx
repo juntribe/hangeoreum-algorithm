@@ -91,7 +91,7 @@ function ProblemExamples({ problem, revealSolution }) {
   );
 }
 
-export default function ProblemWorkspace({ problem, initialMode = 'think', approach, solved, level, learned, skipLock, onLearn, onOpenPath, onReview, onActivity, onApproachComplete }) {
+export default function ProblemWorkspace({ problem, initialMode = 'think', approach, solved, level, learned, skipLock, onLearn, onOpenPath, next, onReview, onActivity, onApproachComplete }) {
   const root = useRef(null);
   const session = useRef(null);
   const [entryMode] = useState(initialMode);
@@ -140,7 +140,7 @@ export default function ProblemWorkspace({ problem, initialMode = 'think', appro
       <LearningPanels mode={mode} onMode={nextMode => session.current?.selectMode(nextMode)}
         problem={problem} approach={approach} solved={solved} onReview={plan => onReview(problem.id, plan)} onReasonSaved={() => onActivity(problem.id, mode, 'working')}
         level={level} learned={learned} skipLock={skipLock} onLearn={onLearn} onOpenPath={onOpenPath}
-        graded={graded?.problemId === problem.id ? graded : null} />
+        next={next} graded={graded?.problemId === problem.id ? graded : null} />
     </div>
   );
 }

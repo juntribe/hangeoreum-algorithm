@@ -1,18 +1,14 @@
 import { useState } from 'react';
+import { readLanguage, writeLanguage } from '../language.js';
 
 export const coreLanguages = { java: 'Java', py: 'Python' };
-const storageKey = 'hg-core-lang';
 
-function savedLanguage() {
-  try { return localStorage.getItem(storageKey) === 'py' ? 'py' : 'java'; } catch { return 'java'; }
-}
-
-// 핵심 코드의 언어. 구현 과정과 실험실이 같은 선택을 기억한다.
+// 핵심 코드의 언어. 문제 화면과 같은 선택을 읽고 쓴다.
 export function useCoreLanguage() {
-  const [lang, setLang] = useState(savedLanguage);
+  const [lang, setLang] = useState(readLanguage);
   function choose(next) {
     setLang(next);
-    try { localStorage.setItem(storageKey, next); } catch { /* Storage may be unavailable. */ }
+    writeLanguage(next);
   }
   return [lang, choose];
 }
