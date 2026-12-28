@@ -72,26 +72,16 @@ function WhyStory({ item }) {
   );
 }
 
-export default function WhyPage({ id, onChoose }) {
+export default function WhyPage({ id }) {
   const item = whyFor(id) ?? WHY[0];
   const titleId = 'why-' + item.id;
   return (
     <section className="lesson-dialog lesson-page why-page" aria-labelledby={titleId}>
       <div className="dialog-heading">
         <div>
-          <h2 id={titleId}>{onChoose ? '왜 자료구조를 쓸까?' : `왜 쓸까? · ${item.name}`}</h2>
-          {onChoose && <p>자료구조마다 맡은 일이 달라요. 어떤 일을 위해, 어떤 규칙으로 만들어졌는지 봐요.</p>}
+          <h2 id={titleId}>{item.name}, 왜 쓸까?</h2>
         </div>
       </div>
-      {onChoose && (
-        <div className="race-tabs" role="group" aria-label="자료구조 고르기">
-          {WHY.map(other => (
-            <button type="button" key={other.id} className={other === item ? 'on' : undefined} aria-pressed={other === item}
-              onClick={() => onChoose(other.id)}>{other.name}{other.kind === 'technique' && ' (기법)'}</button>
-          ))}
-        </div>
-      )}
-
       <h3 className="why-step"><span>1</span>이런 일을 위해 있어요</h3>
       <div className="why-need">
         <p><b>{item.need}</b></p>

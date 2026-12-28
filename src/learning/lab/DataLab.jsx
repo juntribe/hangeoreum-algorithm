@@ -30,7 +30,7 @@ const START = state => ({ state, mark: {}, say: '처음 상태예요. 연산을 
 const inLanguage = (value, lang) => (lang === 'java' && (value === 'True' || value === 'False') ? value.toLowerCase() : value);
 
 // 실험실 한 판: 연산 고르기 → (예측) → 실행 → 3D와 걸음 수, 핵심 코드. 지난 상태로 앞뒤 이동할 수 있다.
-export default function DataLab({ initial, onChoose }) {
+export default function DataLab({ initial }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const workspace = useRef(null);
@@ -166,15 +166,9 @@ export default function DataLab({ initial, onChoose }) {
     <section className="lesson-dialog lesson-page lab-page" aria-labelledby="labTitle">
       <div className="dialog-heading">
         <div>
-          <h2 id="labTitle">자료구조 실험실</h2>
-          <p>자료구조 하나를 골라 넣고 빼고 찾아봐요. 실행 전에 결과를 먼저 예측하고, 한 단계씩 어떻게 움직이는지 봐요.</p>
+          <h2 id="labTitle">{lab.title} 실험실</h2>
+          <p>직접 값을 넣고 빼고 찾아봐요. 실행 전에 결과를 먼저 예측하고, 한 단계씩 어떻게 움직이는지 봐요.</p>
         </div>
-      </div>
-      <div className="race-tabs" role="group" aria-label="자료구조 고르기">
-        {LABS.map(item => (
-          <button type="button" key={item.id} className={item.id === labId ? 'on' : undefined} aria-pressed={item.id === labId}
-            onClick={() => (onChoose ? onChoose(item.id) : choose(item.id))}>{item.title}</button>
-        ))}
       </div>
       <p><b>규칙</b> {lab.rule}</p>
       <p>{lab.about}</p>

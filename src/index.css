@@ -313,8 +313,6 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .why-problems a{display:grid;gap:4px;height:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .why-problems a:hover,.why-problems a:focus-visible{border-color:var(--acc2)}
 .why-problems span{font-size:14px;color:var(--mute)}
-.race-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.race-tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .race-predict{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
 .race-stage{height:min(34vh,300px);min-height:200px}
 .stage .count.lab-now{font-family:inherit;font-size:13px;font-weight:600;line-height:1.5;max-width:calc(100% - 24px)}
@@ -372,6 +370,13 @@ select.wrong,.s0-table tr.wrong input{border-color:var(--bad);background:var(--b
 .learn-nav{display:flex;flex-direction:column;gap:4px;position:sticky;top:12px}
 .learn-nav a{display:flex;justify-content:space-between;gap:8px;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:8px;min-height:40px;align-items:center;font-weight:600;font-size:15px}
 .learn-nav a small{color:var(--mute);font-weight:400}
+.learn-nav a.open{color:var(--acc2)}
+.learn-group{margin:0;padding:4px 12px;font-size:13px;font-weight:700;color:var(--mute)}.learn-group small{font-weight:400;margin-left:4px}.learn-nav a+.learn-group,.learn-nav ul+.learn-group{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.structure-steps{display:flex;gap:8px;margin-bottom:12px}
+.structure-steps a{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+.structure-steps a span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--line);font-size:13px}
+.structure-steps a:hover{border-color:var(--acc2)}.structure-steps a[aria-current]{background:var(--hl);border-color:var(--acc2)}.structure-steps a[aria-current] span{background:var(--acc)}
+.structure-links b{align-self:center}
 .learn-nav a:hover{background:var(--box)}
 .learn-nav a[aria-current]{background:var(--hl)}
 .learn-sub{list-style:none;margin:0 0 4px;padding:0 0 0 12px;display:flex;flex-direction:column;gap:2px}
